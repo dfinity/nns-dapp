@@ -22,6 +22,9 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Fixed
 
+- Show "start" before "end" in the proposal payload, for example in canister
+  ranges.
+
 #### Security
 
 #### Not Published
