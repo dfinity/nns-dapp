@@ -1,17 +1,16 @@
 <script lang="ts">
   import AmountDisplay from "$lib/components/ic/AmountDisplay.svelte";
-  import { selectedUniverseStore } from "$lib/derived/selected-universe.derived";
+  import { tokensByLedgerCanisterIdStore } from "$lib/derived/tokens.derived";
   import { i18n } from "$lib/stores/i18n";
   import { tickersStore } from "$lib/stores/tickers.store";
   import { formatUsdValue } from "$lib/utils/format.utils";
-  import { getUsdValue, isTokenWithoutPrice } from "$lib/utils/token.utils";
-  import { getLedgerCanisterIdFromUniverse } from "$lib/utils/universe.utils";
   import {
-    isNullish,
-    nonNullish,
-    type TokenAmount,
-    TokenAmountV2,
-  } from "@dfinity/utils";
+    arePricesLoaded,
+    getLedgerCanisterIdFromToken,
+    getUsdValue,
+    isTokenWithoutPrice,
+  } from "$lib/utils/token.utils";
+  import { nonNullish, type TokenAmount, TokenAmountV2 } from "@dfinity/utils";
 
   type Props = {
     transactionFee: TokenAmount | TokenAmountV2;
@@ -20,20 +19,22 @@
   const { transactionFee, description = undefined }: Props = $props();
 
   const ledgerCanisterId = $derived(
-    getLedgerCanisterIdFromUniverse($selectedUniverseStore)
+    getLedgerCanisterIdFromToken(
+      transactionFee.token,
+      $tokensByLedgerCanisterIdStore
+    )
   );
 
   const showUsdValue = $derived(
-    !isTokenWithoutPrice({
-      tickers: $tickersStore,
-      ledgerCanisterId: ledgerCanisterId.toText(),
-    })
+    !isTokenWithoutPrice({ tickers: $tickersStore, ledgerCanisterId })
   );
 
   const usdValueDisplay = $derived.by(() => {
-    if (isNullish($tickersStore) || $tickersStore === "error") return 0;
+    if (!arePricesLoaded($tickersStore)) return 0;
 
-    const tokenPrice = $tickersStore[ledgerCanisterId.toText()];
+    const tokenPrice = nonNullish(ledgerCanisterId)
+      ? $tickersStore[ledgerCanisterId]
+      : undefined;
     const usdValue = getUsdValue({ amount: transactionFee, tokenPrice }) ?? 0;
     return formatUsdValue(usdValue);
   });
