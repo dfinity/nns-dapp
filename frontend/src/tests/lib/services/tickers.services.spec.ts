@@ -56,4 +56,57 @@ describe("tickers.services", () => {
     expect(get(tickersStore)).toBe("error");
     expect(get(tickerProviderStore)).toBeUndefined();
   });
+
+  describe("retry", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    it("should retry with backoff until the provider returns a rate", async () => {
+      queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
+
+      await loadTickers();
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(1);
+      expect(get(tickersStore)).toBe("error");
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(2);
+
+      // The next delay is twice as long.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(2);
+
+      queryUsdExchangeRatesSpy.mockResolvedValue([
+        mockIcpUsdExchangeRate(1.568),
+      ]);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(3);
+      expect(get(tickersStore)).toEqual({
+        [LEDGER_CANISTER_ID.toText()]: 1.568,
+      });
+      expect(get(tickerProviderStore)).toBe(TickersProviders.XRC);
+
+      await vi.runAllTimersAsync();
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(3);
+    });
+
+    it("should stop after 10 retries", async () => {
+      queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
+
+      await loadTickers();
+      await vi.runAllTimersAsync();
+
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(11);
+      expect(get(tickersStore)).toBe("error");
+    });
+
+    it("should not load again while a retry is scheduled", async () => {
+      queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
+
+      await loadTickers();
+      await loadTickers();
+
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(1);
+    });
+  });
 });
