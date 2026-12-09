@@ -18,6 +18,8 @@ const MAX_RETRIES = 10;
 
 let retries = 0;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
+// Callers that start at the same time share one load and one retry chain.
+let initialLoad: Promise<void> | undefined;
 
 const fetchTickers = async (): Promise<boolean> => {
   for (const p of providers) {
@@ -67,8 +69,13 @@ export const loadTickers = async (): Promise<void> => {
   // load failed, a retry is already scheduled.
   if (get(tickersStore) !== undefined) return;
 
-  clearTimeout(retryTimer);
-  retryTimer = undefined;
-  retries = 0;
-  await loadTickersWithRetry();
+  if (isNullish(initialLoad)) {
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+    retries = 0;
+    initialLoad = loadTickersWithRetry().finally(() => {
+      initialLoad = undefined;
+    });
+  }
+  await initialLoad;
 };

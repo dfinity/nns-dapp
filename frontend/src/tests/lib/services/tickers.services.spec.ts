@@ -100,6 +100,16 @@ describe("tickers.services", () => {
       expect(get(tickersStore)).toBe("error");
     });
 
+    it("should share one load and one retry chain between concurrent callers", async () => {
+      queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
+
+      await Promise.all([loadTickers(), loadTickers()]);
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(2);
+    });
+
     it("should not load again while a retry is scheduled", async () => {
       queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
 
