@@ -302,6 +302,9 @@ describe("Portfolio page", () => {
 
         expect(await po.getNoHeldTokensCard().isPresent()).toBe(false);
         expect(await po.getHeldRestTokensCardPo().isPresent()).toBe(true);
+        expect(await po.getHeldRestTokensCardPo().hasUnpricedTokensNote()).toBe(
+          false
+        );
         expect(await po.getTotalAssetsCardPo().getPrimaryAmount()).toBe(
           "$2.00"
         );
@@ -451,9 +454,9 @@ describe("Portfolio page", () => {
           "21.60 TET"
         );
         expect(await tokensCardPo.getAmount()).toBe("$200.00");
-        expect(
-          await tokensCardPo.getAmountTooltipIconPo().getTooltipText()
-        ).toBe("This total includes only tokens with a USD price.");
+        expect(await tokensCardPo.getUnpricedTokensNote()).toBe(
+          "This total includes only tokens with a USD price."
+        );
       });
 
       it("should not display a card total if no token in the card has a USD price", async () => {
@@ -474,6 +477,7 @@ describe("Portfolio page", () => {
 
         expect(await tokensCardPo.getHeldTokensTitles()).toEqual(["Unpriced"]);
         expect(await tokensCardPo.hasAmount()).toBe(false);
+        expect(await tokensCardPo.hasUnpricedTokensNote()).toBe(false);
       });
     });
 

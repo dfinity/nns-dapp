@@ -1,4 +1,3 @@
-import { TooltipIconPo } from "$tests/page-objects/TooltipIcon.page-object";
 import { BasePageObject } from "$tests/page-objects/base.page-object";
 import type { PageObjectElement } from "$tests/types/page-object.types";
 
@@ -68,8 +67,12 @@ export class HeldTokensCardPo extends BasePageObject {
     return this.isPresent("amount");
   }
 
-  getAmountTooltipIconPo(): TooltipIconPo {
-    return TooltipIconPo.under(this.root);
+  getUnpricedTokensNote(): Promise<string> {
+    return this.getText("unpriced-tokens-note");
+  }
+
+  hasUnpricedTokensNote(): Promise<boolean> {
+    return this.isPresent("unpriced-tokens-note");
   }
 
   getAmountAriaLabel(): Promise<string | null> {

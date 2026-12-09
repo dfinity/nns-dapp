@@ -1,6 +1,5 @@
 <script lang="ts">
   import PrivacyAwareAmount from "$lib/components/ui/PrivacyAwareAmount.svelte";
-  import TooltipIcon from "$lib/components/ui/TooltipIcon.svelte";
   import { PRICE_NOT_AVAILABLE_PLACEHOLDER } from "$lib/constants/constants";
   import { authSignedInStore } from "$lib/derived/auth.derived";
   import { isBalancePrivacyOptionStore } from "$lib/derived/balance-privacy-active.derived";
@@ -47,24 +46,22 @@
     <div class="text-content">
       <h5 class="title">{title}</h5>
       {#if showAmount}
-        <div class="amount-row">
-          <p
-            class="amount"
-            data-tid="amount"
-            aria-label={`${title}: ${
-              $isBalancePrivacyOptionStore
-                ? $i18n.portfolio.hidden_balance_label
-                : usdAmount
-            }`}
-          >
-            $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
+        <p
+          class="amount"
+          data-tid="amount"
+          aria-label={`${title}: ${
+            $isBalancePrivacyOptionStore
+              ? $i18n.portfolio.hidden_balance_label
+              : usdAmount
+          }`}
+        >
+          $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
+        </p>
+        {#if hasUnpricedTokens}
+          <p class="unpriced-note" data-tid="unpriced-tokens-note">
+            {$i18n.accounts.unpriced_tokens_warning}
           </p>
-          {#if hasUnpricedTokens}
-            <TooltipIcon>
-              {$i18n.accounts.unpriced_tokens_warning}
-            </TooltipIcon>
-          {/if}
-        </div>
+        {/if}
       {/if}
     </div>
   </div>
@@ -127,12 +124,6 @@
           }
         }
 
-        .amount-row {
-          display: flex;
-          align-items: center;
-          gap: var(--padding-0_5x);
-        }
-
         .amount {
           margin: 0;
           padding: 0;
@@ -142,6 +133,12 @@
           @include media.min-width(medium) {
             font-size: 27px;
           }
+        }
+
+        .unpriced-note {
+          margin: 0;
+          font-size: var(--font-size-small);
+          color: var(--text-description);
         }
       }
     }
