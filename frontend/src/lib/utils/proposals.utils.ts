@@ -615,6 +615,19 @@ const blobToHex = (blob: Uint8Array): string =>
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 
+// Governance sends map keys in hash order, so the keys are sorted. These keys
+// come first, in this order, because alphabetical order is not natural for
+// them (for example, "start" and "end" of a canister range).
+const LEADING_MAP_KEYS = ["start", "end"];
+
+const mapKeyRank = (key: string): number => {
+  const index = LEADING_MAP_KEYS.indexOf(key);
+  return index === -1 ? LEADING_MAP_KEYS.length : index;
+};
+
+const compareMapKeys = (a: string, b: string): number =>
+  mapKeyRank(a) - mapKeyRank(b) || a.localeCompare(b);
+
 /**
  * Converts a `SelfDescribingValue` (Candid tagged union) to a plain JS value
  * suitable for rendering with `JsonPreview`.
@@ -632,7 +645,7 @@ export const selfDescribingValueToJson = (
   if ("Map" in value) {
     return Object.fromEntries(
       [...value.Map]
-        .sort(([a], [b]) => a.localeCompare(b))
+        .sort(([a], [b]) => compareMapKeys(a, b))
         .map(([key, val]) => [key, selfDescribingValueToJson(val)])
     );
   }
