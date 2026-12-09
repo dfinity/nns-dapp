@@ -1,15 +1,14 @@
 import * as agent from "$lib/api/agent.api";
 import * as governanceApi from "$lib/api/governance.api";
 import * as icpLedgerApi from "$lib/api/icp-ledger.api";
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import * as snsAggregatorApi from "$lib/api/sns-aggregator.api";
 import * as snsGovernanceApi from "$lib/api/sns-governance.api";
 import {
   LEDGER_CANISTER_ID,
   OWN_CANISTER_ID_TEXT,
 } from "$lib/constants/canister-ids.constants";
-import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
 import NeuronDetail from "$lib/routes/NeuronDetail.svelte";
 import { loadSnsProjects } from "$lib/services/public/sns.services";
@@ -20,9 +19,9 @@ import * as fakeGovernanceApi from "$tests/fakes/governance-api.fake";
 import * as fakeSnsAggregatorApi from "$tests/fakes/sns-aggregator-api.fake";
 import * as fakeSnsGovernanceApi from "$tests/fakes/sns-governance-api.fake";
 import { mockPrincipal, resetIdentity } from "$tests/mocks/auth.store.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import { mockNeuron } from "$tests/mocks/neurons.mock";
 import { mockToken } from "$tests/mocks/sns-projects.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { NeuronDetailPo } from "$tests/page-objects/NeuronDetail.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { blockAllCallsTo } from "$tests/utils/module.test-utils";
@@ -103,25 +102,14 @@ describe("NeuronDetail", () => {
   fakeSnsGovernanceApi.install(snsGovernanceApi);
   fakeSnsAggregatorApi.install(snsAggregatorApi);
 
-  const tickers = [
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-      last_price: "10.00",
-    },
-    {
-      ...mockIcpSwapTicker,
-      base_id: testSnsLedgerCanisterId.toText(),
-      last_price: "100.00",
-    },
-  ];
-
   beforeEach(() => {
     resetIdentity();
     vi.spyOn(agent, "createAgent").mockResolvedValue(mock<HttpAgent>());
     vi.spyOn(icrcLedgerApi, "queryIcrcBalance").mockResolvedValue(0n);
     vi.spyOn(icpLedgerApi, "queryAccountBalance").mockResolvedValue(0n);
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(10),
+    ]);
     vi.spyOn(icrcLedgerApi, "queryIcrcToken").mockResolvedValue(mockToken);
   });
 
@@ -214,32 +202,28 @@ describe("NeuronDetail", () => {
       expect(await po.getSnsNeuronDetailPo().isContentLoaded()).toBe(true);
     });
 
-    it("should load ICP Swap tickers", async () => {
+    it("should load tickers", async () => {
       await loadSnsProjects();
 
       expect(get(icpSwapTickersStore)).toBeUndefined();
-      expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+      expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const { container } = render(NeuronDetail, { neuronId: testSnsNeuronId });
       const po = NeuronDetailPo.under(new JestPageObjectElement(container));
       await runResolvedPromises();
 
       const expectedTickersStore = {
-        [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
         [LEDGER_CANISTER_ID.toText()]: 10,
-        [testSnsLedgerCanisterId.toText()]: 0.1,
       };
 
       expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
-      expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+      expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
       const headingPo = po.getSnsNeuronDetailPo().getSnsNeuronPageHeadingPo();
 
       expect(await headingPo.hasBalanceInUsd()).toBe(true);
-      // For this test, the specific value doesn't matter.
-      // As long as there is an actual value, we know the ticker data made
-      // its way to the component.
-      expect(await headingPo.getBalanceInUsd()).toBe("$1.00");
+      // The tickers only have the ICP price, so the SNS token has no USD price.
+      expect(await headingPo.getBalanceInUsd()).toBe("$-/-");
     });
   });
 });

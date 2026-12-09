@@ -11,7 +11,10 @@ use std::time::Duration;
 pub mod state;
 
 const XRC_MARGIN_SECONDS: u64 = 60 * 5;
-const UPDATE_INTERVAL_SECONDS: u64 = 6 * 60 * 60; // 4 times a day
+const EXCHANGE_RATE_UPDATE_INTERVAL_SECONDS: u64 = 5 * 60;
+const LOCKED_ICP_UPDATE_INTERVAL_SECONDS: u64 = 6 * 60 * 60; // 4 times a day
+/// The number of decimals of `usd_e8s_per_icp`.
+const USD_E8S_DECIMALS: u32 = 8;
 
 #[derive(CandidType, Debug, PartialEq)]
 pub struct TvlResult {
@@ -24,20 +27,37 @@ pub enum TvlResponse {
     Ok(TvlResult),
 }
 
+/// The USD price of one unit of an asset is `rate / 10^decimals`.
+#[derive(CandidType, Debug, PartialEq)]
+pub struct UsdExchangeRate {
+    /// The symbol of the asset in the exchange rate canister (XRC), for example "ICP".
+    pub symbol: String,
+    pub rate: u64,
+    pub decimals: u32,
+    /// When the XRC observed this rate, in seconds since the Unix epoch.
+    pub timestamp_seconds: u64,
+}
+
 pub fn init_timers() {
     start_updating_exchange_rate_in_background();
     start_updating_locked_icp_in_the_background();
 }
 
 pub fn start_updating_exchange_rate_in_background() {
-    set_timer_interval(Duration::from_secs(UPDATE_INTERVAL_SECONDS), update_exchange_rate);
+    set_timer_interval(
+        Duration::from_secs(EXCHANGE_RATE_UPDATE_INTERVAL_SECONDS),
+        update_exchange_rate,
+    );
     // `set_timer_interval` does not run the callback immediately so we also
     // call it after 1 second to have an exchange rate available soon.
     set_timer(Duration::from_secs(1), update_exchange_rate());
 }
 
 fn start_updating_locked_icp_in_the_background() {
-    set_timer_interval(Duration::from_secs(UPDATE_INTERVAL_SECONDS), update_locked_icp_e8s);
+    set_timer_interval(
+        Duration::from_secs(LOCKED_ICP_UPDATE_INTERVAL_SECONDS),
+        update_locked_icp_e8s,
+    );
     // `set_timer_interval` does not run the callback immediately so we also
     // call it after 1 second to have an exchange rate available soon.
     set_timer(Duration::from_secs(1), update_locked_icp_e8s());
@@ -167,6 +187,23 @@ pub fn get_tvl() -> TvlResponse {
             tvl: Nat::from(tvl),
             time_sec: Nat::from(time_sec),
         })
+    })
+}
+
+/// Returns the USD exchange rates that the canister got from the XRC.
+/// The list is empty until the first rate arrives.
+pub fn get_usd_exchange_rates() -> Vec<UsdExchangeRate> {
+    with_state(|s| {
+        let state = &s.tvl_state;
+        if state.usd_e8s_per_icp == 0 {
+            return vec![];
+        }
+        vec![UsdExchangeRate {
+            symbol: "ICP".to_string(),
+            rate: state.usd_e8s_per_icp,
+            decimals: USD_E8S_DECIMALS,
+            timestamp_seconds: state.exchange_rate_timestamp_seconds,
+        }]
     })
 }
 

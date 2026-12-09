@@ -16,6 +16,8 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Changed
 
+- Get the ICP price in USD from the exchange rate canister (XRC).
+
 #### Deprecated
 
 #### Removed
