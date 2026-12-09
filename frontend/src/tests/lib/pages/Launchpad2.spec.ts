@@ -200,13 +200,15 @@ describe("Launchpad2", () => {
       cardsEntryPos.map((card) => card.getCardTitle())
     );
     expect(launchedProjectsCardsTitles).not.toContain("Not Featured Project");
+    // All featured projects are in LAUNCHPAD_SNS_PROJECTS_ORDER,
+    // so they keep that order whatever their metrics are.
     expect(launchedProjectsCardsTitles).toEqual([
-      "Committed, Extremely Active Featured Project",
-      "Not Committed, Very Active Featured Project",
-      "Committed, Very Active Featured Project",
       "Not Committed, Not Active Featured Project",
-      "Committed, Not Active Featured Project",
       "Outdated Featured Project",
+      "Committed, Extremely Active Featured Project",
+      "Committed, Very Active Featured Project",
+      "Committed, Not Active Featured Project",
+      "Not Committed, Very Active Featured Project",
     ]);
   });
 
@@ -315,6 +317,57 @@ describe("Launchpad2", () => {
       "Not Committed, Not Active Project",
       "Committed, Not Active Project",
       "Outdated Project",
+    ]);
+  });
+
+  it("displays launched cards in the launchpad order, then the others", async () => {
+    const notInOrderProject = createMockSnsFullProject({
+      rootCanisterId: principal(1),
+      summaryParams: {
+        lifecycle: SnsSwapLifecycle.Committed,
+        projectName: "Not In Order Project",
+      },
+      metrics: {
+        ...mockSnsMetrics,
+        num_recently_executed_proposals: 100,
+      },
+    });
+    const secondProject = createMockSnsFullProject({
+      // ICPCC DAO LLC, last in LAUNCHPAD_SNS_PROJECTS_ORDER
+      rootCanisterId: Principal.fromText("l7ra6-uqaaa-aaaaq-aadea-cai"),
+      summaryParams: {
+        lifecycle: SnsSwapLifecycle.Committed,
+        projectName: "Second Project",
+      },
+      metrics: {
+        ...mockSnsMetrics,
+        num_recently_executed_proposals: 50,
+      },
+    });
+    const firstProject = createMockSnsFullProject({
+      // ORIGYN, first not featured project in LAUNCHPAD_SNS_PROJECTS_ORDER
+      rootCanisterId: Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai"),
+      summaryParams: {
+        lifecycle: SnsSwapLifecycle.Committed,
+        projectName: "First Project",
+      },
+      metrics: undefined,
+    });
+
+    const po = renderComponent({
+      snsProjects: [notInOrderProject, secondProject, firstProject],
+      openSnsProposals: [],
+    });
+
+    const cardsEntryPos = await po.getRestProjectsCardListPo().getCardEntries();
+    const titles = await Promise.all(
+      cardsEntryPos.map((card) => card.getCardTitle())
+    );
+
+    expect(titles).toEqual([
+      "First Project",
+      "Second Project",
+      "Not In Order Project",
     ]);
   });
 });

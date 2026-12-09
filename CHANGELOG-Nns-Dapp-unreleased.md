@@ -16,6 +16,9 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Changed
 
+- The launchpad cards no longer show the fully diluted valuation, and the
+  project order stays fixed.
+
 #### Deprecated
 
 #### Removed
