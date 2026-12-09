@@ -221,9 +221,8 @@ describe("NeuronDetail", () => {
 
       const headingPo = po.getSnsNeuronDetailPo().getSnsNeuronPageHeadingPo();
 
-      expect(await headingPo.hasBalanceInUsd()).toBe(true);
       // The tickers only have the ICP price, so the SNS token has no USD price.
-      expect(await headingPo.getBalanceInUsd()).toBe("$-/-");
+      expect(await headingPo.hasBalanceInUsd()).toBe(false);
     });
   });
 });

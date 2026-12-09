@@ -22,33 +22,11 @@ import {
 } from "$lib/types/tokens-page";
 import { sumAccounts } from "$lib/utils/accounts.utils";
 import { buildAccountsUrl, buildWalletUrl } from "$lib/utils/navigation.utils";
+import { getUsdValueFromTickers } from "$lib/utils/token.utils";
 import { isUniverseNns } from "$lib/utils/universe.utils";
 import { toUserTokenFailed } from "$lib/utils/user-token.utils";
 import { isNullish, TokenAmountV2 } from "@dfinity/utils";
 import { derived, type Readable } from "svelte/store";
-
-const getUsdValue = ({
-  balance,
-  ledgerCanisterId,
-  tickers,
-}: {
-  balance: TokenAmountV2;
-  ledgerCanisterId: string;
-  tickers: TickersStoreData;
-}): number | undefined => {
-  const balanceE8s = Number(balance.toE8s());
-  if (balanceE8s === 0) {
-    return 0;
-  }
-  if (isNullish(tickers) || tickers === "error") {
-    return undefined;
-  }
-  const tokenUsdPrice = tickers[ledgerCanisterId];
-  if (isNullish(tokenUsdPrice)) {
-    return undefined;
-  }
-  return (balanceE8s * tokenUsdPrice) / 100_000_000;
-};
 
 const convertToUserTokenData = ({
   accounts,
@@ -116,8 +94,8 @@ const convertToUserTokenData = ({
     token,
     fee,
     balance,
-    balanceInUsd: getUsdValue({
-      balance,
+    balanceInUsd: getUsdValueFromTickers({
+      amount: balance,
       ledgerCanisterId: baseTokenData.ledgerCanisterId.toText(),
       tickers,
     }),

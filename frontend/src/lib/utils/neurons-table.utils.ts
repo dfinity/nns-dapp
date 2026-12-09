@@ -42,8 +42,8 @@ import {
   isStakingRewardDataReady,
   type StakingRewardResult,
 } from "$lib/utils/staking-rewards.utils";
-import { getUsdValue } from "$lib/utils/token.utils";
-import { ICPToken, TokenAmountV2, isNullish, type Token } from "@dfinity/utils";
+import { getUsdValueFromTickers } from "$lib/utils/token.utils";
+import { ICPToken, TokenAmountV2, type Token } from "@dfinity/utils";
 import type { NeuronInfo } from "@icp-sdk/canisters/nns";
 import { NeuronState, Topic } from "@icp-sdk/canisters/nns";
 import type { SnsGovernanceDid } from "@icp-sdk/canisters/sns";
@@ -83,13 +83,10 @@ export const tableNeuronsFromNeuronInfos = ({
       amount: neuronStake(neuronInfo),
       token: ICPToken,
     });
-    const icpPrice =
-      isNullish(tickersStore) || tickersStore === "error"
-        ? undefined
-        : tickersStore[LEDGER_CANISTER_ID.toText()];
-    const stakeInUsd = getUsdValue({
+    const stakeInUsd = getUsdValueFromTickers({
       amount: stake,
-      tokenPrice: icpPrice,
+      ledgerCanisterId: LEDGER_CANISTER_ID.toText(),
+      tickers: tickersStore,
     });
     const apy = isStakingRewardDataReady(stakingRewardsResult)
       ? stakingRewardsResult?.apy
@@ -209,13 +206,10 @@ export const tableNeuronsFromSnsNeurons = ({
       amount: getSnsNeuronStake(snsNeuron),
       token,
     });
-    const tokenPrice =
-      isNullish(tickersStore) || tickersStore === "error"
-        ? undefined
-        : tickersStore[ledgerCanisterId.toText()];
-    const stakeInUsd = getUsdValue({
+    const stakeInUsd = getUsdValueFromTickers({
       amount: stake,
-      tokenPrice,
+      ledgerCanisterId: ledgerCanisterId.toText(),
+      tickers: tickersStore,
     });
     const apy = isStakingRewardDataReady(stakingRewardsResult)
       ? stakingRewardsResult?.apy.get(universe)?.neurons?.get(neuronIdString)

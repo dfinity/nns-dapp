@@ -2,6 +2,7 @@ import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
 import * as snsGovernanceApi from "$lib/api/sns-governance.api";
 import SnsNeurons from "$lib/pages/SnsNeurons.svelte";
 import { stakingRewardsStore } from "$lib/stores/staking-rewards.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { enumValues } from "$lib/utils/enum.utils";
 import { page } from "$mocks/$app/stores";
 import { mockIdentity, resetIdentity } from "$tests/mocks/auth.store.mock";
@@ -272,7 +273,7 @@ describe("SnsNeurons", () => {
       ).toBe(false);
     });
 
-    it("should show absent total stake in USD if token price is unknown", async () => {
+    it("should not show the total USD value banner if the token has no price", async () => {
       setTickers({
         // No price for the SNS token.
         [ledgerCanisterId.toText()]: undefined,
@@ -280,11 +281,17 @@ describe("SnsNeurons", () => {
 
       const po = await renderComponent();
 
+      expect(await po.getUsdValueBannerPo().isPresent()).toBe(false);
+      expect(await po.getNeuronsTablePo().isPresent()).toBe(true);
+    });
+
+    it("should show absent total stake in USD if the prices failed to load", async () => {
+      tickersStore.set("error");
+
+      const po = await renderComponent();
+
       expect(await po.getUsdValueBannerPo().isPresent()).toBe(true);
       expect(await po.getUsdValueBannerPo().getPrimaryAmount()).toBe("$-/-");
-      expect(
-        await po.getUsdValueBannerPo().getTotalsTooltipIconPo().isPresent()
-      ).toBe(true);
     });
 
     it("should display neuron APY", async () => {

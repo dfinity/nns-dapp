@@ -217,10 +217,7 @@ describe("Wallet", () => {
       // The tickers only have the ICP price, so SNS tokens have no USD price.
       expect(
         await po.getSnsWalletPo().getWalletPageHeadingPo().hasBalanceInUsd()
-      ).toBe(true);
-      expect(
-        await po.getSnsWalletPo().getWalletPageHeadingPo().getBalanceInUsd()
-      ).toBe("$-/-");
+      ).toBe(false);
     });
   });
 
