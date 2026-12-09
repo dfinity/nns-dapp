@@ -1,3 +1,4 @@
+import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
 import {
   XRC_PRICED_LEDGER_IDS,
   isQuoteExpired,
@@ -41,12 +42,8 @@ const removeExpiredQuotes = () => {
   );
 };
 
-const hasAllQuotes = (): boolean => {
-  removeExpiredQuotes();
-  return XRC_PRICED_LEDGER_IDS.every((ledgerId) =>
-    nonNullish(quotes[ledgerId])
-  );
-};
+const hasAllQuotes = (): boolean =>
+  XRC_PRICED_LEDGER_IDS.every((ledgerId) => nonNullish(quotes[ledgerId]));
 
 const hasAllPrices = (data: TickersStoreData): boolean =>
   nonNullish(data) &&
@@ -58,7 +55,7 @@ const toTickersData = (quotes: TickerQuotes): TickersData =>
     Object.entries(quotes).map(([ledgerId, { price }]) => [ledgerId, price])
   );
 
-const fetchTickers = async (): Promise<boolean> => {
+const fetchQuotes = async (): Promise<void> => {
   for (const p of providers) {
     try {
       const provider = providersLoaders.get(p);
@@ -66,30 +63,33 @@ const fetchTickers = async (): Promise<boolean> => {
 
       const newQuotes = await provider();
 
-      // A retry adds the new quotes and keeps the earlier quotes that did
-      // not expire.
-      removeExpiredQuotes();
+      // A retry adds the new quotes to the quotes of the earlier attempts.
       quotes = { ...quotes, ...newQuotes };
-
       tickerProviderStore.set(p);
-      tickersStore.set(toTickersData(quotes));
-      return true;
+      return;
     } catch (error) {
       console.error(error);
     }
   }
-  return false;
+};
+
+// Publishes the quotes that did not expire, also after a failed attempt.
+// Without an ICP price, the tickers are in error state.
+const publishQuotes = () => {
+  removeExpiredQuotes();
+
+  if (isNullish(quotes[LEDGER_CANISTER_ID.toText()])) {
+    tickerProviderStore.set(undefined);
+    tickersStore.set("error");
+    return;
+  }
+
+  tickersStore.set(toTickersData(quotes));
 };
 
 const loadTickersWithRetry = async (): Promise<void> => {
-  const loaded = await fetchTickers();
-
-  // If all providers failed and no earlier load has prices, set error state.
-  const current = get(tickersStore);
-  if (!loaded && (isNullish(current) || current === "error")) {
-    tickerProviderStore.set(undefined);
-    tickersStore.set("error");
-  }
+  await fetchQuotes();
+  publishQuotes();
 
   // Retry also when some quotes are missing or expired.
   if (hasAllQuotes()) {

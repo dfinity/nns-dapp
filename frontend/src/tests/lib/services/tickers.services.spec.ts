@@ -212,6 +212,43 @@ describe("tickers.services", () => {
       expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(3);
     });
 
+    it("should drop an expired price after a failed retry", async () => {
+      queryUsdExchangeRatesSpy.mockResolvedValue([
+        mockIcpUsdExchangeRate(1.568),
+        mockUsdExchangeRate("BTC", 91_000, 60 * 60 - 10),
+      ]);
+
+      await loadTickers();
+      expect(get(tickersStore)).toEqual({
+        [LEDGER_CANISTER_ID.toText()]: 1.568,
+        [CKBTC_LEDGER_CANISTER_ID.toText()]: 91_000,
+      });
+
+      queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(2);
+      expect(get(tickersStore)).toEqual({
+        [LEDGER_CANISTER_ID.toText()]: 1.568,
+      });
+      expect(get(tickerProviderStore)).toBe(TickersProviders.XRC);
+    });
+
+    it("should set error state when the ICP price expires and a retry fails", async () => {
+      queryUsdExchangeRatesSpy.mockResolvedValue([
+        mockUsdExchangeRate("ICP", 1.568, 60 * 60 - 10),
+      ]);
+
+      await loadTickers();
+      expect(get(tickersStore)).toEqual({
+        [LEDGER_CANISTER_ID.toText()]: 1.568,
+      });
+
+      queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(get(tickersStore)).toBe("error");
+      expect(get(tickerProviderStore)).toBeUndefined();
+    });
+
     it("should stop after 10 retries", async () => {
       queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
 
