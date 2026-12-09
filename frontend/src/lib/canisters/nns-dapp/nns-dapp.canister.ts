@@ -37,6 +37,7 @@ import type {
   RenameSubAccountRequest,
   RenameSubAccountResponse,
   SubAccountDetails,
+  UsdExchangeRate,
 } from "$lib/canisters/nns-dapp/nns-dapp.types";
 import { MAX_CANISTER_NAME_LENGTH } from "$lib/constants/canisters.constants";
 import { toNullable } from "@dfinity/utils";
@@ -84,6 +85,13 @@ export class NNSDappCanister {
     const identifierText = await this.certifiedService.add_account();
     return AccountIdentifier.fromHex(identifierText);
   }
+
+  public getUsdExchangeRates = ({
+    certified,
+  }: {
+    certified: boolean;
+  }): Promise<UsdExchangeRate[]> =>
+    this.getNNSDappService(certified).get_usd_exchange_rates();
 
   /**
    * Get Account Details

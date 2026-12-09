@@ -154,6 +154,12 @@ export interface SubAccountDetails {
   sub_account: SubAccountArray;
   account_identifier: AccountIdentifierString;
 }
+export interface UsdExchangeRate {
+  symbol: string;
+  rate: bigint;
+  decimals: number;
+  timestamp_seconds: bigint;
+}
 export default interface _SERVICE {
   add_account: () => Promise<AccountIdentifierString>;
   add_stable_asset: (arg_0: Array<number>) => Promise<undefined>;
@@ -173,6 +179,7 @@ export default interface _SERVICE {
   get_fav_projects: () => Promise<GetFavProjectsResponse>;
   get_address_book: () => Promise<GetAddressBookResponse>;
   get_stats: () => Promise<Stats>;
+  get_usd_exchange_rates: () => Promise<Array<UsdExchangeRate>>;
   http_request: (arg_0: HttpRequest) => Promise<HttpResponse>;
   register_hardware_wallet: (
     arg_0: RegisterHardwareWalletRequest

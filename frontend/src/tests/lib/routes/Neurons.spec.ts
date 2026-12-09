@@ -1,14 +1,13 @@
 import * as agent from "$lib/api/agent.api";
 import * as governanceApi from "$lib/api/governance.api";
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import * as snsAggregatorApi from "$lib/api/sns-aggregator.api";
 import * as snsGovernanceApi from "$lib/api/sns-governance.api";
 import {
   LEDGER_CANISTER_ID,
   OWN_CANISTER_ID_TEXT,
 } from "$lib/constants/canister-ids.constants";
-import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
 import Neurons from "$lib/routes/Neurons.svelte";
 import { loadSnsProjects } from "$lib/services/public/sns.services";
@@ -19,9 +18,9 @@ import * as fakeGovernanceApi from "$tests/fakes/governance-api.fake";
 import * as fakeSnsAggregatorApi from "$tests/fakes/sns-aggregator-api.fake";
 import * as fakeSnsGovernanceApi from "$tests/fakes/sns-governance-api.fake";
 import { resetIdentity } from "$tests/mocks/auth.store.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import { mockSnsMainAccount } from "$tests/mocks/sns-accounts.mock";
 import { mockToken } from "$tests/mocks/sns-projects.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { NeuronsPo } from "$tests/page-objects/Neurons.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { blockAllCallsTo } from "$tests/utils/module.test-utils";
@@ -90,14 +89,6 @@ describe("Neurons", () => {
   fakeSnsGovernanceApi.install(snsGovernanceApi);
   fakeSnsAggregatorApi.install(snsAggregatorApi);
 
-  const tickers = [
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-      last_price: "10.00",
-    },
-  ];
-
   let testCommittedSnsNeuron;
 
   beforeEach(async () => {
@@ -126,7 +117,9 @@ describe("Neurons", () => {
 
     await loadSnsProjects();
 
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(10),
+    ]);
     vi.spyOn(icrcLedgerApi, "queryIcrcBalance").mockResolvedValue(0n);
     vi.spyOn(icrcLedgerApi, "queryIcrcToken").mockResolvedValue(mockToken);
   });
@@ -192,27 +185,26 @@ describe("Neurons", () => {
     expect(await po.hasSnsNeuronsPo()).toBe(false);
   });
 
-  it("should load ICP Swap tickers", async () => {
+  it("should load tickers", async () => {
     page.mock({
       data: { universe: OWN_CANISTER_ID_TEXT },
       routeId: AppPath.Neurons,
     });
 
     expect(get(icpSwapTickersStore)).toBeUndefined();
-    expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+    expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
     const { container } = render(Neurons);
     const po = NeuronsPo.under(new JestPageObjectElement(container));
     await runResolvedPromises();
 
     const expectedTickersStore = {
-      [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
       [LEDGER_CANISTER_ID.toText()]: 10,
     };
 
     expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
 
-    expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+    expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
     const rows = await po
       .getNnsNeuronsPo()
