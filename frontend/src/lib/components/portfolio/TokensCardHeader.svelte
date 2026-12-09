@@ -29,6 +29,9 @@
     icon,
   }: Props = $props();
 
+  // Without any priced token, a total of $0.00 would be misleading.
+  const showAmount = $derived(!(hasUnpricedTokens && usdAmount === 0));
+
   const usdAmountFormatted = $derived(
     $authSignedInStore && nonNullish(usdAmount)
       ? formatCurrencyNumber(usdAmount)
@@ -37,30 +40,32 @@
 </script>
 
 {#snippet content()}
-  <div class="header-wrapper">
+  <div class="header-wrapper" class:without-amount={!showAmount}>
     <div class="icon" aria-hidden="true">
       {@render icon()}
     </div>
     <div class="text-content">
       <h5 class="title">{title}</h5>
-      <div class="amount-row">
-        <p
-          class="amount"
-          data-tid="amount"
-          aria-label={`${title}: ${
-            $isBalancePrivacyOptionStore
-              ? $i18n.portfolio.hidden_balance_label
-              : usdAmount
-          }`}
-        >
-          $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
-        </p>
-        {#if hasUnpricedTokens}
-          <TooltipIcon>
-            {$i18n.accounts.unpriced_tokens_warning}
-          </TooltipIcon>
-        {/if}
-      </div>
+      {#if showAmount}
+        <div class="amount-row">
+          <p
+            class="amount"
+            data-tid="amount"
+            aria-label={`${title}: ${
+              $isBalancePrivacyOptionStore
+                ? $i18n.portfolio.hidden_balance_label
+                : usdAmount
+            }`}
+          >
+            $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
+          </p>
+          {#if hasUnpricedTokens}
+            <TooltipIcon>
+              {$i18n.accounts.unpriced_tokens_warning}
+            </TooltipIcon>
+          {/if}
+        </div>
+      {/if}
     </div>
   </div>
 {/snippet}
@@ -96,6 +101,10 @@
       display: flex;
       align-items: flex-start;
       gap: var(--padding);
+
+      &.without-amount {
+        align-items: center;
+      }
 
       .icon {
         width: 50px;

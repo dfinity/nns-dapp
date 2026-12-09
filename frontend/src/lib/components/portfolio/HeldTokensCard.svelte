@@ -54,6 +54,11 @@
     })
   );
   const showLinkRow = $derived(numberOfTopHeldTokens >= 3);
+
+  const showUsdColumn = $derived(
+    topHeldTokens.some(({ balanceInUsd }) => nonNullish(balanceInUsd)) ||
+      !arePricesLoaded($tickersStore)
+  );
 </script>
 
 {#snippet tableHeader({
@@ -70,9 +75,11 @@
       <span class="justify-end" role="columnheader"
         >{$i18n.portfolio.held_tokens_card_list_second_column}</span
       >
-      <span class="tablet-up justify-end" role="columnheader"
-        >{$i18n.portfolio.held_tokens_card_list_third_column}</span
-      >
+      {#if showUsdColumn}
+        <span class="tablet-up justify-end" role="columnheader"
+          >{$i18n.portfolio.held_tokens_card_list_third_column}</span
+        >
+      {/if}
     </div>
   </div>
 {/snippet}
@@ -182,7 +189,7 @@
         <IconHeldTokens />
       {/snippet}
     </TokensCardHeader>
-    <div class="body" role="table">
+    <div class="body" class:without-usd-column={!showUsdColumn} role="table">
       {#if icpOnlyTable}
         {@render tableHeader({
           title: $i18n.portfolio.held_tokens_card_subtitle_icp,
@@ -316,6 +323,22 @@
       .balance-native {
         font-size: var(--font-size-standard);
         color: var(--text-color);
+      }
+    }
+  }
+
+  // Without any USD value in the card, the balance is the last column.
+  .body.without-usd-column {
+    .columnheaders,
+    .row {
+      @include media.min-width(medium) {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .row {
+      @include media.min-width(medium) {
+        grid-template-areas: "info balance";
       }
     }
   }

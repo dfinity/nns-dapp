@@ -439,6 +439,26 @@ describe("Portfolio page", () => {
           await tokensCardPo.getAmountTooltipIconPo().getTooltipText()
         ).toBe("This total includes only tokens with a USD price.");
       });
+
+      it("should not display a card total if no token in the card has a USD price", async () => {
+        const unpricedToken = createUserToken({
+          balanceInUsd: undefined,
+          universeId: principal(6),
+          title: "Unpriced",
+          balance: TokenAmountV2.fromUlps({
+            amount: 2160000000n,
+            token: mockToken,
+          }),
+        });
+        const po = renderPage({
+          icpToken: icpToken,
+          nonIcpTokens: [unpricedToken],
+        });
+        const tokensCardPo = po.getHeldRestTokensCardPo();
+
+        expect(await tokensCardPo.getHeldTokensTitles()).toEqual(["Unpriced"]);
+        expect(await tokensCardPo.hasAmount()).toBe(false);
+      });
     });
 
     describe("StakedTokensCard", () => {

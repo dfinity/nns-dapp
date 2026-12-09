@@ -64,6 +64,10 @@ export class HeldTokensCardPo extends BasePageObject {
     return this.getText("amount");
   }
 
+  hasAmount(): Promise<boolean> {
+    return this.isPresent("amount");
+  }
+
   getAmountTooltipIconPo(): TooltipIconPo {
     return TooltipIconPo.under(this.root);
   }
