@@ -5,7 +5,7 @@ import { CKUSDT_LEDGER_CANISTER_ID_TEXT } from "$lib/constants/ck-canister-ids.c
 import { CKBTC_LEDGER_CANISTER_ID } from "$lib/constants/ckbtc-canister-ids.constants";
 import { CKETH_LEDGER_CANISTER_ID } from "$lib/constants/cketh-canister-ids.constants";
 import { CKUSDC_LEDGER_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
-import { ProviderErrors, type TickersData } from "$lib/types/tickers";
+import { ProviderErrors, type TickerQuotes } from "$lib/types/tickers";
 import { nowInSeconds } from "$lib/utils/date.utils";
 import { isNullish } from "@dfinity/utils";
 
@@ -27,8 +27,11 @@ export const XRC_PRICED_LEDGER_IDS: string[] = [
   ...Object.values(CK_LEDGER_IDS_BY_SYMBOL),
 ];
 
+export const isQuoteExpired = (timestampSeconds: number): boolean =>
+  nowInSeconds() - timestampSeconds > MAX_RATE_AGE_SECONDS;
+
 const isExpired = ({ timestamp_seconds }: UsdExchangeRate): boolean =>
-  nowInSeconds() - Number(timestamp_seconds) > MAX_RATE_AGE_SECONDS;
+  isQuoteExpired(Number(timestamp_seconds));
 
 const toUsdPrice = ({ rate, decimals }: UsdExchangeRate): number =>
   Number(rate) / 10 ** decimals;
@@ -38,7 +41,7 @@ const isValidPrice = (price: number): boolean =>
 
 // The nns-dapp canister gets the USD rates from the exchange rate canister (XRC).
 // The ICP price is required. A ck token without a valid rate has no price.
-export const xrcTickerProvider = async (): Promise<TickersData> => {
+export const xrcTickerProvider = async (): Promise<TickerQuotes> => {
   const rates = await queryUsdExchangeRates();
   const icpRate = rates.find(({ symbol }) => symbol === "ICP");
   if (isNullish(icpRate)) throw new Error(ProviderErrors.NO_DATA);
@@ -52,8 +55,11 @@ export const xrcTickerProvider = async (): Promise<TickersData> => {
     throw new Error(ProviderErrors.INVALID_ICP_PRICE);
   }
 
-  const tickers: TickersData = {
-    [LEDGER_CANISTER_ID.toText()]: icpPriceInUsd,
+  const quotes: TickerQuotes = {
+    [LEDGER_CANISTER_ID.toText()]: {
+      price: icpPriceInUsd,
+      timestampSeconds: Number(icpRate.timestamp_seconds),
+    },
   };
 
   for (const rate of rates) {
@@ -61,8 +67,13 @@ export const xrcTickerProvider = async (): Promise<TickersData> => {
     if (isNullish(ledgerId) || isExpired(rate)) continue;
 
     const price = toUsdPrice(rate);
-    if (isValidPrice(price)) tickers[ledgerId] = price;
+    if (isValidPrice(price)) {
+      quotes[ledgerId] = {
+        price,
+        timestampSeconds: Number(rate.timestamp_seconds),
+      };
+    }
   }
 
-  return tickers;
+  return quotes;
 };

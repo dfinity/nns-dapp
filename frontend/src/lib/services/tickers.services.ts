@@ -1,5 +1,6 @@
 import {
   XRC_PRICED_LEDGER_IDS,
+  isQuoteExpired,
   xrcTickerProvider,
 } from "$lib/services/xrc.provider";
 import { tickerProviderStore } from "$lib/stores/ticker-provider.store";
@@ -7,6 +8,8 @@ import { tickersStore } from "$lib/stores/tickers.store";
 import {
   TickersProviders,
   type ProviderLoader,
+  type TickerQuotes,
+  type TickersData,
   type TickersStoreData,
 } from "$lib/types/tickers";
 import { isNullish, nonNullish } from "@dfinity/utils";
@@ -27,11 +30,33 @@ let retries = 0;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 // Callers that start at the same time share one load and one retry chain.
 let initialLoad: Promise<void> | undefined;
+// The quotes of the current load and its retries.
+let quotes: TickerQuotes = {};
+
+const removeExpiredQuotes = () => {
+  quotes = Object.fromEntries(
+    Object.entries(quotes).filter(
+      ([, { timestampSeconds }]) => !isQuoteExpired(timestampSeconds)
+    )
+  );
+};
+
+const hasAllQuotes = (): boolean => {
+  removeExpiredQuotes();
+  return XRC_PRICED_LEDGER_IDS.every((ledgerId) =>
+    nonNullish(quotes[ledgerId])
+  );
+};
 
 const hasAllPrices = (data: TickersStoreData): boolean =>
   nonNullish(data) &&
   data !== "error" &&
   XRC_PRICED_LEDGER_IDS.every((ledgerId) => nonNullish(data[ledgerId]));
+
+const toTickersData = (quotes: TickerQuotes): TickersData =>
+  Object.fromEntries(
+    Object.entries(quotes).map(([ledgerId, { price }]) => [ledgerId, price])
+  );
 
 const fetchTickers = async (): Promise<boolean> => {
   for (const p of providers) {
@@ -39,16 +64,15 @@ const fetchTickers = async (): Promise<boolean> => {
       const provider = providersLoaders.get(p);
       if (isNullish(provider)) continue;
 
-      const tickers = await provider();
-      const previous = get(tickersStore);
+      const newQuotes = await provider();
+
+      // A retry adds the new quotes and keeps the earlier quotes that did
+      // not expire.
+      removeExpiredQuotes();
+      quotes = { ...quotes, ...newQuotes };
 
       tickerProviderStore.set(p);
-      // A retry adds the new prices and keeps the prices of an earlier load.
-      tickersStore.set(
-        isNullish(previous) || previous === "error"
-          ? tickers
-          : { ...previous, ...tickers }
-      );
+      tickersStore.set(toTickersData(quotes));
       return true;
     } catch (error) {
       console.error(error);
@@ -67,8 +91,8 @@ const loadTickersWithRetry = async (): Promise<void> => {
     tickersStore.set("error");
   }
 
-  // Retry also when some prices are missing, and keep the prices we have.
-  if (hasAllPrices(get(tickersStore))) {
+  // Retry also when some quotes are missing or expired.
+  if (hasAllQuotes()) {
     retries = 0;
     return;
   }
@@ -97,6 +121,7 @@ export const loadTickers = async (): Promise<void> => {
     clearTimeout(retryTimer);
     retryTimer = undefined;
     retries = 0;
+    quotes = {};
     initialLoad = loadTickersWithRetry().finally(() => {
       initialLoad = undefined;
     });

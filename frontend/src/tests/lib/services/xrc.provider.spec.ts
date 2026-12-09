@@ -5,7 +5,7 @@ import { CKBTC_LEDGER_CANISTER_ID } from "$lib/constants/ckbtc-canister-ids.cons
 import { CKETH_LEDGER_CANISTER_ID } from "$lib/constants/cketh-canister-ids.constants";
 import { CKUSDC_LEDGER_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { xrcTickerProvider } from "$lib/services/xrc.provider";
-import { ProviderErrors } from "$lib/types/tickers";
+import { ProviderErrors, type TickerQuotes } from "$lib/types/tickers";
 import { nowInSeconds } from "$lib/utils/date.utils";
 import {
   mockIcpUsdExchangeRate,
@@ -13,18 +13,24 @@ import {
 } from "$tests/mocks/usd-exchange-rates.mock";
 
 describe("xrc.provider", () => {
-  it("should return the ICP price in USD", async () => {
+  const pricesOf = (quotes: TickerQuotes) =>
+    Object.fromEntries(
+      Object.entries(quotes).map(([ledgerId, { price }]) => [ledgerId, price])
+    );
+
+  it("should return the ICP price in USD and its timestamp", async () => {
+    const timestampSeconds = nowInSeconds() - 5 * 60;
     vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
       {
         symbol: "ICP",
         rate: 1_568_000_310n,
         decimals: 9,
-        timestamp_seconds: BigInt(nowInSeconds() - 5 * 60),
+        timestamp_seconds: BigInt(timestampSeconds),
       },
     ]);
 
     expect(await xrcTickerProvider()).toEqual({
-      [LEDGER_CANISTER_ID.toText()]: 1.56800031,
+      [LEDGER_CANISTER_ID.toText()]: { price: 1.56800031, timestampSeconds },
     });
   });
 
@@ -37,7 +43,7 @@ describe("xrc.provider", () => {
       mockUsdExchangeRate("USDT", 1.0001),
     ]);
 
-    expect(await xrcTickerProvider()).toEqual({
+    expect(pricesOf(await xrcTickerProvider())).toEqual({
       [LEDGER_CANISTER_ID.toText()]: 2.5,
       [CKBTC_LEDGER_CANISTER_ID.toText()]: 91_234.56,
       [CKETH_LEDGER_CANISTER_ID.toText()]: 3_210.5,
@@ -57,7 +63,7 @@ describe("xrc.provider", () => {
       },
     ]);
 
-    expect(await xrcTickerProvider()).toEqual({
+    expect(pricesOf(await xrcTickerProvider())).toEqual({
       [LEDGER_CANISTER_ID.toText()]: 2.5,
     });
   });
