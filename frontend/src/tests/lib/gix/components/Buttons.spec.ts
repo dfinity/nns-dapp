@@ -1,7 +1,6 @@
 import Back from "$lib/gix/components/Back.svelte";
 import Chip from "$lib/gix/components/Chip.svelte";
 import Collapsible from "$lib/gix/components/Collapsible.svelte";
-import Copy from "$lib/gix/components/Copy.svelte";
 import KeyValuePairInfo from "$lib/gix/components/KeyValuePairInfo.svelte";
 import Menu from "$lib/gix/components/Menu.svelte";
 import MenuButton from "$lib/gix/components/MenuButton.svelte";
@@ -41,7 +40,6 @@ describe("Buttons", () => {
       component: Collapsible,
       props: { header: mockSnippet, children: mockSnippet },
     },
-    { name: "Copy", component: Copy, props: { value: "test-copy" } },
     {
       name: "KeyValuePairInfo",
       component: KeyValuePairInfo,
