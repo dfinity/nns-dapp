@@ -9,6 +9,7 @@
   import {
     getLedgerCanisterIdFromToken,
     getUsdValue,
+    isTokenWithoutPrice,
   } from "$lib/utils/token.utils";
   import {
     isNullish,
@@ -66,6 +67,12 @@
 
   let hasError: boolean;
   $: hasError = $tickersStore === "error" || isNullish(tokenPrice);
+
+  let showFiatValue: boolean;
+  $: showFiatValue = !isTokenWithoutPrice({
+    tickers: $tickersStore,
+    ledgerCanisterId,
+  });
 </script>
 
 <div
@@ -73,12 +80,14 @@
   class:has-error={errorState}
   data-tid="amount-input-fiat-value-component"
 >
-  <div class="fiat">
-    <span data-tid="fiat-value">
-      ${usdValueFormatted}
-    </span>
-    <IcpExchangeRateInfoTooltip {hasError} />
-  </div>
+  {#if showFiatValue}
+    <div class="fiat">
+      <span data-tid="fiat-value">
+        ${usdValueFormatted}
+      </span>
+      <IcpExchangeRateInfoTooltip {hasError} />
+    </div>
+  {/if}
   {#if nonNullish(balance)}
     <span class="balance" data-tid="balance">
       <span>
@@ -126,6 +135,10 @@
       color: var(--text-description);
       --amount-color: var(--text-description);
       --amount-weight: var(--font-weight-bold);
+
+      @include media.min-width(medium) {
+        margin-left: auto;
+      }
     }
   }
 

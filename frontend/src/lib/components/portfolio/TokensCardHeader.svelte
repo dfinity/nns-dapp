@@ -1,5 +1,6 @@
 <script lang="ts">
   import PrivacyAwareAmount from "$lib/components/ui/PrivacyAwareAmount.svelte";
+  import TooltipIcon from "$lib/components/ui/TooltipIcon.svelte";
   import { PRICE_NOT_AVAILABLE_PLACEHOLDER } from "$lib/constants/constants";
   import { authSignedInStore } from "$lib/derived/auth.derived";
   import { isBalancePrivacyOptionStore } from "$lib/derived/balance-privacy-active.derived";
@@ -12,13 +13,21 @@
 
   type Props = {
     usdAmount?: number;
+    hasUnpricedTokens?: boolean;
     href: string;
     title: string;
     linkText: string;
     icon: Snippet;
   };
 
-  const { usdAmount, href, title, linkText, icon }: Props = $props();
+  const {
+    usdAmount,
+    hasUnpricedTokens = false,
+    href,
+    title,
+    linkText,
+    icon,
+  }: Props = $props();
 
   const usdAmountFormatted = $derived(
     $authSignedInStore && nonNullish(usdAmount)
@@ -34,17 +43,24 @@
     </div>
     <div class="text-content">
       <h5 class="title">{title}</h5>
-      <p
-        class="amount"
-        data-tid="amount"
-        aria-label={`${title}: ${
-          $isBalancePrivacyOptionStore
-            ? $i18n.portfolio.hidden_balance_label
-            : usdAmount
-        }`}
-      >
-        $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
-      </p>
+      <div class="amount-row">
+        <p
+          class="amount"
+          data-tid="amount"
+          aria-label={`${title}: ${
+            $isBalancePrivacyOptionStore
+              ? $i18n.portfolio.hidden_balance_label
+              : usdAmount
+          }`}
+        >
+          $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
+        </p>
+        {#if hasUnpricedTokens}
+          <TooltipIcon>
+            {$i18n.accounts.unpriced_tokens_warning}
+          </TooltipIcon>
+        {/if}
+      </div>
     </div>
   </div>
 {/snippet}
@@ -100,6 +116,12 @@
           @include media.min-width(medium) {
             font-size: 14px;
           }
+        }
+
+        .amount-row {
+          display: flex;
+          align-items: center;
+          gap: var(--padding-0_5x);
         }
 
         .amount {

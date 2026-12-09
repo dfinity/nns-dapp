@@ -16,6 +16,9 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Changed
 
+- Hide the USD value of tokens without a USD price, and show these tokens on
+  the portfolio page.
+
 #### Deprecated
 
 #### Removed

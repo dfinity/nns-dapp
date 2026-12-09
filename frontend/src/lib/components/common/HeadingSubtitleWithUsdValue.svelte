@@ -6,6 +6,7 @@
   import { tickersStore } from "$lib/stores/tickers.store";
   import { formatNumber } from "$lib/utils/format.utils";
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
+  import { isTokenWithoutPrice } from "$lib/utils/token.utils";
   import { isNullish, nonNullish, type TokenAmountV2 } from "@dfinity/utils";
   import type { Principal } from "@icp-sdk/core/principal";
 
@@ -29,6 +30,12 @@
       ? (tokenPrice * Number(amount.toE8s())) / 100_000_000
       : undefined;
 
+  let showUsdValue: boolean;
+  $: showUsdValue = !isTokenWithoutPrice({
+    tickers: $tickersStore,
+    ledgerCanisterId: ledgerCanisterId?.toText(),
+  });
+
   let formattedAmountInUsd: string;
   $: formattedAmountInUsd = nonNullish(amountInUsd)
     ? `$${formatNumber(amountInUsd)}`
@@ -37,21 +44,23 @@
 
 <HeadingSubtitle testId="heading-subtitle-with-usd-value-component">
   <div class="subtitle">
-    <div class="usd-value" class:icp-swap-has-error={icpSwapHasError}>
-      <span data-tid="usd-value">
-        {formattedAmountInUsd}
-      </span>
-      <TooltipIcon>
-        {#if icpSwapHasError || isNullish($tickerProviderStore)}
-          {$i18n.accounts.token_price_error}
-        {:else}
-          {replacePlaceholders($i18n.accounts.token_price_source, {
-            $fiatProvider: $tickerProviderStore,
-          })}
-        {/if}
-      </TooltipIcon>
-    </div>
-    <div class="vertical-divider"></div>
+    {#if showUsdValue}
+      <div class="usd-value" class:icp-swap-has-error={icpSwapHasError}>
+        <span data-tid="usd-value">
+          {formattedAmountInUsd}
+        </span>
+        <TooltipIcon>
+          {#if icpSwapHasError || isNullish($tickerProviderStore)}
+            {$i18n.accounts.token_price_error}
+          {:else}
+            {replacePlaceholders($i18n.accounts.token_price_source, {
+              $fiatProvider: $tickerProviderStore,
+            })}
+          {/if}
+        </TooltipIcon>
+      </div>
+      <div class="vertical-divider"></div>
+    {/if}
     <div data-tid="slot">
       <slot />
     </div>

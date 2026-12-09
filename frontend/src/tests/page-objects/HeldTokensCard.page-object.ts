@@ -1,3 +1,4 @@
+import { TooltipIconPo } from "$tests/page-objects/TooltipIcon.page-object";
 import { BasePageObject } from "$tests/page-objects/base.page-object";
 import type { PageObjectElement } from "$tests/types/page-object.types";
 
@@ -34,6 +35,10 @@ class HeldTokensCardRowPo extends BasePageObject {
   getHeldTokenBalanceInUsdAriaLabel(): Promise<string | null> {
     return this.getElement("balance-in-usd").getAttribute("aria-label");
   }
+
+  hasHeldTokenBalanceInUsd(): Promise<boolean> {
+    return this.isPresent("balance-in-usd");
+  }
 }
 
 export class HeldTokensCardPo extends BasePageObject {
@@ -57,6 +62,10 @@ export class HeldTokensCardPo extends BasePageObject {
 
   getAmount(): Promise<string> {
     return this.getText("amount");
+  }
+
+  getAmountTooltipIconPo(): TooltipIconPo {
+    return TooltipIconPo.under(this.root);
   }
 
   getAmountAriaLabel(): Promise<string | null> {

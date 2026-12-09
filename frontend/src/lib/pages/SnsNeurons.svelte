@@ -23,6 +23,7 @@
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
   import { tableNeuronsFromSnsNeurons } from "$lib/utils/neurons-table.utils";
   import { getTotalStakeInUsd } from "$lib/utils/staking.utils";
+  import { isTokenWithoutPrice } from "$lib/utils/token.utils";
   import { IconNeuronsPage, Spinner } from "@dfinity/gix-components";
   import { nonNullish } from "@dfinity/utils";
   import { Principal } from "@icp-sdk/core/principal";
@@ -73,6 +74,12 @@
     nonNullish(summary) &&
     summary.ledgerCanisterId.toText() in $tickersStore;
 
+  let showUsdValueBanner: boolean;
+  $: showUsdValueBanner = !isTokenWithoutPrice({
+    tickers: $tickersStore,
+    ledgerCanisterId: summary?.ledgerCanisterId.toText(),
+  });
+
   let totalStakeInUsd: number | undefined;
   $: totalStakeInUsd = isTokenPriceKnown
     ? getTotalStakeInUsd(tableNeurons)
@@ -90,12 +97,14 @@
   {#if loading}
     <Spinner />
   {:else if tableNeurons.length > 0}
-    <UsdValueBanner
-      usdAmount={totalStakeInUsd}
-      hasUnpricedTokens={!isTokenPriceKnown}
-    >
-      <IconNeuronsPage slot="icon" />
-    </UsdValueBanner>
+    {#if showUsdValueBanner}
+      <UsdValueBanner
+        usdAmount={totalStakeInUsd}
+        hasUnpricedTokens={!isTokenPriceKnown}
+      >
+        <IconNeuronsPage slot="icon" />
+      </UsdValueBanner>
+    {/if}
     <NeuronsTable neurons={tableNeurons} />
   {:else if nonNullish(summary)}
     <EmptyMessage

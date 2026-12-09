@@ -13,7 +13,7 @@ import { compareByProjectTitle } from "$lib/utils/staking.utils";
 import { ulpsToNumber } from "$lib/utils/token.utils";
 import { compareTokensByImportance } from "$lib/utils/tokens-table.utils";
 import { isUserTokenData } from "$lib/utils/user-token.utils";
-import { ICPToken, isNullish } from "@dfinity/utils";
+import { ICPToken, isNullish, TokenAmountV2 } from "@dfinity/utils";
 import type { ProposalId, ProposalInfo } from "@icp-sdk/canisters/nns";
 
 // Tables contain 4 items: ICP and 3 other tokens/projects with the highest USD balance.
@@ -25,8 +25,14 @@ const filterAbandonedProjects = ({
   universeId: string;
 }): boolean => !abandonedProjectsCanisterId.includes(universeId);
 
+export const hasTokenBalance = ({ balance }: UserToken): boolean =>
+  balance instanceof TokenAmountV2 && balance.toUlps() > 0n;
+
+export const hasProjectStake = ({ stake }: TableProject): boolean =>
+  stake instanceof TokenAmountV2 && stake.toUlps() > 0n;
+
 const compareTokensByUsdBalance = createDescendingComparator(
-  (token: UserTokenData) => token?.balanceInUsd ?? 0 > 0
+  (token: UserTokenData) => token.balanceInUsd ?? 0
 );
 
 const compareTokens = mergeComparators([
@@ -36,7 +42,8 @@ const compareTokens = mergeComparators([
 
 /**
  * Filters and sorts user tokens based on specific criteria:
- * - Sorts remaining tokens by USD balance
+ * - Keeps only tokens with a balance
+ * - Sorts tokens by USD balance, then tokens without a USD price
  * - Limits the number of returned tokens to MAX_NUMBER_OF_ITEMS
  */
 export const getTopHeldTokens = ({
@@ -51,8 +58,7 @@ export const getTopHeldTokens = ({
     .filter(({ universeId }) =>
       filterAbandonedProjects({ universeId: universeId.toText() })
     )
-    // TODO: Introduce alternative logic for when ICPSwap is down
-    .filter((t) => t?.balanceInUsd ?? 0 > 0)
+    .filter(hasTokenBalance)
     .sort(compareTokens)
     .slice(0, MAX_NUMBER_OF_ITEMS);
 
@@ -60,7 +66,7 @@ export const getTopHeldTokens = ({
 };
 
 const compareProjectsByUsdBalance = createDescendingComparator(
-  (project: TableProject) => project?.stakeInUsd ?? 0 > 0
+  (project: TableProject) => project.stakeInUsd ?? 0
 );
 
 const compareProjects = mergeComparators([
@@ -70,7 +76,8 @@ const compareProjects = mergeComparators([
 
 /**
  * Filters and sorts projects based on specific criteria:
- * - Sorts remaining tokens by USD balance
+ * - Keeps only projects with a stake
+ * - Sorts projects by USD stake, then projects without a USD price
  * - Limits the number of returned tokens to MAX_NUMBER_OF_ITEMS
  */
 export const getTopStakedTokens = ({
@@ -80,8 +87,7 @@ export const getTopStakedTokens = ({
 }): TableProject[] => {
   const restOfProjects = [...projects]
     .filter(filterAbandonedProjects)
-    // TODO: Introduce alternative logic for when ICPSwap is down
-    .filter((p) => p?.stakeInUsd ?? 0 > 0)
+    .filter(hasProjectStake)
     .sort(compareProjects)
     .slice(0, MAX_NUMBER_OF_ITEMS);
 

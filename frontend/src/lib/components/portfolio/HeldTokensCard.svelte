@@ -9,11 +9,12 @@
   import { isBalancePrivacyOptionStore } from "$lib/derived/balance-privacy-active.derived";
   import { isDesktopViewportStore } from "$lib/derived/viewport.derived";
   import { i18n } from "$lib/stores/i18n";
+  import { tickersStore } from "$lib/stores/tickers.store";
   import type { UserTokenData } from "$lib/types/tokens-page";
   import { formatNumber } from "$lib/utils/format.utils";
   import { buildAccountsUrl } from "$lib/utils/navigation.utils";
   import { shouldShowInfoRow } from "$lib/utils/portfolio.utils";
-  import { formatTokenV2 } from "$lib/utils/token.utils";
+  import { arePricesLoaded, formatTokenV2 } from "$lib/utils/token.utils";
   import {
     IconAccountsPage,
     IconHeldTokens,
@@ -24,12 +25,14 @@
   type Props = {
     topHeldTokens: UserTokenData[];
     usdAmount: number;
+    hasUnpricedTokens?: boolean;
     numberOfTopStakedTokens: number;
     icpOnlyTable?: boolean;
   };
   const {
     topHeldTokens,
     usdAmount,
+    hasUnpricedTokens = false,
     numberOfTopStakedTokens,
     icpOnlyTable = false,
   }: Props = $props();
@@ -76,9 +79,12 @@
 
 {#snippet row({ token }: { token: UserTokenData | undefined })}
   {#if nonNullish(token)}
+    {@const showUsdValue =
+      nonNullish(token.balanceInUsd) || !arePricesLoaded($tickersStore)}
     <a
       href={token.rowHref}
       class="row"
+      class:without-usd-value={!showUsdValue}
       data-tid="held-token-card-row"
       role="row"
     >
@@ -103,21 +109,23 @@
           {token.balance.token.symbol}
         </span>
       </div>
-      <div
-        class="balance-usd"
-        data-tid="balance-in-usd"
-        role="cell"
-        aria-label={`${token.title} USD: ${
-          $isBalancePrivacyOptionStore
-            ? $i18n.portfolio.hidden_balance_label
-            : (token?.balanceInUsd ?? 0)
-        }`}
-      >
-        $<PrivacyAwareAmount
-          value={formatNumber(token?.balanceInUsd ?? 0)}
-          length={3}
-        />
-      </div>
+      {#if showUsdValue}
+        <div
+          class="balance-usd"
+          data-tid="balance-in-usd"
+          role="cell"
+          aria-label={`${token.title} USD: ${
+            $isBalancePrivacyOptionStore
+              ? $i18n.portfolio.hidden_balance_label
+              : (token?.balanceInUsd ?? 0)
+          }`}
+        >
+          $<PrivacyAwareAmount
+            value={formatNumber(token?.balanceInUsd ?? 0)}
+            length={3}
+          />
+        </div>
+      {/if}
     </a>
   {/if}
 {/snippet}
@@ -162,6 +170,7 @@
     <TokensCardHeader
       {href}
       {usdAmount}
+      {hasUnpricedTokens}
       title={icpOnlyTable
         ? $i18n.portfolio.held_icp_card_title
         : $i18n.portfolio.held_tokens_card_title}
@@ -296,6 +305,18 @@
 
     .balance-usd {
       grid-area: usd;
+    }
+
+    &.without-usd-value {
+      grid-template-areas: "info balance";
+      @include media.min-width(medium) {
+        grid-template-areas: "info balance usd";
+      }
+
+      .balance-native {
+        font-size: var(--font-size-standard);
+        color: var(--text-color);
+      }
     }
   }
 

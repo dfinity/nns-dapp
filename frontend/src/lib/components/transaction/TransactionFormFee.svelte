@@ -4,7 +4,7 @@
   import { i18n } from "$lib/stores/i18n";
   import { tickersStore } from "$lib/stores/tickers.store";
   import { formatUsdValue } from "$lib/utils/format.utils";
-  import { getUsdValue } from "$lib/utils/token.utils";
+  import { getUsdValue, isTokenWithoutPrice } from "$lib/utils/token.utils";
   import { getLedgerCanisterIdFromUniverse } from "$lib/utils/universe.utils";
   import {
     isNullish,
@@ -19,11 +19,18 @@
   };
   const { transactionFee, description = undefined }: Props = $props();
 
-  const usdValueDisplay = $derived.by(() => {
-    const ledgerCanisterId = getLedgerCanisterIdFromUniverse(
-      $selectedUniverseStore
-    );
+  const ledgerCanisterId = $derived(
+    getLedgerCanisterIdFromUniverse($selectedUniverseStore)
+  );
 
+  const showUsdValue = $derived(
+    !isTokenWithoutPrice({
+      tickers: $tickersStore,
+      ledgerCanisterId: ledgerCanisterId.toText(),
+    })
+  );
+
+  const usdValueDisplay = $derived.by(() => {
     if (isNullish($tickersStore) || $tickersStore === "error") return 0;
 
     const tokenPrice = $tickersStore[ledgerCanisterId.toText()];
@@ -44,9 +51,11 @@
 
   <p class="value">
     <AmountDisplay amount={transactionFee} singleLine />
-    <span class="usd-value" data-tid="transaction-form-fee-usd-value">
-      ({usdValueDisplay})
-    </span>
+    {#if showUsdValue}
+      <span class="usd-value" data-tid="transaction-form-fee-usd-value">
+        ({usdValueDisplay})
+      </span>
+    {/if}
   </p>
 </div>
 

@@ -1056,7 +1056,7 @@ describe("ProjectsTable", () => {
     expect(await po.getProjectsTableRowPos()).toHaveLength(3);
   });
 
-  it("should sort projects by USD stake descending, then by universe order", async () => {
+  it("should sort projects by USD stake descending, then projects with stake, then by universe order", async () => {
     const snsNeuronWithStake = createMockSnsNeuron({
       stake: 100_000_000n,
       id: [1, 1, 3],
@@ -1142,10 +1142,10 @@ describe("ProjectsTable", () => {
       "Internet Computer",
       "D with more USD",
       "C with less USD",
-      "A without neurons",
       "B with neurons",
-      "X without neurons",
       "Z with neurons",
+      "A without neurons",
+      "X without neurons",
     ]);
   });
 

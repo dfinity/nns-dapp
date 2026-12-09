@@ -127,6 +127,9 @@ describe("UsdValueBanner", () => {
     expect(await po.getTotalsTooltipIconPo().isPresent()).toBe(
       hasUnpricedTokens
     );
+    expect(await po.getTotalsTooltipIconPo().getTooltipText()).toBe(
+      "This total includes only tokens with a USD price."
+    );
   });
 
   it("should not show a tooltip about unpriced tokens", async () => {
