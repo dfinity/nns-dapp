@@ -21,6 +21,12 @@ const CK_LEDGER_IDS_BY_SYMBOL: Record<string, string> = {
   USDT: CKUSDT_LEDGER_CANISTER_ID_TEXT,
 };
 
+// The ledgers that get a price when every rate is available.
+export const XRC_PRICED_LEDGER_IDS: string[] = [
+  LEDGER_CANISTER_ID.toText(),
+  ...Object.values(CK_LEDGER_IDS_BY_SYMBOL),
+];
+
 const isExpired = ({ timestamp_seconds }: UsdExchangeRate): boolean =>
   nowInSeconds() - Number(timestamp_seconds) > MAX_RATE_AGE_SECONDS;
 
