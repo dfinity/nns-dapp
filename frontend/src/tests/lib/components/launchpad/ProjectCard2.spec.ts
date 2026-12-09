@@ -16,7 +16,6 @@ import { blockAllCallsTo } from "$tests/utils/module.test-utils";
 import { setSnsProjects } from "$tests/utils/sns.test-utils";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
 import { SnsSwapLifecycle } from "@icp-sdk/canisters/sns";
-import { Principal } from "@icp-sdk/core/principal";
 import { render } from "@testing-library/svelte";
 
 // In Vitest 4, we need to use importOriginal to partially mock the module
@@ -125,34 +124,6 @@ describe("ProjectCard2", () => {
       const po = await renderCard(project);
 
       expect(await po.getParticipatedIcon().isPresent()).toBe(false);
-    });
-
-    it("should display fully diluted valuation", async () => {
-      const project = createMockSnsFullProject({
-        // ORIGYN, in SNS_FDV_USD_SNAPSHOT with 7_912_565
-        rootCanisterId: Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai"),
-        summaryParams: {
-          lifecycle: SnsSwapLifecycle.Committed,
-        },
-      });
-
-      const po = await renderCard(project);
-
-      expect(await po.getMarketCapValue()).toEqual("$7.91M");
-    });
-
-    it("should display '-' for fully diluted valuation when the project is not in the snapshot", async () => {
-      const project = createMockSnsFullProject({
-        rootCanisterId,
-        summaryParams: {
-          lifecycle: SnsSwapLifecycle.Open,
-          swapDueTimestampSeconds: BigInt(nowInSeconds + SECONDS_IN_DAY),
-        },
-      });
-
-      const po = await renderCard(project);
-
-      expect(await po.getMarketCapValue()).toEqual("$-/-");
     });
 
     it("should display user commitment if any", async () => {

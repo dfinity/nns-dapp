@@ -21,7 +21,6 @@ import {
   projectRemainingAmount,
   snsProjectDashboardUrl,
   snsProjectIcpInTreasuryPercentage,
-  snsProjectMarketCap,
   snsProjectWeeklyProposalActivity,
   userCountryIsNeeded,
   validParticipation,
@@ -1649,29 +1648,5 @@ describe("snsProjectIcpInTreasuryPercentage", () => {
     });
 
     expect(snsProjectIcpInTreasuryPercentage(testProject)).toEqual(0);
-  });
-});
-
-describe("snsProjectMarketCap", () => {
-  it("should return the fully diluted valuation from the snapshot", () => {
-    const project = createMockSnsFullProject({
-      rootCanisterId: Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai"),
-      summaryParams: {
-        lifecycle: SnsSwapLifecycle.Committed,
-      },
-    });
-
-    expect(snsProjectMarketCap(project)).toEqual(7_912_565);
-  });
-
-  it("should return undefined when the project is not in the snapshot", () => {
-    const project = createMockSnsFullProject({
-      rootCanisterId: rootCanisterIdMock,
-      summaryParams: {
-        lifecycle: SnsSwapLifecycle.Open,
-      },
-    });
-
-    expect(snsProjectMarketCap(project)).toBeUndefined();
   });
 });

@@ -1,5 +1,4 @@
 import { abandonedProjectsCanisterId } from "$lib/constants/canister-ids.constants";
-import { SNS_FDV_USD_SNAPSHOT } from "$lib/constants/sns-fdv-snapshot.constants";
 import { AGGREGATOR_METRICS_TIME_WINDOW_SECONDS } from "$lib/constants/sns.constants";
 import { NOT_LOADED } from "$lib/constants/stores.constants";
 import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
@@ -508,12 +507,3 @@ export const snsProjectIcpInTreasuryPercentage = (
 
   return currentAmount / originalAmount;
 };
-
-/**
- * Returns the fully diluted valuation in USD of the SNS project from a fixed snapshot.
- * Returns undefined if the project is not in the snapshot.
- */
-export const snsProjectMarketCap = ({
-  rootCanisterId,
-}: SnsFullProject): number | undefined =>
-  SNS_FDV_USD_SNAPSHOT[rootCanisterId.toText()];

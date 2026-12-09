@@ -200,15 +200,15 @@ describe("Launchpad2", () => {
       cardsEntryPos.map((card) => card.getCardTitle())
     );
     expect(launchedProjectsCardsTitles).not.toContain("Not Featured Project");
-    // All featured projects are in SNS_FDV_USD_SNAPSHOT. Projects without
-    // proposal activity come last, then each group sorts by the snapshot FDV.
+    // All featured projects are in LAUNCHPAD_SNS_PROJECTS_ORDER,
+    // so they keep that order whatever their metrics are.
     expect(launchedProjectsCardsTitles).toEqual([
+      "Not Committed, Not Active Featured Project",
+      "Outdated Featured Project",
       "Committed, Extremely Active Featured Project",
       "Committed, Very Active Featured Project",
-      "Not Committed, Very Active Featured Project",
-      "Not Committed, Not Active Featured Project",
       "Committed, Not Active Featured Project",
-      "Outdated Featured Project",
+      "Not Committed, Very Active Featured Project",
     ]);
   });
 
@@ -320,43 +320,42 @@ describe("Launchpad2", () => {
     ]);
   });
 
-  it("displays launched cards by fully diluted valuation", async () => {
-    const metrics = {
-      ...mockSnsMetrics,
-      num_recently_executed_proposals: 10,
-    };
-    const smallFdvProject = createMockSnsFullProject({
-      // ICPCC DAO LLC, in SNS_FDV_USD_SNAPSHOT with 3_537
-      rootCanisterId: Principal.fromText("l7ra6-uqaaa-aaaaq-aadea-cai"),
-      summaryParams: {
-        lifecycle: SnsSwapLifecycle.Committed,
-        projectName: "Small FDV Project",
-      },
-      metrics,
-    });
-    const largeFdvProject = createMockSnsFullProject({
-      // ORIGYN, in SNS_FDV_USD_SNAPSHOT with 7_912_565
-      rootCanisterId: Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai"),
-      summaryParams: {
-        lifecycle: SnsSwapLifecycle.Committed,
-        projectName: "Large FDV Project",
-      },
-      metrics,
-    });
-    const notInSnapshotProject = createMockSnsFullProject({
+  it("displays launched cards in the launchpad order, then the others", async () => {
+    const notInOrderProject = createMockSnsFullProject({
       rootCanisterId: principal(1),
       summaryParams: {
         lifecycle: SnsSwapLifecycle.Committed,
-        projectName: "Not In Snapshot Project",
+        projectName: "Not In Order Project",
       },
       metrics: {
         ...mockSnsMetrics,
         num_recently_executed_proposals: 100,
       },
     });
+    const secondProject = createMockSnsFullProject({
+      // ICPCC DAO LLC, last in LAUNCHPAD_SNS_PROJECTS_ORDER
+      rootCanisterId: Principal.fromText("l7ra6-uqaaa-aaaaq-aadea-cai"),
+      summaryParams: {
+        lifecycle: SnsSwapLifecycle.Committed,
+        projectName: "Second Project",
+      },
+      metrics: {
+        ...mockSnsMetrics,
+        num_recently_executed_proposals: 50,
+      },
+    });
+    const firstProject = createMockSnsFullProject({
+      // ORIGYN, first not featured project in LAUNCHPAD_SNS_PROJECTS_ORDER
+      rootCanisterId: Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai"),
+      summaryParams: {
+        lifecycle: SnsSwapLifecycle.Committed,
+        projectName: "First Project",
+      },
+      metrics: undefined,
+    });
 
     const po = renderComponent({
-      snsProjects: [notInSnapshotProject, smallFdvProject, largeFdvProject],
+      snsProjects: [notInOrderProject, secondProject, firstProject],
       openSnsProposals: [],
     });
 
@@ -366,9 +365,9 @@ describe("Launchpad2", () => {
     );
 
     expect(titles).toEqual([
-      "Large FDV Project",
-      "Small FDV Project",
-      "Not In Snapshot Project",
+      "First Project",
+      "Second Project",
+      "Not In Order Project",
     ]);
   });
 });

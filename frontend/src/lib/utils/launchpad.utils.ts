@@ -2,6 +2,7 @@ import CreateSnsProposalCard from "$lib/components/launchpad/CreateSnsProposalCa
 import OngoingProjectCard from "$lib/components/launchpad/OngoingProjectCard.svelte";
 import UpcomingProjectCard from "$lib/components/launchpad/UpcomingProjectCard.svelte";
 import { abandonedProjectsCanisterId } from "$lib/constants/canister-ids.constants";
+import { LAUNCHPAD_SNS_PROJECTS_ORDER } from "$lib/constants/sns-launchpad-order.constants";
 import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
 import type { ComponentWithProps } from "$lib/types/svelte";
 import { compareProposalInfoByDeadlineTimestampSeconds } from "$lib/utils/portfolio.utils";
@@ -9,7 +10,6 @@ import {
   comparesByDecentralizationSaleOpenTimestampDesc,
   filterProjectsStatus,
   snsProjectIcpInTreasuryPercentage,
-  snsProjectMarketCap,
   snsProjectWeeklyProposalActivity,
 } from "$lib/utils/projects.utils";
 import {
@@ -81,17 +81,16 @@ export const compareSnsProjectsUndefinedProposalActivityLast =
       snsProjectWeeklyProposalActivity(project) === undefined
   );
 
-export const compareSnsProjectsUndefinedMarketCapLast =
-  createAscendingComparator(
-    (project: SnsFullProject) => snsProjectMarketCap(project) === undefined
-  );
-
 export const compareSnsProjectsByProposalActivity = createDescendingComparator(
   (project: SnsFullProject) => snsProjectWeeklyProposalActivity(project)
 );
 
-export const compareSnsProjectsByMarketCap = createDescendingComparator(
-  (project: SnsFullProject) => snsProjectMarketCap(project) ?? 0
+// Projects that are not in LAUNCHPAD_SNS_PROJECTS_ORDER come last.
+export const compareSnsProjectsByLaunchpadOrder = createAscendingComparator(
+  ({ rootCanisterId }: SnsFullProject) => {
+    const index = LAUNCHPAD_SNS_PROJECTS_ORDER.indexOf(rootCanisterId.toText());
+    return index === -1 ? LAUNCHPAD_SNS_PROJECTS_ORDER.length : index;
+  }
 );
 
 export const compareSnsProjectsByIcpTreasury = createDescendingComparator(
@@ -100,10 +99,9 @@ export const compareSnsProjectsByIcpTreasury = createDescendingComparator(
 
 export const compareLaunchpadSnsProjects = mergeComparators([
   compareSnsProjectsAbandonedLast,
+  compareSnsProjectsByLaunchpadOrder,
   compareSnsProjectsUndefinedProposalActivityLast,
   compareSnsProjectsUndefinedIcpTreasuryLast,
-  compareSnsProjectsUndefinedMarketCapLast,
-  compareSnsProjectsByMarketCap,
   compareSnsProjectsByProposalActivity,
   compareSnsProjectsByIcpTreasury,
 ]);

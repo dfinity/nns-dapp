@@ -16,7 +16,8 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Changed
 
-- The launchpad shows the fully diluted valuation of December 9, 2026.
+- The launchpad cards no longer show the fully diluted valuation (FDV), and
+  the project order stays fixed.
 
 #### Deprecated
 

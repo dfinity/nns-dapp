@@ -6,10 +6,9 @@ import {
   compareLaunchpadSnsProjects,
   compareSnsProjectsAbandonedLast,
   compareSnsProjectsByIcpTreasury,
-  compareSnsProjectsByMarketCap,
+  compareSnsProjectsByLaunchpadOrder,
   compareSnsProjectsByProposalActivity,
   compareSnsProjectsUndefinedIcpTreasuryLast,
-  compareSnsProjectsUndefinedMarketCapLast,
   compareSnsProjectsUndefinedProposalActivityLast,
   getUpcomingLaunchesCards,
 } from "$lib/utils/launchpad.utils";
@@ -28,16 +27,9 @@ import {
 import { SnsSwapLifecycle } from "@icp-sdk/canisters/sns";
 import { Principal } from "@icp-sdk/core/principal";
 
-// Root canister IDs in SNS_FDV_USD_SNAPSHOT, from large to small FDV.
-const largeFdvRootCanisterId = Principal.fromText(
-  "leu43-oiaaa-aaaaq-aadgq-cai"
-);
-const mediumFdvRootCanisterId = Principal.fromText(
-  "ju4gz-6iaaa-aaaaq-aaeva-cai"
-);
-const smallFdvRootCanisterId = Principal.fromText(
-  "l7ra6-uqaaa-aaaaq-aadea-cai"
-);
+// Root canister IDs in LAUNCHPAD_SNS_PROJECTS_ORDER, in this order.
+const firstRootCanisterId = Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai");
+const secondRootCanisterId = Principal.fromText("l7ra6-uqaaa-aaaaq-aadea-cai");
 
 describe("Launchpad utils", () => {
   describe("getUpcomingLaunchesCards", () => {
@@ -340,42 +332,49 @@ describe("Launchpad utils", () => {
     });
   });
 
-  describe("compareSnsProjectsUndefinedMarketCapLast", () => {
-    const testProject = createMockSnsFullProject({
-      rootCanisterId: smallFdvRootCanisterId,
+  describe("compareSnsProjectsByLaunchpadOrder", () => {
+    const firstProject = createMockSnsFullProject({
+      rootCanisterId: firstRootCanisterId,
       summaryParams: {},
     });
-    const projectWithoutPrice = createMockSnsFullProject({
+    const secondProject = createMockSnsFullProject({
+      rootCanisterId: secondRootCanisterId,
+      summaryParams: {},
+    });
+    const notInOrderProject = createMockSnsFullProject({
       rootCanisterId: principal(2),
       summaryParams: {},
     });
 
-    it("returns 1 when prices not available for the `a` project", () => {
+    it("returns -1 when `a` comes before `b` in the order", () => {
       expect(
-        compareSnsProjectsUndefinedMarketCapLast(
-          projectWithoutPrice,
-          testProject
-        )
-      ).toBe(1);
-    });
-
-    it("returns -1 when prices not available for the `b` project", () => {
-      expect(
-        compareSnsProjectsUndefinedMarketCapLast(
-          testProject,
-          projectWithoutPrice
-        )
+        compareSnsProjectsByLaunchpadOrder(firstProject, secondProject)
       ).toBe(-1);
     });
 
-    it("returns 0 when `a` and `b` have same prices availability", () => {
+    it("returns 1 when `a` comes after `b` in the order", () => {
       expect(
-        compareSnsProjectsUndefinedMarketCapLast(testProject, testProject)
+        compareSnsProjectsByLaunchpadOrder(secondProject, firstProject)
+      ).toBe(1);
+    });
+
+    it("returns 1 when `a` is not in the order", () => {
+      expect(
+        compareSnsProjectsByLaunchpadOrder(notInOrderProject, secondProject)
+      ).toBe(1);
+    });
+
+    it("returns 0 when `a` and `b` are the same project or both not in the order", () => {
+      expect(
+        compareSnsProjectsByLaunchpadOrder(firstProject, firstProject)
       ).toBe(0);
       expect(
-        compareSnsProjectsUndefinedMarketCapLast(
-          projectWithoutPrice,
-          projectWithoutPrice
+        compareSnsProjectsByLaunchpadOrder(
+          notInOrderProject,
+          createMockSnsFullProject({
+            rootCanisterId: principal(3),
+            summaryParams: {},
+          })
         )
       ).toBe(0);
     });
@@ -428,50 +427,6 @@ describe("Launchpad utils", () => {
         compareSnsProjectsByProposalActivity(
           projectWith5Proposals,
           projectWith5Proposals
-        )
-      ).toBe(0);
-    });
-  });
-
-  describe("compareSnsProjectsByMarketCap", () => {
-    const projectWithSmallMarketCap = createMockSnsFullProject({
-      rootCanisterId: smallFdvRootCanisterId,
-      summaryParams: {},
-    });
-    const projectWithLargeMarketCap = createMockSnsFullProject({
-      rootCanisterId: largeFdvRootCanisterId,
-      summaryParams: {},
-    });
-
-    it("Returns 1 if `a` has a smaller fully diluted valuation than `b`", () => {
-      expect(
-        compareSnsProjectsByMarketCap(
-          projectWithSmallMarketCap,
-          projectWithLargeMarketCap
-        )
-      ).toBe(1);
-    });
-
-    it("Returns -1 if `a` has a larger fully diluted valuation than `b`", () => {
-      expect(
-        compareSnsProjectsByMarketCap(
-          projectWithLargeMarketCap,
-          projectWithSmallMarketCap
-        )
-      ).toBe(-1);
-    });
-
-    it("Returns 0 if `a` has the same fully diluted valuation as `b`", () => {
-      expect(
-        compareSnsProjectsByMarketCap(
-          projectWithSmallMarketCap,
-          projectWithSmallMarketCap
-        )
-      ).toBe(0);
-      expect(
-        compareSnsProjectsByMarketCap(
-          projectWithLargeMarketCap,
-          projectWithLargeMarketCap
         )
       ).toBe(0);
     });
@@ -543,12 +498,12 @@ describe("Launchpad utils", () => {
       ],
     });
     const projectWithoutMetrics = createMockSnsFullProject({
-      rootCanisterId: smallFdvRootCanisterId,
+      rootCanisterId: principal(1),
       summaryParams: summaryParams("Project Without Metrics"),
       metrics: undefined,
     });
     const projectWith50Proposals = createMockSnsFullProject({
-      rootCanisterId: smallFdvRootCanisterId,
+      rootCanisterId: principal(1),
       summaryParams: summaryParams("Project With 50 Proposals"),
       metrics: mockMetrics(50, 10),
     });
@@ -558,37 +513,28 @@ describe("Launchpad utils", () => {
       metrics: mockMetrics(50, 10),
     });
     const projectWith100Proposals = createMockSnsFullProject({
-      rootCanisterId: smallFdvRootCanisterId,
+      rootCanisterId: principal(1),
       summaryParams: summaryParams("Project With 100 Proposals"),
       metrics: mockMetrics(100, 10),
     });
     const projectTreasury100Percent = createMockSnsFullProject({
-      rootCanisterId: smallFdvRootCanisterId,
+      rootCanisterId: principal(1),
       summaryParams: summaryParams("Project Treasury 100%"),
       metrics: mockMetrics(2, 100),
     });
     const projectTreasury25Percent = createMockSnsFullProject({
-      rootCanisterId: smallFdvRootCanisterId,
+      rootCanisterId: principal(1),
       summaryParams: summaryParams("Project Treasury 25%"),
       metrics: mockMetrics(2, 25),
     });
-    const projectWithSmallMarketCap = createMockSnsFullProject({
-      rootCanisterId: mediumFdvRootCanisterId,
-      summaryParams: summaryParams(
-        "Project With Small Fully Diluted Valuation"
-      ),
-      metrics: mockMetrics(2, 10),
+    const firstInOrderProject = createMockSnsFullProject({
+      rootCanisterId: firstRootCanisterId,
+      summaryParams: summaryParams("First Project In Order"),
+      metrics: undefined,
     });
-    const projectWithLargeMarketCap = createMockSnsFullProject({
-      rootCanisterId: largeFdvRootCanisterId,
-      summaryParams: summaryParams(
-        "Project With Large Fully Diluted Valuation"
-      ),
-      metrics: mockMetrics(2, 10),
-    });
-    const projectWithoutMarketCap = createMockSnsFullProject({
-      rootCanisterId: principal(1),
-      summaryParams: summaryParams("Project Without Fully Diluted Valuation"),
+    const secondInOrderProject = createMockSnsFullProject({
+      rootCanisterId: secondRootCanisterId,
+      summaryParams: summaryParams("Second Project In Order"),
       metrics: mockMetrics(100, 10),
     });
 
@@ -598,11 +544,10 @@ describe("Launchpad utils", () => {
         projectWithoutMetrics,
         projectWith50Proposals,
         abandonedProject,
-        projectWithSmallMarketCap,
+        secondInOrderProject,
         projectTreasury100Percent,
-        projectWithLargeMarketCap,
+        firstInOrderProject,
         projectWith100Proposals,
-        projectWithoutMarketCap,
       ];
       const sortedProjects = projects.sort(compareLaunchpadSnsProjects);
       const sortedProjectNames = sortedProjects.map(
@@ -610,13 +555,12 @@ describe("Launchpad utils", () => {
       );
 
       expect(sortedProjectNames).toEqual([
-        "Project With Large Fully Diluted Valuation",
-        "Project With Small Fully Diluted Valuation",
+        "First Project In Order",
+        "Second Project In Order",
         "Project With 100 Proposals",
         "Project With 50 Proposals",
         "Project Treasury 100%",
         "Project Treasury 25%",
-        "Project Without Fully Diluted Valuation",
         "Project Without Metrics",
         "Abandoned Project",
       ]);
