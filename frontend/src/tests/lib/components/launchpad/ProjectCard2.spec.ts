@@ -14,7 +14,6 @@ import { ProjectCard2Po } from "$tests/page-objects/ProjectCard2.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { blockAllCallsTo } from "$tests/utils/module.test-utils";
 import { setSnsProjects } from "$tests/utils/sns.test-utils";
-import { setTickers } from "$tests/utils/tickers.test-utils";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
 import { SnsSwapLifecycle } from "@icp-sdk/canisters/sns";
 import { render } from "@testing-library/svelte";
@@ -125,62 +124,6 @@ describe("ProjectCard2", () => {
       const po = await renderCard(project);
 
       expect(await po.getParticipatedIcon().isPresent()).toBe(false);
-    });
-
-    it("should display fully diluted valuation", async () => {
-      const totalTokenSupply = 25_000_000_000_000n;
-      const tokenPrice = 2;
-      setSnsProjects([
-        {
-          rootCanisterId: mockSnsFullProject.rootCanisterId,
-          lifecycle: SnsSwapLifecycle.Committed,
-          totalTokenSupply,
-        },
-      ]);
-      const project = createMockSnsFullProject({
-        rootCanisterId,
-        summaryParams: {
-          lifecycle: SnsSwapLifecycle.Open,
-          swapDueTimestampSeconds: BigInt(nowInSeconds + SECONDS_IN_DAY),
-        },
-      });
-      const ledgerCanisterId = project.summary.ledgerCanisterId;
-      setTickers({
-        [ledgerCanisterId.toText()]: tokenPrice,
-      });
-
-      const po = await renderCard(project);
-
-      // totalTokenSupply / 10**8 * tokenPrice
-      // 25_000_000_000_000 / 10**8 * 2 = 500_000
-      expect(await po.getMarketCapValue()).toEqual("$500k");
-    });
-
-    it("should display '-' for fully diluted valuation when price is not available", async () => {
-      const totalTokenSupply = 25_000_000_000_000n;
-      const tokenPrice = undefined;
-      setSnsProjects([
-        {
-          rootCanisterId: mockSnsFullProject.rootCanisterId,
-          lifecycle: SnsSwapLifecycle.Committed,
-          totalTokenSupply,
-        },
-      ]);
-      const project = createMockSnsFullProject({
-        rootCanisterId,
-        summaryParams: {
-          lifecycle: SnsSwapLifecycle.Open,
-          swapDueTimestampSeconds: BigInt(nowInSeconds + SECONDS_IN_DAY),
-        },
-      });
-      const ledgerCanisterId = project.summary.ledgerCanisterId;
-      setTickers({
-        [ledgerCanisterId.toText()]: tokenPrice,
-      });
-
-      const po = await renderCard(project);
-
-      expect(await po.getMarketCapValue()).toEqual("$-/-");
     });
 
     it("should display user commitment if any", async () => {

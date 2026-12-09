@@ -2,16 +2,13 @@ import CreateSnsProposalCard from "$lib/components/launchpad/CreateSnsProposalCa
 import OngoingProjectCard from "$lib/components/launchpad/OngoingProjectCard.svelte";
 import UpcomingProjectCard from "$lib/components/launchpad/UpcomingProjectCard.svelte";
 import { SEERS_ROOT_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { snsTotalSupplyTokenAmountStore } from "$lib/derived/sns/sns-total-supply-token-amount.derived";
-import { tickersStore } from "$lib/stores/tickers.store";
 import {
   compareLaunchpadSnsProjects,
   compareSnsProjectsAbandonedLast,
   compareSnsProjectsByIcpTreasury,
-  compareSnsProjectsByMarketCap,
+  compareSnsProjectsByLaunchpadOrder,
   compareSnsProjectsByProposalActivity,
   compareSnsProjectsUndefinedIcpTreasuryLast,
-  compareSnsProjectsUndefinedMarketCapLast,
   compareSnsProjectsUndefinedProposalActivityLast,
   getUpcomingLaunchesCards,
 } from "$lib/utils/launchpad.utils";
@@ -22,8 +19,6 @@ import {
   mockSnsMetrics,
   principal,
 } from "$tests/mocks/sns-projects.mock";
-import { setSnsProjects } from "$tests/utils/sns.test-utils";
-import { setTickers } from "$tests/utils/tickers.test-utils";
 import {
   ProposalStatus,
   Topic,
@@ -31,7 +26,10 @@ import {
 } from "@icp-sdk/canisters/nns";
 import { SnsSwapLifecycle } from "@icp-sdk/canisters/sns";
 import { Principal } from "@icp-sdk/core/principal";
-import { get } from "svelte/store";
+
+// Root canister IDs in LAUNCHPAD_SNS_PROJECTS_ORDER, in this order.
+const firstRootCanisterId = Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai");
+const secondRootCanisterId = Principal.fromText("l7ra6-uqaaa-aaaaq-aadea-cai");
 
 describe("Launchpad utils", () => {
   describe("getUpcomingLaunchesCards", () => {
@@ -334,66 +332,51 @@ describe("Launchpad utils", () => {
     });
   });
 
-  describe("compareSnsProjectsUndefinedMarketCapLast", () => {
-    const rootCanisterId1 = principal(1);
-    const rootCanisterId2 = principal(2);
-    const totalTokenSupply = 25_000_000_000_000n;
-    const tokenPrice = 2;
-    const ledgerCanisterId1 = principal(3);
-    const testProject = createMockSnsFullProject({
-      rootCanisterId: rootCanisterId1,
-      summaryParams: {
-        ledgerCanisterId: ledgerCanisterId1,
-      },
+  describe("compareSnsProjectsByLaunchpadOrder", () => {
+    const firstProject = createMockSnsFullProject({
+      rootCanisterId: firstRootCanisterId,
+      summaryParams: {},
     });
-    const ledgerCanisterId2 = principal(4);
-    const projectWithoutPrice = createMockSnsFullProject({
-      rootCanisterId: rootCanisterId2,
-      summaryParams: {
-        ledgerCanisterId: ledgerCanisterId2,
-      },
+    const secondProject = createMockSnsFullProject({
+      rootCanisterId: secondRootCanisterId,
+      summaryParams: {},
+    });
+    const notInOrderProject = createMockSnsFullProject({
+      rootCanisterId: principal(2),
+      summaryParams: {},
     });
 
-    beforeEach(() => {
-      setSnsProjects([
-        {
-          rootCanisterId: rootCanisterId1,
-          totalTokenSupply,
-        },
-        {
-          rootCanisterId: rootCanisterId2,
-          totalTokenSupply,
-        },
-      ]);
-      setTickers({
-        [ledgerCanisterId1.toText()]: tokenPrice,
-        [ledgerCanisterId2.toText()]: undefined,
-      });
+    it("returns -1 when `a` comes before `b` in the order", () => {
+      expect(
+        compareSnsProjectsByLaunchpadOrder(firstProject, secondProject)
+      ).toBe(-1);
     });
 
-    it("returns 1 when prices not available for the `a` project", () => {
-      const comparator = compareSnsProjectsUndefinedMarketCapLast({
-        tickersStore: get(tickersStore),
-        snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      });
-      expect(comparator(projectWithoutPrice, testProject)).toBe(1);
+    it("returns 1 when `a` comes after `b` in the order", () => {
+      expect(
+        compareSnsProjectsByLaunchpadOrder(secondProject, firstProject)
+      ).toBe(1);
     });
 
-    it("returns -1 when prices not available for the `b` project", () => {
-      const comparator = compareSnsProjectsUndefinedMarketCapLast({
-        tickersStore: get(tickersStore),
-        snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      });
-      expect(comparator(testProject, projectWithoutPrice)).toBe(-1);
+    it("returns 1 when `a` is not in the order", () => {
+      expect(
+        compareSnsProjectsByLaunchpadOrder(notInOrderProject, secondProject)
+      ).toBe(1);
     });
 
-    it("returns 0 when `a` and `b` have same prices availability", () => {
-      const comparator = compareSnsProjectsUndefinedMarketCapLast({
-        tickersStore: get(tickersStore),
-        snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      });
-      expect(comparator(testProject, testProject)).toBe(0);
-      expect(comparator(projectWithoutPrice, projectWithoutPrice)).toBe(0);
+    it("returns 0 when `a` and `b` are the same project or both not in the order", () => {
+      expect(
+        compareSnsProjectsByLaunchpadOrder(firstProject, firstProject)
+      ).toBe(0);
+      expect(
+        compareSnsProjectsByLaunchpadOrder(
+          notInOrderProject,
+          createMockSnsFullProject({
+            rootCanisterId: principal(3),
+            summaryParams: {},
+          })
+        )
+      ).toBe(0);
     });
   });
 
@@ -445,80 +428,6 @@ describe("Launchpad utils", () => {
           projectWith5Proposals,
           projectWith5Proposals
         )
-      ).toBe(0);
-    });
-  });
-
-  describe("compareSnsProjectsByMarketCap", () => {
-    const rootCanisterId1 = principal(1);
-    const rootCanisterId2 = principal(2);
-    const totalTokenSupply1 = 1_000_000_000_000n;
-    const totalTokenSupply2 = 2_000_000_000_000n;
-    const tokenPrice = 2;
-    const ledgerCanisterId1 = principal(3);
-    // totalTokenSupply1 * tokenPrice
-    const projectWithSmallMarketCap = createMockSnsFullProject({
-      rootCanisterId: rootCanisterId1,
-      summaryParams: {
-        ledgerCanisterId: ledgerCanisterId1,
-      },
-    });
-    const ledgerCanisterId2 = principal(4);
-    // totalTokenSupply2 * tokenPrice
-    const projectWithLargeMarketCap = createMockSnsFullProject({
-      rootCanisterId: rootCanisterId2,
-      summaryParams: {
-        ledgerCanisterId: ledgerCanisterId2,
-      },
-    });
-
-    beforeEach(() => {
-      setSnsProjects([
-        {
-          rootCanisterId: rootCanisterId1,
-          totalTokenSupply: totalTokenSupply1,
-        },
-        {
-          rootCanisterId: rootCanisterId2,
-          totalTokenSupply: totalTokenSupply2,
-        },
-      ]);
-      setTickers({
-        [ledgerCanisterId1.toText()]: tokenPrice,
-        [ledgerCanisterId2.toText()]: tokenPrice,
-      });
-    });
-
-    it("Returns 1 if `a` has a smaller fully diluted valuation than `b`", () => {
-      const comparator = compareSnsProjectsByMarketCap({
-        tickersStore: get(tickersStore),
-        snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      });
-      expect(
-        comparator(projectWithSmallMarketCap, projectWithLargeMarketCap)
-      ).toBe(1);
-    });
-
-    it("Returns -1 if `a` has a larger fully diluted valuation than `b`", () => {
-      const comparator = compareSnsProjectsByMarketCap({
-        tickersStore: get(tickersStore),
-        snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      });
-      expect(
-        comparator(projectWithLargeMarketCap, projectWithSmallMarketCap)
-      ).toBe(-1);
-    });
-
-    it("Returns 0 if `a` has the same fully diluted valuation as `b`", () => {
-      const comparator = compareSnsProjectsByMarketCap({
-        tickersStore: get(tickersStore),
-        snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      });
-      expect(
-        comparator(projectWithSmallMarketCap, projectWithSmallMarketCap)
-      ).toBe(0);
-      expect(
-        comparator(projectWithLargeMarketCap, projectWithLargeMarketCap)
       ).toBe(0);
     });
   });
@@ -576,13 +485,7 @@ describe("Launchpad utils", () => {
   });
 
   describe("compareLaunchpadSnsProjects", () => {
-    const sameTokenSupplyRootCanisterId = principal(1);
-    const moreTokenSupplyRootCanisterId2 = principal(2);
-    const mostTokenSupplyRootCanisterId2 = principal(3);
-    const sameTokenPriceSummaryParams = (name) => ({
-      projectName: name,
-      ledgerCanisterId: principal(123),
-    });
+    const summaryParams = (name: string) => ({ projectName: name });
     const mockMetrics = (proposals, treasuryPercent) => ({
       ...mockSnsMetrics,
       num_recently_executed_proposals: proposals,
@@ -595,70 +498,44 @@ describe("Launchpad utils", () => {
       ],
     });
     const projectWithoutMetrics = createMockSnsFullProject({
-      rootCanisterId: sameTokenSupplyRootCanisterId,
-      summaryParams: sameTokenPriceSummaryParams("Project Without Metrics"),
+      rootCanisterId: principal(1),
+      summaryParams: summaryParams("Project Without Metrics"),
       metrics: undefined,
     });
     const projectWith50Proposals = createMockSnsFullProject({
-      rootCanisterId: sameTokenSupplyRootCanisterId,
-      summaryParams: sameTokenPriceSummaryParams("Project With 50 Proposals"),
+      rootCanisterId: principal(1),
+      summaryParams: summaryParams("Project With 50 Proposals"),
       metrics: mockMetrics(50, 10),
     });
     const abandonedProject = createMockSnsFullProject({
       rootCanisterId: Principal.fromText(SEERS_ROOT_CANISTER_ID),
-      summaryParams: sameTokenPriceSummaryParams("Abandoned Project"),
+      summaryParams: summaryParams("Abandoned Project"),
       metrics: mockMetrics(50, 10),
     });
     const projectWith100Proposals = createMockSnsFullProject({
-      rootCanisterId: sameTokenSupplyRootCanisterId,
-      summaryParams: sameTokenPriceSummaryParams("Project With 100 Proposals"),
+      rootCanisterId: principal(1),
+      summaryParams: summaryParams("Project With 100 Proposals"),
       metrics: mockMetrics(100, 10),
     });
     const projectTreasury100Percent = createMockSnsFullProject({
-      rootCanisterId: sameTokenSupplyRootCanisterId,
-      summaryParams: sameTokenPriceSummaryParams("Project Treasury 100%"),
+      rootCanisterId: principal(1),
+      summaryParams: summaryParams("Project Treasury 100%"),
       metrics: mockMetrics(2, 100),
     });
     const projectTreasury25Percent = createMockSnsFullProject({
-      rootCanisterId: sameTokenSupplyRootCanisterId,
-      summaryParams: sameTokenPriceSummaryParams("Project Treasury 25%"),
+      rootCanisterId: principal(1),
+      summaryParams: summaryParams("Project Treasury 25%"),
       metrics: mockMetrics(2, 25),
     });
-    const projectWithSmallMarketCap = createMockSnsFullProject({
-      rootCanisterId: moreTokenSupplyRootCanisterId2,
-      summaryParams: sameTokenPriceSummaryParams(
-        "Project With Small Fully Diluted Valuation"
-      ),
-      metrics: mockMetrics(2, 10),
+    const firstInOrderProject = createMockSnsFullProject({
+      rootCanisterId: firstRootCanisterId,
+      summaryParams: summaryParams("First Project In Order"),
+      metrics: undefined,
     });
-    const projectWithLargeMarketCap = createMockSnsFullProject({
-      rootCanisterId: mostTokenSupplyRootCanisterId2,
-      summaryParams: sameTokenPriceSummaryParams(
-        "Project With Large Fully Diluted Valuation"
-      ),
-      metrics: mockMetrics(2, 10),
-    });
-
-    beforeEach(() => {
-      // mock the total token supply for the projects
-      setSnsProjects([
-        {
-          rootCanisterId: sameTokenSupplyRootCanisterId,
-          totalTokenSupply: 1_000_000_000_000n,
-        },
-        {
-          rootCanisterId: moreTokenSupplyRootCanisterId2,
-          totalTokenSupply: 2_000_000_000_000n,
-        },
-        {
-          rootCanisterId: mostTokenSupplyRootCanisterId2,
-          totalTokenSupply: 3_000_000_000_000n,
-        },
-      ]);
-      // mock same token price for all the projects
-      setTickers({
-        [sameTokenPriceSummaryParams("_").ledgerCanisterId.toText()]: 1,
-      });
+    const secondInOrderProject = createMockSnsFullProject({
+      rootCanisterId: secondRootCanisterId,
+      summaryParams: summaryParams("Second Project In Order"),
+      metrics: mockMetrics(100, 10),
     });
 
     it("returns -1 when project `a` has more treasury left than project `b`", () => {
@@ -667,24 +544,19 @@ describe("Launchpad utils", () => {
         projectWithoutMetrics,
         projectWith50Proposals,
         abandonedProject,
-        projectWithSmallMarketCap,
+        secondInOrderProject,
         projectTreasury100Percent,
-        projectWithLargeMarketCap,
+        firstInOrderProject,
         projectWith100Proposals,
       ];
-      const sortedProjects = projects.sort(
-        compareLaunchpadSnsProjects({
-          tickersStore: get(tickersStore),
-          snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-        })
-      );
+      const sortedProjects = projects.sort(compareLaunchpadSnsProjects);
       const sortedProjectNames = sortedProjects.map(
         (project) => project.summary.metadata.name
       );
 
       expect(sortedProjectNames).toEqual([
-        "Project With Large Fully Diluted Valuation",
-        "Project With Small Fully Diluted Valuation",
+        "First Project In Order",
+        "Second Project In Order",
         "Project With 100 Proposals",
         "Project With 50 Proposals",
         "Project Treasury 100%",
