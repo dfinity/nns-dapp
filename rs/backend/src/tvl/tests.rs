@@ -262,6 +262,53 @@ async fn update_exchange_rate_with_method_error() {
 }
 
 #[tokio::test]
+async fn update_exchange_rate_attaches_cycles_after_not_enough_cycles() {
+    init_state();
+    let usd_e8s_per_icp = 920_000_000;
+
+    time::testing::set_time(NOW_SECONDS * 1_000_000_000);
+    set_usd_e8s_per_icp(0);
+    exchange_rate_canister::testing::add_exchange_rate_response(Ok(
+        exchange_rate_canister::GetExchangeRateResult::Err(exchange_rate_canister::ExchangeRateError::NotEnoughCycles),
+    ));
+    exchange_rate_canister::testing::add_exchange_rate_response_ok(
+        ICP.clone(),
+        USD.clone(),
+        usd_e8s_per_icp,
+        8,
+        FIVE_MINUTES_AGO_SECONDS,
+    );
+
+    tvl::update_exchange_rate().await;
+
+    assert_eq!(exchange_rate_canister::testing::drain_requests().len(), 2);
+    assert_eq!(
+        exchange_rate_canister::testing::drain_attached_cycles(),
+        vec![0, 1_000_000_000]
+    );
+    assert_eq!(get_usd_e8s_per_icp(), usd_e8s_per_icp);
+    assert_eq!(get_exchange_rate_timestamp_seconds(), FIVE_MINUTES_AGO_SECONDS);
+}
+
+#[tokio::test]
+async fn update_exchange_rate_attaches_no_cycles_when_not_needed() {
+    init_state();
+
+    time::testing::set_time(NOW_SECONDS * 1_000_000_000);
+    exchange_rate_canister::testing::add_exchange_rate_response_ok(
+        ICP.clone(),
+        USD.clone(),
+        920_000_000,
+        8,
+        FIVE_MINUTES_AGO_SECONDS,
+    );
+
+    tvl::update_exchange_rate().await;
+
+    assert_eq!(exchange_rate_canister::testing::drain_attached_cycles(), vec![0]);
+}
+
+#[tokio::test]
 async fn update_locked_icp_e8s() {
     init_state();
     let initial_locked_icp_e8s = 50_000_000_000;

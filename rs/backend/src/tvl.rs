@@ -15,6 +15,9 @@ const EXCHANGE_RATE_UPDATE_INTERVAL_SECONDS: u64 = 5 * 60;
 const LOCKED_ICP_UPDATE_INTERVAL_SECONDS: u64 = 6 * 60 * 60; // 4 times a day
 /// The number of decimals of `usd_e8s_per_icp`.
 const USD_E8S_DECIMALS: u32 = 8;
+// The cycles that the XRC asks from callers that are not on its list of
+// privileged canisters. It refunds what it does not use.
+const XRC_REQUEST_CYCLES: u128 = 1_000_000_000;
 
 #[derive(CandidType, Debug, PartialEq)]
 pub struct TvlResult {
@@ -84,6 +87,23 @@ fn convert_to_e8s(amount: u64, decimals: u32) -> u64 {
     }
 }
 
+/// Calls the XRC without cycles first, because the production canister is on
+/// the XRC list of privileged canisters and pays nothing. Other deployments
+/// get `NotEnoughCycles` and call again with cycles.
+async fn get_exchange_rate_with_cycles_if_needed(
+    request: exchange_rate_canister::GetExchangeRateRequest,
+) -> Result<exchange_rate_canister::GetExchangeRateResult, String> {
+    let result = exchange_rate_canister::get_exchange_rate(request.clone(), 0).await;
+    if result
+        == Ok(exchange_rate_canister::GetExchangeRateResult::Err(
+            exchange_rate_canister::ExchangeRateError::NotEnoughCycles,
+        ))
+    {
+        return exchange_rate_canister::get_exchange_rate(request, XRC_REQUEST_CYCLES).await;
+    }
+    result
+}
+
 pub async fn update_exchange_rate() {
     // We query XRC data slightly in the past to be sure to have a price with consensus.
     //
@@ -109,8 +129,7 @@ pub async fn update_exchange_rate() {
         timestamp: Some(timestamp_seconds),
     };
 
-    let xrc_result: Result<exchange_rate_canister::GetExchangeRateResult, String> =
-        exchange_rate_canister::get_exchange_rate(args).await;
+    let xrc_result = get_exchange_rate_with_cycles_if_needed(args).await;
     let exchange_rate = match xrc_result {
         Ok(exchange_rate_canister::GetExchangeRateResult::Ok(exchange_rate)) => exchange_rate,
         Ok(exchange_rate_canister::GetExchangeRateResult::Err(err)) => {
