@@ -40,9 +40,15 @@ const fetchTickers = async (): Promise<boolean> => {
       if (isNullish(provider)) continue;
 
       const tickers = await provider();
+      const previous = get(tickersStore);
 
       tickerProviderStore.set(p);
-      tickersStore.set(tickers);
+      // A retry adds the new prices and keeps the prices of an earlier load.
+      tickersStore.set(
+        isNullish(previous) || previous === "error"
+          ? tickers
+          : { ...previous, ...tickers }
+      );
       return true;
     } catch (error) {
       console.error(error);

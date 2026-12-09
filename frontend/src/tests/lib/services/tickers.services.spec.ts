@@ -138,6 +138,41 @@ describe("tickers.services", () => {
       expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(3);
     });
 
+    it("should add the prices of each retry to the loaded prices", async () => {
+      queryUsdExchangeRatesSpy.mockResolvedValue([
+        mockIcpUsdExchangeRate(1.568),
+        mockUsdExchangeRate("BTC", 91_000),
+      ]);
+
+      await loadTickers();
+
+      queryUsdExchangeRatesSpy.mockResolvedValue([
+        mockIcpUsdExchangeRate(1.6),
+        mockUsdExchangeRate("ETH", 3_100),
+      ]);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(2);
+      expect(get(tickersStore)).toEqual({
+        [LEDGER_CANISTER_ID.toText()]: 1.6,
+        [CKBTC_LEDGER_CANISTER_ID.toText()]: 91_000,
+        [CKETH_LEDGER_CANISTER_ID.toText()]: 3_100,
+      });
+
+      queryUsdExchangeRatesSpy.mockResolvedValue([
+        mockIcpUsdExchangeRate(1.6),
+        mockUsdExchangeRate("USDC", 1),
+        mockUsdExchangeRate("USDT", 1),
+      ]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(get(tickersStore)).toEqual({
+        ...allTickers,
+        [LEDGER_CANISTER_ID.toText()]: 1.6,
+      });
+
+      await vi.runAllTimersAsync();
+      expect(queryUsdExchangeRatesSpy).toHaveBeenCalledTimes(3);
+    });
+
     it("should stop after 10 retries", async () => {
       queryUsdExchangeRatesSpy.mockRejectedValue(new Error("error"));
 
