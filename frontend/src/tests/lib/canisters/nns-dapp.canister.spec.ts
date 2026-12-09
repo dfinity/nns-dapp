@@ -29,6 +29,7 @@ import {
   mockSubAccountDetails,
 } from "$tests/mocks/icp-accounts.store.mock";
 import { mockImportedToken } from "$tests/mocks/imported-tokens.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 
 import { AccountIdentifier } from "@icp-sdk/canisters/ledger/icp";
 import type { HttpAgent } from "@icp-sdk/core/agent";
@@ -416,6 +417,24 @@ describe("NNSDapp", () => {
       const call = () => nnsDapp.detachCanister(mockCanister.canister_id);
 
       await expect(call).rejects.toThrowError(CanisterNotFoundError);
+    });
+  });
+
+  describe("NNSDapp.getUsdExchangeRates", () => {
+    it("returns the rates from the uncertified service", async () => {
+      const rates = [mockIcpUsdExchangeRate()];
+      const service = mock<NNSDappService>();
+      service.get_usd_exchange_rates.mockResolvedValue(rates);
+      const nnsDapp = NNSDappCanister.create({
+        agent: mock<HttpAgent>(),
+        serviceOverride: service,
+        canisterId: Principal.fromText("aaaaa-aa"),
+      });
+
+      expect(await nnsDapp.getUsdExchangeRates({ certified: false })).toEqual(
+        rates
+      );
+      expect(service.get_usd_exchange_rates).toBeCalledTimes(1);
     });
   });
 

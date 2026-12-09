@@ -154,7 +154,7 @@ describe("WalletPageHeading", () => {
   });
 
   it("should display USD balance if feature flag is enabled", async () => {
-    setTickersProvider(TickersProviders.ICP_SWAP);
+    setTickersProvider(TickersProviders.XRC);
 
     const balance = TokenAmountV2.fromString({
       amount: "3",
@@ -165,7 +165,7 @@ describe("WalletPageHeading", () => {
     expect(await po.hasBalanceInUsd()).toBe(true);
     expect(await po.getBalanceInUsd()).toBe("$30.00");
     expect(await po.getTooltipIconPo().getTooltipText()).toBe(
-      "Token prices are given in USD and based on data provided by ICPSwap."
+      "Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC)."
     );
   });
 

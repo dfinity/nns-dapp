@@ -36,7 +36,7 @@ describe("HeadingSubtitleWithUsdValue", () => {
   });
 
   it("should render amount in USD", async () => {
-    setTickersProvider(TickersProviders.ICP_SWAP);
+    setTickersProvider(TickersProviders.XRC);
     const amount = TokenAmountV2.fromString({
       amount: "3",
       token: ICPToken,
@@ -51,7 +51,7 @@ describe("HeadingSubtitleWithUsdValue", () => {
     expect(await po.getAmountInUsd()).toBe("$30.00");
     expect(await po.hasVerticalDivider()).toBe(true);
     expect(await po.getTooltipIconPo().getTooltipText()).toBe(
-      "Token prices are given in USD and based on data provided by ICPSwap."
+      "Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC)."
     );
   });
 

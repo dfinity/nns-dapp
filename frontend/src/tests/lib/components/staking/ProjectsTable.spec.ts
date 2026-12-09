@@ -1,11 +1,10 @@
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import ProjectsTable from "$lib/components/staking/ProjectsTable.svelte";
 import {
   LEDGER_CANISTER_ID,
   OWN_CANISTER_ID_TEXT,
 } from "$lib/constants/canister-ids.constants";
-import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
 import { failedActionableSnsesStore } from "$lib/stores/actionable-sns-proposals.store";
 import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
@@ -17,7 +16,6 @@ import { TickersProviders } from "$lib/types/tickers";
 import { page } from "$mocks/$app/stores";
 import { resetIdentity, setNoIdentity } from "$tests/mocks/auth.store.mock";
 import en from "$tests/mocks/i18n.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import { mockNeuron } from "$tests/mocks/neurons.mock";
 import { createMockSnsNeuron } from "$tests/mocks/sns-neurons.mock";
 import {
@@ -25,6 +23,7 @@ import {
   mockToken,
   principal,
 } from "$tests/mocks/sns-projects.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { ProjectsTablePo } from "$tests/page-objects/ProjectsTable.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { setImportedSnses, setSnsProjects } from "$tests/utils/sns.test-utils";
@@ -42,14 +41,6 @@ describe("ProjectsTable", () => {
   const snsCanisterId = principal(1111);
   const snsLedgerCanisterId = principal(1112);
   const snsTokenSymbol = "TOK";
-
-  const tickers = [
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-      last_price: "10.00",
-    },
-  ];
 
   const renderComponent = ({ onNnsStakeTokens = null } = {}) => {
     const { container } = render(ProjectsTable, {
@@ -82,10 +73,11 @@ describe("ProjectsTable", () => {
         },
       },
     ]);
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue([]);
     vi.spyOn(icrcLedgerApi, "queryIcrcBalance").mockResolvedValue(0n);
     vi.spyOn(icrcLedgerApi, "queryIcrcToken").mockResolvedValue(mockToken);
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(10),
+    ]);
   });
 
   it("should render desktop headers", async () => {
@@ -673,18 +665,17 @@ describe("ProjectsTable", () => {
       });
 
       expect(get(icpSwapTickersStore)).toBeUndefined();
-      expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+      expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const po = renderComponent();
       await runResolvedPromises();
 
       const expectedTickersStore = {
-        [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
         [LEDGER_CANISTER_ID.toText()]: 10,
       };
 
       expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
-      expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+      expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
       const rowPos = await po.getProjectsTableRowPos();
       expect(await rowPos[0].getStake()).toBe("1.00 ICP");
@@ -692,10 +683,10 @@ describe("ProjectsTable", () => {
       expect(await rowPos[0].hasStakeInUsd()).toBe(true);
     });
 
-    it("should not load ICP Swap tickers when not signed in", async () => {
+    it("should not load tickers when not signed in", async () => {
       setNoIdentity();
 
-      vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue([]);
+      vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([]);
 
       neuronsStore.setNeurons({
         neurons: [nnsNeuronWithStake],
@@ -703,13 +694,13 @@ describe("ProjectsTable", () => {
       });
 
       expect(get(icpSwapTickersStore)).toBeUndefined();
-      expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+      expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const po = renderComponent();
       await runResolvedPromises();
 
       expect(get(icpSwapTickersStore)).toBeUndefined();
-      expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+      expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const rowPos = await po.getProjectsTableRowPos();
       expect(await rowPos[0].getStake()).toBe("-/- ICP");
@@ -743,7 +734,7 @@ describe("ProjectsTable", () => {
     });
 
     it("should show total stake in USD", async () => {
-      setTickersProvider(TickersProviders.ICP_SWAP);
+      setTickersProvider(TickersProviders.XRC);
       neuronsStore.setNeurons({
         neurons: [nnsNeuronWithStake],
         certified: true,
@@ -754,26 +745,17 @@ describe("ProjectsTable", () => {
         certified: true,
       });
 
-      vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue([
-        {
-          ...mockIcpSwapTicker,
-          base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-          last_price: "10.00",
-        },
-        {
-          ...mockIcpSwapTicker,
-          base_id: snsLedgerCanisterId.toText(),
-          last_price: "100.00",
-        },
-      ]);
+      setTickers({
+        [LEDGER_CANISTER_ID.toText()]: 10,
+        [snsLedgerCanisterId.toText()]: 0.1,
+      });
 
       const po = renderComponent();
       await runResolvedPromises();
 
       expect(await po.getUsdValueBannerPo().isPresent()).toBe(true);
       // The NNS neuron has a stake of 1 and the SNS neurons a stake of 2.
-      // There are 10 USD in 1 ICP and 100 SNS tokens in 1 ICP.
-      // So each SNS token is $0.10.
+      // 1 ICP is $10.00 and each SNS token is $0.10.
       expect(await po.getUsdValueBannerPo().getPrimaryAmount()).toBe("$10.20");
 
       expect(
@@ -782,7 +764,7 @@ describe("ProjectsTable", () => {
       expect(
         await po.getUsdValueBannerPo().getIcpExchangeRatePo().getTooltipText()
       ).toBe(
-        `1 ICP = $10.00Token prices are given in USD and based on data provided by ICPSwap.`
+        `1 ICP = $10.00Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC).`
       );
     });
 
@@ -797,13 +779,9 @@ describe("ProjectsTable", () => {
         certified: true,
       });
 
-      vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue([
-        {
-          ...mockIcpSwapTicker,
-          base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-          last_price: "10.00",
-        },
-        // SNS token price is missing.
+      // SNS token price is missing.
+      vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+        mockIcpUsdExchangeRate(10),
       ]);
 
       const po = renderComponent();
@@ -831,7 +809,7 @@ describe("ProjectsTable", () => {
 
       const error = new Error("Provider failed");
       vi.spyOn(console, "error").mockReturnValue();
-      vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockRejectedValue(error);
+      vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockRejectedValue(error);
 
       const po = renderComponent();
       await runResolvedPromises();

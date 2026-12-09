@@ -8,7 +8,7 @@ const NOW_SECONDS: u64 = 1_234_567_890;
 // We request the exchange rate from 5 minutes ago to make sure the XRC
 // actually has data for the timestamp we request.
 const FIVE_MINUTES_AGO_SECONDS: u64 = NOW_SECONDS - 5 * 60;
-const SIX_HOURS_SECONDS: u64 = 6 * 60 * 60;
+const FIVE_MINUTES_SECONDS: u64 = 5 * 60;
 
 lazy_static! {
     static ref ICP: exchange_rate_canister::Asset = exchange_rate_canister::Asset {
@@ -262,6 +262,53 @@ async fn update_exchange_rate_with_method_error() {
 }
 
 #[tokio::test]
+async fn update_exchange_rate_attaches_cycles_after_not_enough_cycles() {
+    init_state();
+    let usd_e8s_per_icp = 920_000_000;
+
+    time::testing::set_time(NOW_SECONDS * 1_000_000_000);
+    set_usd_e8s_per_icp(0);
+    exchange_rate_canister::testing::add_exchange_rate_response(Ok(
+        exchange_rate_canister::GetExchangeRateResult::Err(exchange_rate_canister::ExchangeRateError::NotEnoughCycles),
+    ));
+    exchange_rate_canister::testing::add_exchange_rate_response_ok(
+        ICP.clone(),
+        USD.clone(),
+        usd_e8s_per_icp,
+        8,
+        FIVE_MINUTES_AGO_SECONDS,
+    );
+
+    tvl::update_exchange_rate().await;
+
+    assert_eq!(exchange_rate_canister::testing::drain_requests().len(), 2);
+    assert_eq!(
+        exchange_rate_canister::testing::drain_attached_cycles(),
+        vec![0, 1_000_000_000]
+    );
+    assert_eq!(get_usd_e8s_per_icp(), usd_e8s_per_icp);
+    assert_eq!(get_exchange_rate_timestamp_seconds(), FIVE_MINUTES_AGO_SECONDS);
+}
+
+#[tokio::test]
+async fn update_exchange_rate_attaches_no_cycles_when_not_needed() {
+    init_state();
+
+    time::testing::set_time(NOW_SECONDS * 1_000_000_000);
+    exchange_rate_canister::testing::add_exchange_rate_response_ok(
+        ICP.clone(),
+        USD.clone(),
+        920_000_000,
+        8,
+        FIVE_MINUTES_AGO_SECONDS,
+    );
+
+    tvl::update_exchange_rate().await;
+
+    assert_eq!(exchange_rate_canister::testing::drain_attached_cycles(), vec![0]);
+}
+
+#[tokio::test]
 async fn update_locked_icp_e8s() {
     init_state();
     let initial_locked_icp_e8s = 50_000_000_000;
@@ -345,6 +392,25 @@ fn get_tvl() {
     );
 }
 
+#[test]
+fn get_usd_exchange_rates() {
+    init_state();
+    assert_eq!(tvl::get_usd_exchange_rates(), vec![]);
+
+    set_usd_e8s_per_icp(156_800_031);
+    set_exchange_rate_timestamp_seconds(FIVE_MINUTES_AGO_SECONDS);
+
+    assert_eq!(
+        tvl::get_usd_exchange_rates(),
+        vec![tvl::UsdExchangeRate {
+            symbol: "ICP".to_string(),
+            rate: 156_800_031,
+            decimals: 8,
+            timestamp_seconds: FIVE_MINUTES_AGO_SECONDS,
+        }]
+    );
+}
+
 #[tokio::test]
 async fn start_updating_exchange_rate_in_background() {
     init_state();
@@ -355,10 +421,10 @@ async fn start_updating_exchange_rate_in_background() {
     let decimals = 8;
 
     let initial_exchange_rate_timestamp_seconds = FIVE_MINUTES_AGO_SECONDS;
-    let later_exchange_rate_timestamp_seconds: u64 = FIVE_MINUTES_AGO_SECONDS + 6 * 60 * 60;
+    let later_exchange_rate_timestamp_seconds: u64 = FIVE_MINUTES_AGO_SECONDS + FIVE_MINUTES_SECONDS;
 
     let expected_timer_delay_seconds = 1;
-    let expected_timer_interval_seconds = 6 * 60 * 60;
+    let expected_timer_interval_seconds = FIVE_MINUTES_SECONDS;
 
     // There are 3 phases each with a number of steps:
     // Phase 1: Calling the code under test to set timers.
@@ -415,7 +481,7 @@ async fn start_updating_exchange_rate_in_background() {
     // Phase 3: Calling the interval timer.
 
     // Step 1: Set up the environment.
-    tvl::time::testing::set_time((NOW_SECONDS + SIX_HOURS_SECONDS) * 1_000_000_000);
+    tvl::time::testing::set_time((NOW_SECONDS + FIVE_MINUTES_SECONDS) * 1_000_000_000);
     exchange_rate_canister::testing::add_exchange_rate_response_ok(
         ICP.clone(),
         USD.clone(),

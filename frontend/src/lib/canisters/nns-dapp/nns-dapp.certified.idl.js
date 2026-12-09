@@ -157,6 +157,12 @@ export const idlFactory = ({ IDL }) => {
     Ok: AddressBook,
     AccountNotFound: IDL.Null,
   });
+  const UsdExchangeRate = IDL.Record({
+    symbol: IDL.Text,
+    rate: IDL.Nat64,
+    decimals: IDL.Nat32,
+    timestamp_seconds: IDL.Nat64,
+  });
   return IDL.Service({
     add_account: IDL.Func([], [AccountIdentifier], []),
     add_stable_asset: IDL.Func([IDL.Vec(IDL.Nat8)], [], []),
@@ -182,6 +188,7 @@ export const idlFactory = ({ IDL }) => {
     get_fav_projects: IDL.Func([], [GetFavProjectsResponse], []),
     get_imported_tokens: IDL.Func([], [GetImportedTokensResponse], []),
     get_stats: IDL.Func([], [Stats], []),
+    get_usd_exchange_rates: IDL.Func([], [IDL.Vec(UsdExchangeRate)], []),
     http_request: IDL.Func([HttpRequest], [HttpResponse], []),
     register_hardware_wallet: IDL.Func(
       [RegisterHardwareWalletRequest],

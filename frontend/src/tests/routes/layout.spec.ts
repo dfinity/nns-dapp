@@ -1,6 +1,5 @@
-import * as icpSwapApi from "$lib/api/icp-swap.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { initAppPrivateDataProxy } from "$lib/proxy/app.services.proxy";
 import * as analytics from "$lib/services/analytics.services";
 import { initAuthWorker } from "$lib/services/worker-auth.services";
@@ -10,20 +9,12 @@ import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import { stakingRewardsStore } from "$lib/stores/staking-rewards.store";
 import App from "$routes/+layout.svelte";
 import { resetIdentity, setNoIdentity } from "$tests/mocks/auth.store.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { HighlightPo } from "$tests/page-objects/Highlight.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
 import { render } from "@testing-library/svelte";
 import { get } from "svelte/store";
-
-const tickers = [
-  {
-    ...mockIcpSwapTicker,
-    base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-    last_price: "10.00",
-  },
-];
 
 vi.mock("$lib/services/worker-auth.services", () => ({
   initAuthWorker: vi.fn(() =>
@@ -44,7 +35,9 @@ vi.mock("$lib/proxy/app.services.proxy");
 describe("Layout", () => {
   beforeEach(() => {
     setNoIdentity();
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(10),
+    ]);
   });
 
   it("should init the app after sign in", async () => {
@@ -96,20 +89,19 @@ describe("Layout", () => {
     expect(initAnalyticsSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("should load ICP Swap tickers", async () => {
+  it("should load tickers", async () => {
     expect(get(icpSwapTickersStore)).toBeUndefined();
-    expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+    expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
     render(App);
     await runResolvedPromises();
 
     const expectedTickersStore = {
-      [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
       [LEDGER_CANISTER_ID.toText()]: 10,
     };
 
     expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
-    expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+    expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
   });
 
   it("should load Staking Rewards", async () => {

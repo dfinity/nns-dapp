@@ -82,11 +82,11 @@ describe("UsdValueBanner", () => {
     const usdAmount = 50;
     const icpPrice = 10;
 
-    setTickersProvider(TickersProviders.ICP_SWAP);
+    setTickersProvider(TickersProviders.XRC);
     setIcpPrice(icpPrice);
 
     const po = renderComponent({ usdAmount, hasUnpricedTokens: false });
-    const message = `1 ICP = $10.00Token prices are given in USD and based on data provided by ICPSwap.`;
+    const message = `1 ICP = $10.00Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC).`;
 
     expect(await po.getIcpExchangeRatePo().getTooltipText()).toBe(message);
   });

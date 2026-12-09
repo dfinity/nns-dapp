@@ -98,7 +98,7 @@ describe("AmountInputFiatValue", () => {
   });
 
   it("should show tooltip message with the source of the conversion", async () => {
-    setTickersProvider(TickersProviders.ICP_SWAP);
+    setTickersProvider(TickersProviders.XRC);
     setIcpPrice(10);
     const po = renderComponent({
       amount: 5,
@@ -108,7 +108,7 @@ describe("AmountInputFiatValue", () => {
     });
 
     expect(await po.getTooltipIconPo().getTooltipText()).toBe(
-      "Token prices are given in USD and based on data provided by ICPSwap."
+      "Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC)."
     );
   });
 

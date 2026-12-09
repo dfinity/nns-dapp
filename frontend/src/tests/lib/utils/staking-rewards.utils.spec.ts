@@ -1307,13 +1307,15 @@ describe("neuron-utils", () => {
     );
     params.nnsTotalVotingPower = old;
 
+    // The APY does not need a USD price
+    const apyWithRate = getRewardData(params).apy.get(OWN_CANISTER_ID_TEXT);
     old = params.fxRates[LEDGER_CANISTER_ID.toText()];
     params.fxRates[LEDGER_CANISTER_ID.toText()] = undefined;
-    expect(checkApy(OWN_CANISTER_ID_TEXT, false, 0)).toBe(true);
-    expect(checkApy(OWN_CANISTER_ID_TEXT, true, 0)).toBe(true);
-    expect(getRewardData(params).apy.get(OWN_CANISTER_ID_TEXT).error).toBe(
-      APY_CALC_ERROR.MISSING_DATA
-    );
+    const apyWithoutRate = getRewardData(params).apy.get(OWN_CANISTER_ID_TEXT);
+    expect(apyWithRate.cur).toBeGreaterThan(0);
+    expect(apyWithoutRate.cur).toBeCloseTo(apyWithRate.cur);
+    expect(apyWithoutRate.max).toBeCloseTo(apyWithRate.max);
+    expect(apyWithoutRate.error).toBeUndefined();
     params.fxRates[LEDGER_CANISTER_ID.toText()] = old;
   });
 
@@ -1714,13 +1716,15 @@ describe("neuron-utils", () => {
     params.snsProjects.data[0].metrics.get_metrics_result.Ok.voting_power_metrics.governance_total_potential_voting_power =
       old;
 
+    // The APY does not need a USD price
+    const apyWithRate = getRewardData(params).apy.get(TEST_SNS_IDS[0]);
     old = params.fxRates[TEST_SNS_IDS[0]];
     params.fxRates[TEST_SNS_IDS[0]] = undefined;
-    expect(checkApy(TEST_SNS_IDS[0], false, 0)).toBe(true);
-    expect(checkApy(TEST_SNS_IDS[0], true, 0)).toBe(true);
-    expect(getRewardData(params).apy.get(TEST_SNS_IDS[0]).error).toBe(
-      APY_CALC_ERROR.MISSING_DATA
-    );
+    const apyWithoutRate = getRewardData(params).apy.get(TEST_SNS_IDS[0]);
+    expect(apyWithRate.cur).toBeGreaterThan(0);
+    expect(apyWithoutRate.cur).toBeCloseTo(apyWithRate.cur);
+    expect(apyWithoutRate.max).toBeCloseTo(apyWithRate.max);
+    expect(apyWithoutRate.error).toBeUndefined();
     params.fxRates[TEST_SNS_IDS[0]] = old;
 
     // If a project is not giving out rewards, the APY should be 0, but without errors

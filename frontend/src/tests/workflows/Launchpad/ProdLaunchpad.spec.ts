@@ -1,14 +1,12 @@
 import * as agent from "$lib/api/agent.api";
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import * as proposalsApi from "$lib/api/proposals.api";
 import { queryFinalizationStatus } from "$lib/api/sns-sale.api";
-import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { toastsStore } from "$lib/gix";
 import { authStore } from "$lib/stores/auth.store";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import { mockToken } from "$tests/mocks/sns-projects.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { Launchpad2Po } from "$tests/page-objects/Launchpad2.page-object";
 import { setProdSnsProjects } from "$tests/utils/sns.test-utils";
@@ -22,7 +20,6 @@ import { mock } from "vitest-mock-extended";
 
 vi.mock("$lib/api/proposals.api");
 vi.mock("$lib/api/sns-sale.api");
-vi.mock("$lib/api/icp-swap.api");
 
 vi.mock("$lib/services/public/app.services", () => ({
   initAppAuth: vi.fn(() => Promise.resolve()),
@@ -69,21 +66,9 @@ describe("Launchpad", () => {
 
     vi.spyOn(icrcLedgerApi, "queryIcrcToken").mockResolvedValue(mockToken);
 
-    // Mock ICP Swap tickers with ckUSDC ticker required by the provider
-    const icpSwapTickers = [
-      {
-        ...mockIcpSwapTicker,
-        base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-        base_currency: "ckUSDC",
-        target_id: LEDGER_CANISTER_ID.toText(),
-        target_currency: "ICP",
-        last_price: "10.00", // 1 ICP = 10 ckUSDC
-        volume_usd_24H: "1000",
-      },
-    ];
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(
-      icpSwapTickers
-    );
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(10),
+    ]);
 
     // Depends on the `snsAggregatorUrl` set in `vi-setup.ts`.
     const aggUrlRegex =
