@@ -18,6 +18,8 @@ proposal is successful, the changes it released will be moved from this file to
 
 - Hide the USD value of tokens without a USD price, and show these tokens on
   the portfolio page.
+- The launchpad cards no longer show the fully diluted valuation, and the
+  project order stays fixed.
 
 #### Deprecated
 

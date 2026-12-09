@@ -28,10 +28,6 @@ export class ProjectCard2Po extends CardPo {
     return this.getText("project-description");
   }
 
-  getMarketCapValue(): Promise<string> {
-    return this.getText("token-market-cap");
-  }
-
   getIcpInTreasuryValue(): PageObjectElement {
     return this.root.byTestId("icp-in-treasury-value");
   }
