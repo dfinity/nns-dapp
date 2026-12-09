@@ -6,6 +6,7 @@ import { AmountInputFiatValuePo } from "$tests/page-objects/AmountInputFiatValue
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import {
   setIcpPrice,
+  setTickers,
   setTickersProvider,
 } from "$tests/utils/tickers.test-utils";
 import { ICPToken } from "@dfinity/utils";
@@ -190,5 +191,18 @@ describe("AmountInputFiatValue", () => {
     });
 
     expect(await updatedPo.getFiatValue()).toBe("$-/-");
+  });
+
+  it("should not display the USD value for a token without a price", async () => {
+    setTickers({});
+    const po = renderComponent({
+      amount: 5,
+      token: { name: "Unpriced", symbol: "UNP", decimals: 8 },
+      balance: 1000000000n,
+    });
+
+    expect(await po.hasFiatValue()).toBe(false);
+    expect(await po.getTooltipIconPo().isPresent()).toBe(false);
+    expect(await po.hasBalance()).toBe(true);
   });
 });
