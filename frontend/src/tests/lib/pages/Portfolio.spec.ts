@@ -1,3 +1,4 @@
+import { abandonedProjectsCanisterId } from "$lib/constants/canister-ids.constants";
 import { isDesktopViewportStore } from "$lib/derived/viewport.derived";
 import Portfolio from "$lib/pages/Portfolio.svelte";
 import type { TableProject } from "$lib/types/staking";
@@ -19,6 +20,7 @@ import { PortfolioPagePo } from "$tests/page-objects/PortfolioPage.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { setIcpPrice } from "$tests/utils/tickers.test-utils";
 import { ICPToken, TokenAmountV2 } from "@dfinity/utils";
+import { Principal } from "@icp-sdk/core/principal";
 import { render } from "@testing-library/svelte";
 
 describe("Portfolio page", () => {
@@ -275,6 +277,20 @@ describe("Portfolio page", () => {
         expect(await po.getTotalAssetsCardPo().getPrimaryAmount()).toBe(
           "$900.00"
         );
+      });
+
+      it("should display the card when only an abandoned project has a balance", async () => {
+        const abandonedToken = createUserToken({
+          universeId: Principal.fromText(abandonedProjectsCanisterId[0]),
+          balanceInUsd: 2,
+        });
+        const po = renderPage({
+          nonIcpTokens: [abandonedToken],
+          nonIcpTableProjects: [tableProject1],
+        });
+
+        expect(await po.getNoHeldTokensCard().isPresent()).toBe(true);
+        expect(await po.getHeldRestTokensCardPo().isPresent()).toBe(false);
       });
 
       it("should not display the card when the tokens accounts balance is not zero", async () => {
@@ -560,6 +576,24 @@ describe("Portfolio page", () => {
         expect(await po.getTotalAssetsCardPo().getPrimaryAmount()).toBe(
           "$0.00"
         );
+      });
+
+      it("should display the card when only an abandoned project has a stake", async () => {
+        const token = createUserToken({
+          universeId: principal(1),
+          balanceInUsd: 2,
+        });
+        const abandonedProject: TableProject = {
+          ...tableProject1,
+          universeId: abandonedProjectsCanisterId[0],
+        };
+        const po = renderPage({
+          nonIcpTokens: [token],
+          nonIcpTableProjects: [abandonedProject],
+        });
+
+        expect(await po.getNoStakedTokensCardPo().isPresent()).toBe(true);
+        expect(await po.getStakedRestTokensCardPo().isPresent()).toBe(false);
       });
 
       it("should not display the card when the neurons accounts balance is not zero", async () => {

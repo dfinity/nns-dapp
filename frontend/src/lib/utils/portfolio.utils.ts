@@ -25,10 +25,10 @@ const filterAbandonedProjects = ({
   universeId: string;
 }): boolean => !abandonedProjectsCanisterId.includes(universeId);
 
-export const hasTokenBalance = ({ balance }: UserToken): boolean =>
+const hasTokenBalance = ({ balance }: UserToken): boolean =>
   balance instanceof TokenAmountV2 && balance.toUlps() > 0n;
 
-export const hasProjectStake = ({ stake }: TableProject): boolean =>
+const hasProjectStake = ({ stake }: TableProject): boolean =>
   stake instanceof TokenAmountV2 && stake.toUlps() > 0n;
 
 const compareTokensByUsdBalance = createDescendingComparator(

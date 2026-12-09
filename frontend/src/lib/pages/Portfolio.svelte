@@ -17,8 +17,6 @@
   import {
     getTopHeldTokens,
     getTopStakedTokens,
-    hasProjectStake,
-    hasTokenBalance,
   } from "$lib/utils/portfolio.utils";
   import {
     isStakingRewardDataError,
@@ -94,10 +92,19 @@
   // - 'empty': Shows empty state when user has no tokens
   type TokensCardType = "empty" | "skeleton" | "full";
 
-  const hasNonIcpTokensWithBalance = $derived(
-    nonIcpTokens.some(hasTokenBalance)
+  const topHeldNonIcpTokens = $derived(
+    getTopHeldTokens({
+      userTokens: nonIcpTokens,
+    })
   );
-  const hasNonIcpStake = $derived(nonIcpTableProjects.some(hasProjectStake));
+  const topStakedNonIcpTokens = $derived(
+    getTopStakedTokens({
+      projects: nonIcpTableProjects,
+    })
+  );
+
+  const hasNonIcpTokensWithBalance = $derived(topHeldNonIcpTokens.length > 0);
+  const hasNonIcpStake = $derived(topStakedNonIcpTokens.length > 0);
 
   const areHeldTokensLoading = $derived(
     nonIcpTokens.some((token) => token.balance === "loading")
@@ -133,17 +140,6 @@
 
   const icpHeldToken = $derived(
     nonNullish(icpToken) && isUserTokenData(icpToken) ? icpToken : undefined
-  );
-  const topHeldNonIcpTokens = $derived(
-    getTopHeldTokens({
-      userTokens: nonIcpTokens,
-    })
-  );
-
-  const topStakedNonIcpTokens = $derived(
-    getTopStakedTokens({
-      projects: nonIcpTableProjects,
-    })
   );
 
   // The cards sort the tokens by USD value, so they need the prices.
