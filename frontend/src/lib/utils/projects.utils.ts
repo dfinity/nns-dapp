@@ -1,4 +1,5 @@
 import { abandonedProjectsCanisterId } from "$lib/constants/canister-ids.constants";
+import { SNS_FDV_USD_SNAPSHOT } from "$lib/constants/sns-fdv-snapshot.constants";
 import { AGGREGATOR_METRICS_TIME_WINDOW_SECONDS } from "$lib/constants/sns.constants";
 import { NOT_LOADED } from "$lib/constants/stores.constants";
 import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
@@ -16,7 +17,6 @@ import type {
 } from "$lib/types/sns";
 import type { SnsSummaryWrapper } from "$lib/types/sns-summary-wrapper";
 import type { StoreData } from "$lib/types/store";
-import type { TickersStoreData } from "$lib/types/tickers";
 import { nowInSeconds } from "$lib/utils/date.utils";
 import type { I18nSubstitutions } from "$lib/utils/i18n.utils";
 import { getCommitmentE8s } from "$lib/utils/sns.utils";
@@ -27,7 +27,6 @@ import {
   fromNullable,
   isNullish,
   nonNullish,
-  TokenAmountV2,
   type TokenAmount,
 } from "@dfinity/utils";
 import { SnsSwapLifecycle, type SnsSwapDid } from "@icp-sdk/canisters/sns";
@@ -511,36 +510,10 @@ export const snsProjectIcpInTreasuryPercentage = (
 };
 
 /**
- * Calculates the fully diluted valuation of the SNS project.
- * FDV is calculated as:
- * total supply of the SNS token * token price of the token in USD
+ * Returns the fully diluted valuation in USD of the SNS project from a fixed snapshot.
+ * Returns undefined if the project is not in the snapshot.
  */
 export const snsProjectMarketCap = ({
-  sns,
-  snsTotalSupplyTokenAmountStore,
-  tickersStore,
-}: {
-  sns: SnsFullProject;
-  snsTotalSupplyTokenAmountStore: Record<string, TokenAmountV2>;
-  tickersStore: TickersStoreData;
-}): number | undefined => {
-  const {
-    rootCanisterId,
-    summary: { ledgerCanisterId },
-  } = sns;
-  const totalSupplyE8s =
-    snsTotalSupplyTokenAmountStore[rootCanisterId.toText()]?.toE8s();
-  const totalSupply = nonNullish(totalSupplyE8s)
-    ? Number(totalSupplyE8s) / 100_000_000
-    : undefined;
-  const tokenPriceUsd =
-    nonNullish(ledgerCanisterId) &&
-    nonNullish(tickersStore) &&
-    tickersStore !== "error"
-      ? tickersStore[ledgerCanisterId.toText()]
-      : undefined;
-
-  if (isNullish(totalSupply) || isNullish(tokenPriceUsd)) return undefined;
-
-  return totalSupply * tokenPriceUsd;
-};
+  rootCanisterId,
+}: SnsFullProject): number | undefined =>
+  SNS_FDV_USD_SNAPSHOT[rootCanisterId.toText()];

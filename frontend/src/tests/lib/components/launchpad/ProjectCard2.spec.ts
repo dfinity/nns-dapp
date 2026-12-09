@@ -14,9 +14,9 @@ import { ProjectCard2Po } from "$tests/page-objects/ProjectCard2.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { blockAllCallsTo } from "$tests/utils/module.test-utils";
 import { setSnsProjects } from "$tests/utils/sns.test-utils";
-import { setTickers } from "$tests/utils/tickers.test-utils";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
 import { SnsSwapLifecycle } from "@icp-sdk/canisters/sns";
+import { Principal } from "@icp-sdk/core/principal";
 import { render } from "@testing-library/svelte";
 
 // In Vitest 4, we need to use importOriginal to partially mock the module
@@ -128,54 +128,26 @@ describe("ProjectCard2", () => {
     });
 
     it("should display fully diluted valuation", async () => {
-      const totalTokenSupply = 25_000_000_000_000n;
-      const tokenPrice = 2;
-      setSnsProjects([
-        {
-          rootCanisterId: mockSnsFullProject.rootCanisterId,
-          lifecycle: SnsSwapLifecycle.Committed,
-          totalTokenSupply,
-        },
-      ]);
       const project = createMockSnsFullProject({
-        rootCanisterId,
+        // ORIGYN, in SNS_FDV_USD_SNAPSHOT with 7_912_565
+        rootCanisterId: Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai"),
         summaryParams: {
-          lifecycle: SnsSwapLifecycle.Open,
-          swapDueTimestampSeconds: BigInt(nowInSeconds + SECONDS_IN_DAY),
+          lifecycle: SnsSwapLifecycle.Committed,
         },
-      });
-      const ledgerCanisterId = project.summary.ledgerCanisterId;
-      setTickers({
-        [ledgerCanisterId.toText()]: tokenPrice,
       });
 
       const po = await renderCard(project);
 
-      // totalTokenSupply / 10**8 * tokenPrice
-      // 25_000_000_000_000 / 10**8 * 2 = 500_000
-      expect(await po.getMarketCapValue()).toEqual("$500k");
+      expect(await po.getMarketCapValue()).toEqual("$7.91M");
     });
 
-    it("should display '-' for fully diluted valuation when price is not available", async () => {
-      const totalTokenSupply = 25_000_000_000_000n;
-      const tokenPrice = undefined;
-      setSnsProjects([
-        {
-          rootCanisterId: mockSnsFullProject.rootCanisterId,
-          lifecycle: SnsSwapLifecycle.Committed,
-          totalTokenSupply,
-        },
-      ]);
+    it("should display '-' for fully diluted valuation when the project is not in the snapshot", async () => {
       const project = createMockSnsFullProject({
         rootCanisterId,
         summaryParams: {
           lifecycle: SnsSwapLifecycle.Open,
           swapDueTimestampSeconds: BigInt(nowInSeconds + SECONDS_IN_DAY),
         },
-      });
-      const ledgerCanisterId = project.summary.ledgerCanisterId;
-      setTickers({
-        [ledgerCanisterId.toText()]: tokenPrice,
       });
 
       const po = await renderCard(project);

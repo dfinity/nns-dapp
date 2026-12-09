@@ -7,13 +7,9 @@
   import { PRICE_NOT_AVAILABLE_PLACEHOLDER } from "$lib/constants/constants";
   import { AppPath } from "$lib/constants/routes.constants";
   import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
-  import { snsTotalSupplyTokenAmountStore } from "$lib/derived/sns/sns-total-supply-token-amount.derived";
-  import { tickerProviderStore } from "$lib/stores/ticker-provider.store";
   import { loadSnsFinalizationStatus } from "$lib/services/sns-finalization.services";
   import { i18n } from "$lib/stores/i18n";
-  import { tickersStore } from "$lib/stores/tickers.store";
   import { compactCurrencyNumber } from "$lib/utils/format.utils";
-  import { replacePlaceholders } from "$lib/utils/i18n.utils";
   import {
     snsProjectMarketCap,
     snsProjectWeeklyProposalActivity,
@@ -43,11 +39,7 @@
     `${AppPath.Project}/?project=${project.rootCanisterId.toText()}`
   );
   const formattedMarketCapUsd = $derived.by(() => {
-    const marketCap = snsProjectMarketCap({
-      sns: project,
-      snsTotalSupplyTokenAmountStore: $snsTotalSupplyTokenAmountStore,
-      tickersStore: $tickersStore,
-    });
+    const marketCap = snsProjectMarketCap(project);
 
     if (isNullish(marketCap)) return PRICE_NOT_AVAILABLE_PLACEHOLDER;
 
@@ -92,17 +84,7 @@
         <h6 class="stat-label fdv">
           {$i18n.launchpad_cards.project_card_fully_diluted_valuation}
           <TooltipIcon iconSize={16}>
-            {#if isNullish($tickerProviderStore)}
-              {$i18n.accounts.token_price_error}
-            {:else}
-              {replacePlaceholders(
-                $i18n.launchpad_cards
-                  .project_card_fully_diluted_valuation_tooltip,
-                {
-                  $fiatProvider: $tickerProviderStore,
-                }
-              )}
-            {/if}
+            {$i18n.launchpad_cards.project_card_fully_diluted_valuation_tooltip}
           </TooltipIcon>
         </h6>
         <div class="stat-value">

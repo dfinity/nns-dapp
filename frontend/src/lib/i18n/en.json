@@ -1022,7 +1022,7 @@
     "ongoing_min_icp": "Min, ICP",
     "ongoing_cap_icp": "Cap, ICP",
     "project_card_fully_diluted_valuation": "FDV",
-    "project_card_fully_diluted_valuation_tooltip": "Fully Diluted Valuation, which is computed as the total token supply times the token price (price taken from $fiatProvider).",
+    "project_card_fully_diluted_valuation_tooltip": "Fully Diluted Valuation: the total token supply times the token price, on December 9, 2026.",
     "project_card_my_participation": "My Participation",
     "project_card_proposal_activity": "Proposal Activity",
     "upcoming_tag_upcoming": "Upcoming",

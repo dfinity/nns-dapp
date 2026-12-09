@@ -1,8 +1,6 @@
 import { SEERS_ROOT_CANISTER_ID } from "$lib/constants/canister-ids.constants";
 import { NOT_LOADED } from "$lib/constants/stores.constants";
 import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
-import { snsTotalSupplyTokenAmountStore } from "$lib/derived/sns/sns-total-supply-token-amount.derived";
-import { tickersStore } from "$lib/stores/tickers.store";
 import type { SnsSwapCommitment } from "$lib/types/sns";
 import type { SnsSummaryWrapper } from "$lib/types/sns-summary-wrapper";
 import { nowInSeconds } from "$lib/utils/date.utils";
@@ -43,12 +41,9 @@ import {
   summaryForLifecycle,
 } from "$tests/mocks/sns-projects.mock";
 import { rootCanisterIdMock } from "$tests/mocks/sns.api.mock";
-import { setSnsProjects } from "$tests/utils/sns.test-utils";
-import { setTickers } from "$tests/utils/tickers.test-utils";
 import { ICPToken, TokenAmount } from "@dfinity/utils";
 import { SnsSwapLifecycle, type SnsSwapDid } from "@icp-sdk/canisters/sns";
 import { Principal } from "@icp-sdk/core/principal";
-import { get } from "svelte/store";
 
 describe("project-utils", () => {
   const summaryUsRestricted: SnsSummaryWrapper = createSummary({
@@ -1658,67 +1653,25 @@ describe("snsProjectIcpInTreasuryPercentage", () => {
 });
 
 describe("snsProjectMarketCap", () => {
-  it("should calculate project fully diluted valuation", () => {
-    const rootCanisterId = rootCanisterIdMock;
-    const totalTokenSupply = 25_000_000_000_000n;
-    const tokenPrice = 2;
-    setSnsProjects([
-      {
-        rootCanisterId: mockSnsFullProject.rootCanisterId,
-        lifecycle: SnsSwapLifecycle.Committed,
-        totalTokenSupply,
-      },
-    ]);
+  it("should return the fully diluted valuation from the snapshot", () => {
     const project = createMockSnsFullProject({
-      rootCanisterId,
+      rootCanisterId: Principal.fromText("leu43-oiaaa-aaaaq-aadgq-cai"),
       summaryParams: {
-        lifecycle: SnsSwapLifecycle.Open,
+        lifecycle: SnsSwapLifecycle.Committed,
       },
     });
-    const ledgerCanisterId = project.summary.ledgerCanisterId;
-    setTickers({
-      [ledgerCanisterId.toText()]: tokenPrice,
-    });
 
-    const marketCap = snsProjectMarketCap({
-      sns: project,
-      snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      tickersStore: get(tickersStore),
-    });
-
-    // totalTokenSupply / 10**8 * tokenPrice
-    // 25_000_000_000_000 / 10**8 * 2 = 500_000
-    expect(marketCap).toEqual(500_000);
+    expect(snsProjectMarketCap(project)).toEqual(7_912_565);
   });
 
-  it("should return undefined when price is not available", () => {
-    const rootCanisterId = rootCanisterIdMock;
-    const totalTokenSupply = 25_000_000_000_000n;
-    const tokenPrice = undefined;
-    setSnsProjects([
-      {
-        rootCanisterId: mockSnsFullProject.rootCanisterId,
-        lifecycle: SnsSwapLifecycle.Committed,
-        totalTokenSupply,
-      },
-    ]);
+  it("should return undefined when the project is not in the snapshot", () => {
     const project = createMockSnsFullProject({
-      rootCanisterId,
+      rootCanisterId: rootCanisterIdMock,
       summaryParams: {
         lifecycle: SnsSwapLifecycle.Open,
       },
     });
-    const ledgerCanisterId = project.summary.ledgerCanisterId;
-    setTickers({
-      [ledgerCanisterId.toText()]: tokenPrice,
-    });
 
-    const marketCap = snsProjectMarketCap({
-      sns: project,
-      snsTotalSupplyTokenAmountStore: get(snsTotalSupplyTokenAmountStore),
-      tickersStore: get(tickersStore),
-    });
-
-    expect(marketCap).toEqual(undefined);
+    expect(snsProjectMarketCap(project)).toBeUndefined();
   });
 });
