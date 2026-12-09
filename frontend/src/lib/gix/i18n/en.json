@@ -4,8 +4,7 @@
     "back": "Back",
     "menu": "Open menu to access navigation options",
     "collapse": "Collapse",
-    "expand": "Expand",
-    "copy": "Copy to clipboard"
+    "expand": "Expand"
   },
   "theme": {
     "switch_theme": "Switch theme"

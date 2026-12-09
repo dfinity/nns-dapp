@@ -8,7 +8,6 @@ interface GixI18nCore {
   menu: string;
   collapse: string;
   expand: string;
-  copy: string;
 }
 
 interface GixI18nTheme {

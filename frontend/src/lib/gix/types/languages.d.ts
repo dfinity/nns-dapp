@@ -1,1 +1,0 @@
-type Languages = "en";
