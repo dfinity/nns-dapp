@@ -1,9 +1,16 @@
 import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
+import { CKUSDT_LEDGER_CANISTER_ID_TEXT } from "$lib/constants/ck-canister-ids.constants";
+import { CKBTC_LEDGER_CANISTER_ID } from "$lib/constants/ckbtc-canister-ids.constants";
+import { CKETH_LEDGER_CANISTER_ID } from "$lib/constants/cketh-canister-ids.constants";
+import { CKUSDC_LEDGER_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { xrcTickerProvider } from "$lib/services/xrc.provider";
 import { ProviderErrors } from "$lib/types/tickers";
 import { nowInSeconds } from "$lib/utils/date.utils";
-import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
+import {
+  mockIcpUsdExchangeRate,
+  mockUsdExchangeRate,
+} from "$tests/mocks/usd-exchange-rates.mock";
 
 describe("xrc.provider", () => {
   it("should return the ICP price in USD", async () => {
@@ -21,10 +28,33 @@ describe("xrc.provider", () => {
     });
   });
 
-  it("should ignore rates of other assets", async () => {
+  it("should return the prices of the ck tokens", async () => {
     vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
-      { ...mockIcpUsdExchangeRate(), symbol: "BTC" },
       mockIcpUsdExchangeRate(2.5),
+      mockUsdExchangeRate("BTC", 91_234.56),
+      mockUsdExchangeRate("ETH", 3_210.5),
+      mockUsdExchangeRate("USDC", 0.9998),
+      mockUsdExchangeRate("USDT", 1.0001),
+    ]);
+
+    expect(await xrcTickerProvider()).toEqual({
+      [LEDGER_CANISTER_ID.toText()]: 2.5,
+      [CKBTC_LEDGER_CANISTER_ID.toText()]: 91_234.56,
+      [CKETH_LEDGER_CANISTER_ID.toText()]: 3_210.5,
+      [CKUSDC_LEDGER_CANISTER_ID.toText()]: 0.9998,
+      [CKUSDT_LEDGER_CANISTER_ID_TEXT]: 1.0001,
+    });
+  });
+
+  it("should ignore unknown symbols and invalid ck rates", async () => {
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(2.5),
+      mockUsdExchangeRate("DOGE", 0.1),
+      mockUsdExchangeRate("BTC", 0),
+      {
+        ...mockUsdExchangeRate("ETH", 3_210.5),
+        timestamp_seconds: BigInt(nowInSeconds() - 60 * 60 - 1),
+      },
     ]);
 
     expect(await xrcTickerProvider()).toEqual({
