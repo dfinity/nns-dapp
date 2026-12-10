@@ -1,4 +1,4 @@
-import { LedgerErrorKey } from "$lib/types/ledger.errors";
+import { LedgerErrorKey, LedgerReadStateError } from "$lib/types/ledger.errors";
 
 import { HardwareWalletAttachError } from "$lib/canisters/nns-dapp/nns-dapp.errors";
 import {
@@ -221,6 +221,20 @@ describe("error-utils", () => {
       };
 
       expect(isUnknownOutcomeError(InputError.fromCode(code))).toBe(true);
+    });
+
+    it("should return true for a device error on a read state request", () => {
+      expect(isUnknownOutcomeError(new LedgerReadStateError())).toBe(true);
+    });
+
+    it("should return false for a device error on a call", () => {
+      expect(
+        isUnknownOutcomeError(
+          new LedgerErrorKey({
+            message: "error__ledger.user_rejected_transaction",
+          })
+        )
+      ).toBe(false);
     });
 
     it("should return true for an invalid read state request", () => {
