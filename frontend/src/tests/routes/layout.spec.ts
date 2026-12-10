@@ -1,5 +1,6 @@
 import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
+import { StoreLocalStorageKey } from "$lib/constants/stores.constants";
 import { initAppPrivateDataProxy } from "$lib/proxy/app.services.proxy";
 import * as analytics from "$lib/services/analytics.services";
 import { initAuthWorker } from "$lib/services/worker-auth.services";
@@ -38,6 +39,24 @@ describe("Layout", () => {
     vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
       mockIcpUsdExchangeRate(10),
     ]);
+  });
+
+  it("should remove expired transfer attempts", async () => {
+    const itemKey = `${StoreLocalStorageKey.TransferAttempts}:expired`;
+    localStorage.setItem(itemKey, "1");
+    // The cleanup runs only with a Web Lock.
+    Object.defineProperty(navigator, "locks", {
+      value: {
+        request: async (_name: string, update: () => unknown) => update(),
+      },
+      configurable: true,
+    });
+
+    render(App);
+    await runResolvedPromises();
+    delete (navigator as { locks?: unknown }).locks;
+
+    expect(localStorage.getItem(itemKey)).toBeNull();
   });
 
   it("should init the app after sign in", async () => {

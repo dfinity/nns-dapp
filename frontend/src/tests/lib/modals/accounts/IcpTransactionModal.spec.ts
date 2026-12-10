@@ -1,9 +1,11 @@
 import { icpAccountsStore } from "$lib/derived/icp-accounts.derived";
+import { toastsStore } from "$lib/gix";
 import IcpTransactionModal from "$lib/modals/accounts/IcpTransactionModal.svelte";
 import * as icpAccountsServices from "$lib/services/icp-accounts.services";
 import { transferICP } from "$lib/services/icp-accounts.services";
 import { transactionMemoOptionStore } from "$lib/stores/transaction-memo-option.store";
 import { resetIdentity } from "$tests/mocks/auth.store.mock";
+import en from "$tests/mocks/i18n.mock";
 import {
   mockAccountsStoreSubscribe,
   mockHardwareWalletAccount,
@@ -15,6 +17,7 @@ import { IcpTransactionModalPo } from "$tests/page-objects/IcpTransactionModal.p
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
 import { fireEvent, waitFor } from "@testing-library/svelte";
+import { get } from "svelte/store";
 
 describe("IcpTransactionModal", () => {
   const enterDestinationAddress = (container: HTMLElement) => {
@@ -99,6 +102,29 @@ describe("IcpTransactionModal", () => {
     const po = await renderModalToPo();
 
     expect(await po.getModalTitle()).toBe("Send ICP");
+  });
+
+  it("should tell the user if the transaction was already sent", async () => {
+    vi.mocked(transferICP).mockResolvedValue({
+      success: true,
+      alreadySent: true,
+    });
+
+    const po = await renderModalToPo();
+
+    await po.transferToAddress({
+      destinationAddress: mockMainAccount.identifier,
+      amount: 1,
+    });
+
+    await waitFor(() =>
+      expect(get(toastsStore)).toMatchObject([
+        {
+          level: "success",
+          text: en.accounts.transaction_already_sent,
+        },
+      ])
+    );
   });
 
   it("should transfer icps", async () => {
