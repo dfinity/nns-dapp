@@ -1,7 +1,7 @@
 import WalletPageHeading from "$lib/components/accounts/WalletPageHeading.svelte";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import { layoutTitleStore } from "$lib/stores/layout.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { TickersProviders } from "$lib/types/tickers";
 import { dispatchIntersecting } from "$lib/utils/events.utils";
 import en from "$tests/mocks/i18n.mock";
@@ -170,7 +170,7 @@ describe("WalletPageHeading", () => {
   });
 
   it("should error state when token prices failed to load", async () => {
-    icpSwapTickersStore.set("error");
+    tickersStore.set("error");
 
     const balance = TokenAmountV2.fromString({
       amount: "3",

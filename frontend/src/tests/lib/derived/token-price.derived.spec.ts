@@ -1,7 +1,7 @@
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
 import { CKUSDC_LEDGER_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { tokenPriceStore } from "$lib/derived/token-price.derived";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { tokensStore } from "$lib/stores/tokens.store";
 import { mockSnsToken } from "$tests/mocks/sns-projects.mock";
 import { mockCkUSDCToken } from "$tests/mocks/tokens.mock";
@@ -49,7 +49,7 @@ describe("token-price.derived", () => {
     });
 
     it("should return undefined when tickersStore is 'error'", () => {
-      icpSwapTickersStore.set("error");
+      tickersStore.set("error");
 
       const store = tokenPriceStore(ICPToken);
       expect(get(store)).toBeUndefined();

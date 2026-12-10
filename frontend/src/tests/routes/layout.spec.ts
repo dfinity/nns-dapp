@@ -6,8 +6,8 @@ import * as analytics from "$lib/services/analytics.services";
 import { initAuthWorker } from "$lib/services/worker-auth.services";
 
 import { toastsStore } from "$lib/gix";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import { stakingRewardsStore } from "$lib/stores/staking-rewards.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import App from "$routes/+layout.svelte";
 import { resetIdentity, setNoIdentity } from "$tests/mocks/auth.store.mock";
 import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
@@ -109,7 +109,7 @@ describe("Layout", () => {
   });
 
   it("should load tickers", async () => {
-    expect(get(icpSwapTickersStore)).toBeUndefined();
+    expect(get(tickersStore)).toBeUndefined();
     expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
     render(App);
@@ -119,7 +119,7 @@ describe("Layout", () => {
       [LEDGER_CANISTER_ID.toText()]: 10,
     };
 
-    expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+    expect(get(tickersStore)).toEqual(expectedTickersStore);
     expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
   });
 

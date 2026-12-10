@@ -12,7 +12,7 @@ import {
 import { AppPath } from "$lib/constants/routes.constants";
 import NeuronDetail from "$lib/routes/NeuronDetail.svelte";
 import { loadSnsProjects } from "$lib/services/public/sns.services";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { getSnsNeuronIdAsHexString } from "$lib/utils/sns-neuron.utils";
 import { page } from "$mocks/$app/stores";
 import * as fakeGovernanceApi from "$tests/fakes/governance-api.fake";
@@ -205,7 +205,7 @@ describe("NeuronDetail", () => {
     it("should load tickers", async () => {
       await loadSnsProjects();
 
-      expect(get(icpSwapTickersStore)).toBeUndefined();
+      expect(get(tickersStore)).toBeUndefined();
       expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const { container } = render(NeuronDetail, { neuronId: testSnsNeuronId });
@@ -216,7 +216,7 @@ describe("NeuronDetail", () => {
         [LEDGER_CANISTER_ID.toText()]: 10,
       };
 
-      expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+      expect(get(tickersStore)).toEqual(expectedTickersStore);
       expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
       const headingPo = po.getSnsNeuronDetailPo().getSnsNeuronPageHeadingPo();

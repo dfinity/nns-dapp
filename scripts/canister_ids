@@ -135,8 +135,6 @@ if [ "$command" = "import-from-index-html" ]; then
 
   identityServiceUrl="$(get_value_from_html data-identity-service-url "$tmp_index_html")"
   internetIdentity="$(canister_id_from_url "$identityServiceUrl")"
-  icpSwapUrl="$(get_value_from_html data-icp-swap-url "$tmp_index_html")"
-  icpSwap="$(canister_id_from_url "$icpSwapUrl")"
   kongSwapUrl="$(get_value_from_html data-kong-swap-url "$tmp_index_html")"
   kongSwap="$(canister_id_from_url "$kongSwapUrl")"
 
@@ -166,7 +164,6 @@ if [ "$command" = "import-from-index-html" ]; then
     .ckusdc_ledger[$network] = $ckusdcLedger |
     .["nns-sns-wasm"][$network] = $snsWasm |
     .internet_identity[$network] = $internetIdentity |
-    .["icp-swap"][$network] = $icpSwap |
     .["kong-swap"][$network] = $kongSwap |
     .["nns-dapp"][$network] = $nnsDapp |
     .sns_aggregator[$network] = $snsAggregator' \
@@ -181,7 +178,6 @@ if [ "$command" = "import-from-index-html" ]; then
     --arg ckusdcLedger "$ckusdcLedger" \
     --arg snsWasm "$snsWasm" \
     --arg internetIdentity "$internetIdentity" \
-    --arg icpSwap "$icpSwap" \
     --arg kongSwap "$kongSwap" \
     --arg nnsDapp "$nnsDapp" \
     --arg snsAggregator "$snsAggregator" \

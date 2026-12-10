@@ -55,15 +55,14 @@ next `scripts/icp-network-start` begins from a clean state.
 
 The local network has four SNS projects, two with a committed swap and two
 with an open swap, see [`mocks/sns`](./mocks/sns/README.md). It has no ckBTC,
-ckETH or ckUSDC tokens. A mock of the ICP Swap price feed sets the ICP price to
-9 USD, see [`mocks/icp-swap`](./mocks/icp-swap/README.md). A ckRED test token
-exists for the import token tests, see [`mocks/ckred`](./mocks/ckred/README.md).
-A mock exchange rate canister answers the total value locked requests of the
-backend with the same ICP price. The backend reads the price one second after
-its installation, and then every six hours. On a fresh network without
-`--nns_dapp_wasm`, the nns-dapp of the launcher reads it before the mock
-exists, so the total value locked stays zero for six hours. The ICP ledger
-funds the test account that the "Get ICP" menu uses.
+ckETH or ckUSDC tokens. A ckRED test token exists for the import token tests,
+see [`mocks/ckred`](./mocks/ckred/README.md). A mock exchange rate canister
+gives the backend an ICP price of 9 USD, for the USD values and the total value
+locked. The backend reads the price one second after its installation, and then
+every five minutes. On a fresh network without `--nns_dapp_wasm`, the nns-dapp
+of the launcher reads it before the mock exists, so the price is missing for up
+to five minutes. The ICP ledger funds the test account that the "Get ICP" menu
+uses.
 
 To create one more SNS project, for example with an open swap:
 

@@ -18,11 +18,11 @@ import {
 import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
 import { overrideFeatureFlagsStore } from "$lib/stores/feature-flags.store";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import {
   failedImportedTokenLedgerIdsStore,
   importedTokensStore,
 } from "$lib/stores/imported-tokens.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { tokensStore } from "$lib/stores/tokens.store";
 import type { IcrcTokenMetadata } from "$lib/types/icrc";
 import type { ImportedTokenData } from "$lib/types/imported-tokens";
@@ -566,7 +566,7 @@ describe("Tokens route", () => {
           mockIcpUsdExchangeRate(10),
         ]);
 
-        expect(get(icpSwapTickersStore)).toBeUndefined();
+        expect(get(tickersStore)).toBeUndefined();
         expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         const po = await renderPage();
@@ -575,7 +575,7 @@ describe("Tokens route", () => {
           [LEDGER_CANISTER_ID.toText()]: 10,
         };
 
-        expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+        expect(get(tickersStore)).toEqual(expectedTickersStore);
 
         expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
@@ -1120,12 +1120,12 @@ describe("Tokens route", () => {
       it("should not load tickers", async () => {
         vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([]);
 
-        expect(get(icpSwapTickersStore)).toBeUndefined();
+        expect(get(tickersStore)).toBeUndefined();
         expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         await renderPage();
 
-        expect(get(icpSwapTickersStore)).toBeUndefined();
+        expect(get(tickersStore)).toBeUndefined();
         expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
       });
     });

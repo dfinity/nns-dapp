@@ -25,7 +25,7 @@
     loadAccountsBalances,
     loadSnsAccountsBalances,
   } from "$lib/services/accounts-balances.services";
-  import { loadIcpSwapTickers } from "$lib/services/icp-swap.services";
+  import { loadTickers } from "$lib/services/tickers.services";
   import { failedActionableSnsesStore } from "$lib/stores/actionable-sns-proposals.store";
   import { hideZeroNeuronsStore } from "$lib/stores/hide-zero-neurons.store";
   import { i18n } from "$lib/stores/i18n";
@@ -52,7 +52,7 @@
 
   $effect(() => {
     if ($authSignedInStore) {
-      loadIcpSwapTickers();
+      loadTickers();
     }
   });
 

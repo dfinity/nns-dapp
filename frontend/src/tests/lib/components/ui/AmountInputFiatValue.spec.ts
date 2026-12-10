@@ -1,5 +1,5 @@
 import AmountInputFiatValue from "$lib/components/ui/AmountInputFiatValue.svelte";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { TickersProviders } from "$lib/types/tickers";
 import en from "$tests/mocks/i18n.mock";
 import { AmountInputFiatValuePo } from "$tests/page-objects/AmountInputFiatValue.page-object";
@@ -126,8 +126,8 @@ describe("AmountInputFiatValue", () => {
     );
   });
 
-  it("should show tooltip message with an error if icp-swap is not responding", async () => {
-    icpSwapTickersStore.set("error");
+  it("should show tooltip message with an error if the tickers failed to load", async () => {
+    tickersStore.set("error");
 
     const po = renderComponent({
       amount: 5,

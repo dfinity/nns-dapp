@@ -7,11 +7,11 @@ import {
 } from "$lib/constants/canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
 import { failedActionableSnsesStore } from "$lib/stores/actionable-sns-proposals.store";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import { neuronsStore } from "$lib/stores/neurons.store";
 import { projectsTableOrderStore } from "$lib/stores/projects-table.store";
 import { snsNeuronsStore } from "$lib/stores/sns-neurons.store";
 import { stakingRewardsStore } from "$lib/stores/staking-rewards.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { TickersProviders } from "$lib/types/tickers";
 import { page } from "$mocks/$app/stores";
 import { resetIdentity, setNoIdentity } from "$tests/mocks/auth.store.mock";
@@ -664,7 +664,7 @@ describe("ProjectsTable", () => {
         certified: true,
       });
 
-      expect(get(icpSwapTickersStore)).toBeUndefined();
+      expect(get(tickersStore)).toBeUndefined();
       expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const po = renderComponent();
@@ -674,7 +674,7 @@ describe("ProjectsTable", () => {
         [LEDGER_CANISTER_ID.toText()]: 10,
       };
 
-      expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+      expect(get(tickersStore)).toEqual(expectedTickersStore);
       expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
       const rowPos = await po.getProjectsTableRowPos();
@@ -693,13 +693,13 @@ describe("ProjectsTable", () => {
         certified: true,
       });
 
-      expect(get(icpSwapTickersStore)).toBeUndefined();
+      expect(get(tickersStore)).toBeUndefined();
       expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const po = renderComponent();
       await runResolvedPromises();
 
-      expect(get(icpSwapTickersStore)).toBeUndefined();
+      expect(get(tickersStore)).toBeUndefined();
       expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
       const rowPos = await po.getProjectsTableRowPos();

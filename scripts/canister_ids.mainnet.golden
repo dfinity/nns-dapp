@@ -29,9 +29,6 @@
   "internet_identity": {
     "mainnet": "id"
   },
-  "icp-swap": {
-    "mainnet": "uvevg-iyaaa-aaaak-ac27q-cai"
-  },
   "kong-swap": {
     "mainnet": ""
   },

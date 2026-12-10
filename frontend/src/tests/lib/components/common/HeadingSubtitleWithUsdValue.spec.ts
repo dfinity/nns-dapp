@@ -1,6 +1,6 @@
 import HeadingSubtitleWithUsdValue from "$lib/components/common/HeadingSubtitleWithUsdValue.svelte";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { TickersProviders } from "$lib/types/tickers";
 import { principal } from "$tests/mocks/sns-projects.mock";
 import { HeadingSubtitleWithUsdValuePo } from "$tests/page-objects/HeadingSubtitleWithUsdValue.page-object";
@@ -56,7 +56,7 @@ describe("HeadingSubtitleWithUsdValue", () => {
   });
 
   it("should show error state when token prices failed to load", async () => {
-    icpSwapTickersStore.set("error");
+    tickersStore.set("error");
 
     const amount = TokenAmountV2.fromString({
       amount: "3",

@@ -13,8 +13,8 @@
   export let amount: TokenAmountV2 | undefined = undefined;
   export let ledgerCanisterId: Principal | undefined;
 
-  let icpSwapHasError: boolean;
-  $: icpSwapHasError = $tickersStore === "error";
+  let tickersHaveError: boolean;
+  $: tickersHaveError = $tickersStore === "error";
 
   let tokenPrice: number | undefined;
   $: tokenPrice =
@@ -45,12 +45,12 @@
 <HeadingSubtitle testId="heading-subtitle-with-usd-value-component">
   <div class="subtitle">
     {#if showUsdValue}
-      <div class="usd-value" class:icp-swap-has-error={icpSwapHasError}>
+      <div class="usd-value" class:tickers-have-error={tickersHaveError}>
         <span data-tid="usd-value">
           {formattedAmountInUsd}
         </span>
         <TooltipIcon>
-          {#if icpSwapHasError || isNullish($tickerProviderStore)}
+          {#if tickersHaveError || isNullish($tickerProviderStore)}
             {$i18n.accounts.token_price_error}
           {:else}
             {replacePlaceholders($i18n.accounts.token_price_source, {
@@ -77,7 +77,7 @@
       gap: var(--padding-0_5x);
       align-items: center;
 
-      &.icp-swap-has-error {
+      &.tickers-have-error {
         --tooltip-icon-color: var(--tag-failed-text);
       }
     }

@@ -15,10 +15,10 @@
     loadAccountsBalances,
     loadSnsAccountsBalances,
   } from "$lib/services/accounts-balances.services";
-  import { loadIcpSwapTickers } from "$lib/services/icp-swap.services";
+  import { loadTickers } from "$lib/services/tickers.services";
   import { nonNullish } from "@dfinity/utils";
 
-  loadIcpSwapTickers();
+  loadTickers();
 
   // ==================================
   // Staking Rewards/APY related logic

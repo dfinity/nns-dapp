@@ -136,7 +136,7 @@ describe("icp-tokens-list-user.derived", () => {
       ]);
     });
 
-    it("should include balance in USD if ICP Swap data is loaded", () => {
+    it("should include balance in USD if the tickers are loaded", () => {
       const mainAccountBalance = 7;
       const subAccountBalance = 5;
       const hwAccountBalance = 3;
@@ -190,7 +190,7 @@ describe("icp-tokens-list-user.derived", () => {
       ]);
     });
 
-    it("should include balance in USD if balance is 0 but ICP Swap data is not loaded", () => {
+    it("should include balance in USD if balance is 0 but the tickers are not loaded", () => {
       const mainAccountBalance = 0;
       const subAccountBalance = 0;
       const hwAccountBalance = 0;
