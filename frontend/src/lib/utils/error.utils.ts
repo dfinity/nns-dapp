@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-function-type */
 import { UserNotTheControllerError } from "$lib/canisters/ic-management/ic-management.errors";
+import { AcceptedCallError } from "$lib/types/api.errors";
 import { NotEnoughAmountError } from "$lib/types/common.errors";
 import {
   LedgerErrorMessage,
@@ -203,6 +204,7 @@ export const isPayloadSizeError = (err: unknown): boolean => {
  * The canister may have executed the call, so a retry can repeat its effect.
  */
 export const isUnknownOutcomeError = (err: unknown): boolean =>
+  err instanceof AcceptedCallError ||
   err instanceof LedgerReadStateError ||
   (err instanceof AgentError &&
     ([

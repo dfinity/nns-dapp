@@ -1,4 +1,5 @@
 import { FETCH_ROOT_KEY } from "$lib/constants/environment.constants";
+import { AcceptedCallError } from "$lib/types/api.errors";
 import {
   createAgent as createAgentUtil,
   isNullish,
@@ -6,6 +7,7 @@ import {
 } from "@dfinity/utils";
 import {
   type Agent,
+  AgentError,
   type AgentLog,
   type ApiQueryResponse,
   type CallOptions,
@@ -201,3 +203,43 @@ export const createAgent = async ({
 };
 
 export const resetAgents = () => (agents = null);
+
+/**
+ * Runs `call` with an agent that records if the IC accepted an update call.
+ * After that, an error that is neither an agent error nor an answer of the
+ * canister becomes an `AcceptedCallError`, because the canister can have
+ * executed the call. For example, the agent cannot decode the reply.
+ */
+export const withAcceptedCallErrors = async <T>({
+  agent,
+  isCanisterAnswer,
+  call,
+}: {
+  agent: Agent;
+  isCanisterAnswer: (err: unknown) => boolean;
+  call: (agent: Agent) => Promise<T>;
+}): Promise<T> => {
+  let accepted = false;
+  const recordingAgent = new Proxy(agent, {
+    get: (target, property) => {
+      if (property === "call") {
+        return async (...args: Parameters<Agent["call"]>) => {
+          const response = await target.call(...args);
+          accepted = true;
+          return response;
+        };
+      }
+      const value = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+
+  try {
+    return await call(recordingAgent);
+  } catch (err: unknown) {
+    if (accepted && !(err instanceof AgentError) && !isCanisterAnswer(err)) {
+      throw new AcceptedCallError(err);
+    }
+    throw err;
+  }
+};
