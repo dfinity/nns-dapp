@@ -10,9 +10,7 @@ export interface TransferAttempt {
   isRetry: boolean;
 }
 
-// Each attempt has its own local storage item, which all tabs share. A write
-// changes only the item of its own transfer, so it cannot remove the attempt
-// of another transfer that another tab saves at the same time.
+// Each attempt has its own local storage item, which all tabs share.
 const ITEM_PREFIX = `${StoreLocalStorageKey.TransferAttempts}:`;
 
 const toItemKey = (key: string): string => `${ITEM_PREFIX}${key}`;
@@ -54,6 +52,26 @@ const isValidAttempt = (createdAt: bigint): boolean =>
   nowInBigIntNanoSeconds() - createdAt < LEDGER_DEDUPLICATION_WINDOW_NANOS;
 
 /**
+ * Runs `update` with a Web Lock that all tabs share, so that no tab changes an
+ * attempt between the read and the write of another tab.
+ * Without the Web Locks API, runs `update` without the lock.
+ */
+const withAttemptsLock = async <T>(update: () => T): Promise<T> => {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  if (isNullish(locks)) {
+    return update();
+  }
+
+  try {
+    return await locks.request(StoreLocalStorageKey.TransferAttempts, update);
+  } catch (err: unknown) {
+    // `update` catches its own errors, so the lock request failed.
+    console.error(err);
+    return update();
+  }
+};
+
+/**
  * Uses the fields that the ledger compares, except the timestamp, to detect a duplicate.
  * The key is a SHA-256 hash, so that local storage holds no payment details.
  */
@@ -89,43 +107,49 @@ export const toTransferKey = ({
  * Saves the attempt before the call, so that it survives a page reload during the call.
  * A retry reuses the timestamp, so the ledger rejects it if an earlier attempt executed.
  */
-export const startTransferAttempt = (key: string): TransferAttempt => {
-  const itemKey = toItemKey(key);
-  const saved = readAttempt(itemKey);
-  const savedCreatedAt =
-    nonNullish(saved) && isValidAttempt(saved) ? saved : undefined;
-  const createdAt = savedCreatedAt ?? nowInBigIntNanoSeconds();
+export const startTransferAttempt = (key: string): Promise<TransferAttempt> =>
+  withAttemptsLock(() => {
+    const itemKey = toItemKey(key);
+    const saved = readAttempt(itemKey);
+    const savedCreatedAt =
+      nonNullish(saved) && isValidAttempt(saved) ? saved : undefined;
+    const createdAt = savedCreatedAt ?? nowInBigIntNanoSeconds();
 
-  writeAttempt({ itemKey, createdAt });
+    writeAttempt({ itemKey, createdAt });
 
-  return { key, createdAt, isRetry: nonNullish(savedCreatedAt) };
-};
+    return { key, createdAt, isRetry: nonNullish(savedCreatedAt) };
+  });
 
 /** Keeps a newer attempt with the same key, for example from another tab. */
-export const clearTransferAttempt = ({ key, createdAt }: TransferAttempt) => {
-  const itemKey = toItemKey(key);
+export const clearTransferAttempt = ({
+  key,
+  createdAt,
+}: TransferAttempt): Promise<void> =>
+  withAttemptsLock(() => {
+    const itemKey = toItemKey(key);
 
-  if (readAttempt(itemKey) === createdAt) {
-    removeAttempt(itemKey);
-  }
-};
-
-/** Removes the attempts that the ledger no longer deduplicates. */
-export const removeExpiredTransferAttempts = () => {
-  let itemKeys: string[];
-  try {
-    itemKeys = Object.keys(localStorage).filter((itemKey) =>
-      itemKey.startsWith(ITEM_PREFIX)
-    );
-  } catch (err: unknown) {
-    console.error(err);
-    return;
-  }
-
-  for (const itemKey of itemKeys) {
-    const createdAt = readAttempt(itemKey);
-    if (isNullish(createdAt) || !isValidAttempt(createdAt)) {
+    if (readAttempt(itemKey) === createdAt) {
       removeAttempt(itemKey);
     }
-  }
-};
+  });
+
+/** Removes the attempts that the ledger no longer deduplicates. */
+export const removeExpiredTransferAttempts = (): Promise<void> =>
+  withAttemptsLock(() => {
+    let itemKeys: string[];
+    try {
+      itemKeys = Object.keys(localStorage).filter((itemKey) =>
+        itemKey.startsWith(ITEM_PREFIX)
+      );
+    } catch (err: unknown) {
+      console.error(err);
+      return;
+    }
+
+    for (const itemKey of itemKeys) {
+      const createdAt = readAttempt(itemKey);
+      if (isNullish(createdAt) || !isValidAttempt(createdAt)) {
+        removeAttempt(itemKey);
+      }
+    }
+  });

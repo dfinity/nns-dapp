@@ -60,7 +60,7 @@
 
   onMount(async () => {
     initAnalytics();
-    removeExpiredTransferAttempts();
+    await removeExpiredTransferAttempts();
 
     logWithTimestamp("#4124:s1:before worker");
     worker = await initAuthWorker();

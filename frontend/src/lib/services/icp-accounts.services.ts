@@ -345,7 +345,7 @@ export const transferICP = async ({
         ? encodeMemoToIcrc1(memo)
         : undefined;
 
-    attempt = startTransferAttempt(
+    attempt = await startTransferAttempt(
       toTransferKey({
         ledgerCanisterId: LEDGER_CANISTER_ID.toText(),
         source: identifier,
@@ -380,7 +380,7 @@ export const transferICP = async ({
           createdAt,
         }));
 
-    clearTransferAttempt(attempt);
+    await clearTransferAttempt(attempt);
 
     await loadTransferBalances({ identifier, to });
 
@@ -390,7 +390,7 @@ export const transferICP = async ({
 
     // Only a call with the same timestamp, from this tab or another tab, can be the duplicate.
     if (nonNullish(attempt) && err instanceof TxDuplicateError) {
-      clearTransferAttempt(attempt);
+      await clearTransferAttempt(attempt);
       await loadTransferBalances({ identifier, to });
 
       return { success: true, alreadySent: true };
@@ -404,7 +404,7 @@ export const transferICP = async ({
       nonNullish(attempt) &&
       (err instanceof TxTooOldError || err instanceof TxCreatedInFutureError)
     ) {
-      clearTransferAttempt(attempt);
+      await clearTransferAttempt(attempt);
     }
 
     const result = transferError(err);

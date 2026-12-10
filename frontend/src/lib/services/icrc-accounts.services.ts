@@ -322,7 +322,7 @@ export const transferTokens = async ({
     const identity: Identity = await getIcrcAccountIdentity(source);
     const to = decodeIcrcAccount(destinationAddress);
 
-    attempt = startTransferAttempt(
+    attempt = await startTransferAttempt(
       toTransferKey({
         ledgerCanisterId: ledgerCanisterId.toText(),
         source: source.identifier,
@@ -342,7 +342,7 @@ export const transferTokens = async ({
       createdAt: attempt.createdAt,
     });
 
-    clearTransferAttempt(attempt);
+    await clearTransferAttempt(attempt);
 
     await loadAccounts({ ledgerCanisterId });
 
@@ -354,7 +354,7 @@ export const transferTokens = async ({
       err instanceof IcrcTransferError &&
       "Duplicate" in err.errorType
     ) {
-      clearTransferAttempt(attempt);
+      await clearTransferAttempt(attempt);
       await loadAccounts({ ledgerCanisterId });
 
       return {
@@ -372,7 +372,7 @@ export const transferTokens = async ({
       err instanceof IcrcTransferError &&
       ("TooOld" in err.errorType || "CreatedInFuture" in err.errorType)
     ) {
-      clearTransferAttempt(attempt);
+      await clearTransferAttempt(attempt);
     }
 
     toastsError(
