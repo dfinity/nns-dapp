@@ -36,7 +36,7 @@ describe("HeadingSubtitleWithUsdValue", () => {
   });
 
   it("should render amount in USD", async () => {
-    setTickersProvider(TickersProviders.ICP_SWAP);
+    setTickersProvider(TickersProviders.XRC);
     const amount = TokenAmountV2.fromString({
       amount: "3",
       token: ICPToken,
@@ -49,8 +49,9 @@ describe("HeadingSubtitleWithUsdValue", () => {
 
     expect(await po.hasAmountInUsd()).toBe(true);
     expect(await po.getAmountInUsd()).toBe("$30.00");
+    expect(await po.hasVerticalDivider()).toBe(true);
     expect(await po.getTooltipIconPo().getTooltipText()).toBe(
-      "Token prices are given in USD and based on data provided by ICPSwap."
+      "Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC)."
     );
   });
 
@@ -87,5 +88,22 @@ describe("HeadingSubtitleWithUsdValue", () => {
     const po = renderComponent({ amount, ledgerCanisterId });
 
     expect(await po.getAmountInUsd()).toBe("$15.00");
+  });
+
+  it("should not render the USD value for a token without a price", async () => {
+    const ledgerCanisterId = principal(3);
+
+    setTickers({});
+
+    const amount = TokenAmountV2.fromString({
+      amount: "3",
+      token: ICPToken,
+    }) as TokenAmountV2;
+    const po = renderComponent({ amount, ledgerCanisterId });
+
+    expect(await po.hasAmountInUsd()).toBe(false);
+    expect(await po.getTooltipIconPo().isPresent()).toBe(false);
+    expect(await po.hasVerticalDivider()).toBe(false);
+    expect(await po.hasSlot()).toBe(true);
   });
 });

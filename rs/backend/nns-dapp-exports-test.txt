@@ -13,6 +13,7 @@ canister_query get_fav_projects
 canister_query get_stats
 canister_query get_toy_account
 canister_query get_tvl
+canister_query get_usd_exchange_rates
 canister_query http_request
 canister_update <ic-cdk internal> timer_executor
 canister_update add_account

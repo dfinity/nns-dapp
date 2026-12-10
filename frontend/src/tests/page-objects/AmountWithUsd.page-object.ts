@@ -20,4 +20,8 @@ export class AmountWithUsdPo extends BasePageObject {
   async getAmountInUsd(): Promise<string> {
     return this.getText("usd-value");
   }
+
+  hasAmountInUsd(): Promise<boolean> {
+    return this.isPresent("usd-value");
+  }
 }

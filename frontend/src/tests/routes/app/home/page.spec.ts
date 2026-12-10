@@ -1,5 +1,5 @@
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import * as proposalsApi from "$lib/api/proposals.api";
 import HomeRoute from "$routes/(app)/(home)/+page.svelte";
 import { setNoIdentity } from "$tests/mocks/auth.store.mock";
@@ -9,7 +9,7 @@ import { render } from "@testing-library/svelte";
 describe("Home page", () => {
   beforeEach(() => {
     setNoIdentity();
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue([]);
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([]);
     vi.spyOn(icrcLedgerApi, "queryIcrcToken").mockResolvedValue(mockCkBTCToken);
     vi.spyOn(proposalsApi, "queryProposals").mockResolvedValue([]);
   });

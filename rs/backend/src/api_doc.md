@@ -22,8 +22,9 @@ canisters keep the balances and the neurons.
   configure the sign-in of the web app. Only the mainnet canister serves it.
 - Each method that reads or changes account data rejects the anonymous
   principal. The call traps.
-- `get_stats`, `get_histogram`, `get_tvl`, `http_request`, `add_stable_asset`,
-  and `get_api_doc` accept the anonymous principal.
+- `get_stats`, `get_histogram`, `get_tvl`, `get_usd_exchange_rates`,
+  `http_request`, `add_stable_asset`, and `get_api_doc` accept the anonymous
+  principal.
 
 ## Account setup
 
@@ -120,6 +121,10 @@ All of these are update calls. Each call changes only the data of the caller.
   future release can remove it.
 - `get_tvl` (query) returns `tvl`, the value of the ICP in NNS neurons in whole
   USD, and `time_sec`, the Unix time in seconds of the ICP/USD exchange rate.
+- `get_usd_exchange_rates` (query) returns the USD prices that the canister gets
+  from the exchange rate canister (XRC) every 5 minutes. Today the list has
+  only `ICP`. The USD price of one unit is `rate / 10^decimals`. The list is
+  empty until the first rate arrives.
 - `http_request` (query) serves the files of the web app.
 - `add_stable_asset` (update) accepts only two fixed files, which it identifies
   by their hash. It traps for every other file.

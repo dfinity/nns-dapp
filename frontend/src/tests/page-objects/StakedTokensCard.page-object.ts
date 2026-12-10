@@ -41,6 +41,10 @@ class StakedTokensCardRowPo extends BasePageObject {
     return this.getText("stake-in-usd");
   }
 
+  hasStakedTokenStakeInUsd(): Promise<boolean> {
+    return this.isPresent("stake-in-usd");
+  }
+
   getStakedTokenStakeInNativeCurrency(): Promise<string> {
     return this.getTextWithCollapsedWhitespaces("stake-in-native");
   }

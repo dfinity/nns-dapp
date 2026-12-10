@@ -1,16 +1,15 @@
-import * as icpSwapApi from "$lib/api/icp-swap.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import * as proposalsApi from "$lib/api/proposals.api";
 import * as snsApi from "$lib/api/sns.api";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import LaunchpadPage from "$routes/(app)/(nns)/launchpad/+page.svelte";
 import { mockIdentity, resetIdentity } from "$tests/mocks/auth.store.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import {
   mockSnsSwapCommitment,
   principal,
 } from "$tests/mocks/sns-projects.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { Launchpad2Po } from "$tests/page-objects/Launchpad2.page-object";
 import { setSnsProjects } from "$tests/utils/sns.test-utils";
@@ -29,32 +28,25 @@ describe("Launchpad page", () => {
     return Launchpad2Po.under(new JestPageObjectElement(container));
   };
 
-  const tickers = [
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-      last_price: "10.00",
-    },
-  ];
-
   beforeEach(() => {
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(10),
+    ]);
     vi.spyOn(proposalsApi, "queryProposals").mockResolvedValue([]);
   });
 
-  it("should load ICP Swap tickers", async () => {
+  it("should load tickers", async () => {
     expect(get(icpSwapTickersStore)).toBeUndefined();
-    expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+    expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
     await renderPage();
 
     const expectedTickersStore = {
-      [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
       [LEDGER_CANISTER_ID.toText()]: 10,
     };
 
     expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
-    expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+    expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
   });
 
   it("should load Swap commitments after login", async () => {

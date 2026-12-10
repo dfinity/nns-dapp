@@ -1,14 +1,13 @@
 import * as ckBTCMinterApi from "$lib/api/ckbtc-minter.api";
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
 import * as ledgerApi from "$lib/api/icrc-ledger.api";
 import * as importedTokensApi from "$lib/api/imported-tokens.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import {
   LEDGER_CANISTER_ID,
   OWN_CANISTER_ID_TEXT,
 } from "$lib/constants/canister-ids.constants";
 import {
-  CKBTC_LEDGER_CANISTER_ID,
   CKBTC_UNIVERSE_CANISTER_ID,
   CKTESTBTC_UNIVERSE_CANISTER_ID,
 } from "$lib/constants/ckbtc-canister-ids.constants";
@@ -43,10 +42,10 @@ import { mockCkBTCMinterInfo } from "$tests/mocks/ckbtc-minter.mock";
 import { mockCkETHToken } from "$tests/mocks/cketh-accounts.mock";
 import en from "$tests/mocks/i18n.mock";
 import { mockMainAccount } from "$tests/mocks/icp-accounts.store.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import { mockSnsToken, principal } from "$tests/mocks/sns-projects.mock";
 import { rootCanisterIdMock } from "$tests/mocks/sns.api.mock";
 import { mockCkUSDCToken } from "$tests/mocks/tokens.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { TokensRoutePo } from "$tests/page-objects/TokensRoute.page-object";
 import type { TokensTableRowPo } from "$tests/page-objects/TokensTableRow.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
@@ -155,19 +154,6 @@ describe("Tokens route", () => {
     return TokensRoutePo.under(new JestPageObjectElement(container));
   };
 
-  const tickers = [
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-      last_price: "1.00",
-    },
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKBTC_LEDGER_CANISTER_ID.toText(),
-      last_price: "0.01",
-    },
-  ];
-
   describe("when feature flag enabled", () => {
     beforeEach(() => {
       ckBTCBalanceE8s = ckBTCDefaultBalanceE8s;
@@ -231,7 +217,9 @@ describe("Tokens route", () => {
       vi.spyOn(ckBTCMinterApi, "updateBalance").mockRejectedValue(
         noPendingUtxos
       );
-      vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+      vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+        mockIcpUsdExchangeRate(1),
+      ]);
       vi.mocked(ckBTCMinterApi.minterInfo).mockResolvedValue(
         mockCkBTCMinterInfo
       );
@@ -573,29 +561,23 @@ describe("Tokens route", () => {
         });
       });
 
-      it("should load ICP Swap tickers", async () => {
-        const tickers = [
-          {
-            ...mockIcpSwapTicker,
-            base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-            last_price: "10.00",
-          },
-        ];
-        vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+      it("should load tickers", async () => {
+        vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+          mockIcpUsdExchangeRate(10),
+        ]);
 
         expect(get(icpSwapTickersStore)).toBeUndefined();
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         const po = await renderPage();
 
         const expectedTickersStore = {
-          [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
           [LEDGER_CANISTER_ID.toText()]: 10,
         };
 
         expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
 
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
         const tokensPagePo = po.getTokensPagePo();
         const rowPo = await tokensPagePo.getRowByName("Internet Computer");
@@ -1135,16 +1117,16 @@ describe("Tokens route", () => {
         );
       });
 
-      it("should not load ICP Swap tickers", async () => {
-        vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue([]);
+      it("should not load tickers", async () => {
+        vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([]);
 
         expect(get(icpSwapTickersStore)).toBeUndefined();
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         await renderPage();
 
         expect(get(icpSwapTickersStore)).toBeUndefined();
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
       });
     });
   });

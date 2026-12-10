@@ -16,6 +16,12 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Changed
 
+- Hide the USD value of tokens without a USD price, and show these tokens on
+  the portfolio page.
+- Get the ICP price in USD from the exchange rate canister.
+- The launchpad cards no longer show the fully diluted valuation, and the
+  project order stays fixed.
+
 #### Deprecated
 
 #### Removed
@@ -41,6 +47,8 @@ proposal is successful, the changes it released will be moved from this file to
   swaps to open, so it starts faster.
 - The upgrade proposal has a short title with the short commit hash. The commit
   and the Wasm hash are in the "Wasm Verification" section.
+- The UI components of gix-components are part of the nns-dapp repository,
+  instead of the `@dfinity/gix-components` npm package.
 
 #### Deprecated
 

@@ -16,21 +16,19 @@
     isMobileViewportStore,
   } from "$lib/derived/viewport.derived";
   import { i18n } from "$lib/stores/i18n";
+  import { tickersStore } from "$lib/stores/tickers.store";
   import type { TableProject } from "$lib/types/staking";
   import { formatNumber } from "$lib/utils/format.utils";
   import { buildNeuronsUrl } from "$lib/utils/navigation.utils";
   import { shouldShowInfoRow } from "$lib/utils/portfolio.utils";
-  import { formatTokenV2 } from "$lib/utils/token.utils";
-  import {
-    IconNeuronsPage,
-    IconRight,
-    IconStakedTokens,
-  } from "@dfinity/gix-components";
+  import { arePricesLoaded, formatTokenV2 } from "$lib/utils/token.utils";
+  import { IconNeuronsPage, IconRight, IconStakedTokens } from "$lib/gix";
   import { nonNullish, TokenAmountV2 } from "@dfinity/utils";
 
   type Props = {
     topStakedTokens: TableProject[];
     usdAmount: number;
+    hasUnpricedTokens?: boolean;
     numberOfTopHeldTokens: number;
     hasApyCalculationErrored: boolean;
     isApyLoading?: boolean;
@@ -40,6 +38,7 @@
   const {
     topStakedTokens,
     usdAmount,
+    hasUnpricedTokens = false,
     numberOfTopHeldTokens,
     hasApyCalculationErrored,
     isApyLoading,
@@ -132,9 +131,12 @@
             detailed: false,
           })
         : PRICE_NOT_AVAILABLE_PLACEHOLDER}
+    {@const showUsdValue =
+      nonNullish(stakedToken.stakeInUsd) || !arePricesLoaded($tickersStore)}
     <a
       href={stakedToken.rowHref}
       class="row"
+      class:without-usd-value={!showUsdValue}
       data-tid="staked-tokens-card-row"
       role="row"
     >
@@ -166,21 +168,23 @@
           {/if}
         </div>
       {/if}
-      <div
-        class="stake-usd"
-        data-tid="stake-in-usd"
-        role="cell"
-        aria-label={`${stakedToken.title} USD: ${
-          $isBalancePrivacyOptionStore
-            ? $i18n.portfolio.hidden_balance_label
-            : (stakedToken?.stakeInUsd ?? 0)
-        }`}
-      >
-        $<PrivacyAwareAmount
-          value={formatNumber(stakedToken?.stakeInUsd ?? 0)}
-          length={3}
-        />
-      </div>
+      {#if showUsdValue}
+        <div
+          class="stake-usd"
+          data-tid="stake-in-usd"
+          role="cell"
+          aria-label={`${stakedToken.title} USD: ${
+            $isBalancePrivacyOptionStore
+              ? $i18n.portfolio.hidden_balance_label
+              : (stakedToken?.stakeInUsd ?? 0)
+          }`}
+        >
+          $<PrivacyAwareAmount
+            value={formatNumber(stakedToken?.stakeInUsd ?? 0)}
+            length={3}
+          />
+        </div>
+      {/if}
       <div
         class="stake-native"
         data-tid="stake-in-native"
@@ -238,6 +242,7 @@
     <TokensCardHeader
       {href}
       {usdAmount}
+      {hasUnpricedTokens}
       title={icpOnlyTable
         ? $i18n.portfolio.staked_icp_card_title
         : $i18n.portfolio.staked_tokens_card_title}
@@ -287,7 +292,7 @@
 </Card>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/media";
+  @use "../../gix/styles/mixins/media";
 
   .header {
     font-family: CircularXX;
@@ -400,6 +405,20 @@
 
       @include media.min-width(medium) {
         display: block;
+      }
+    }
+
+    // Without a USD value, the stake in the native token takes its place.
+    &.without-usd-value {
+      @include media.min-width(medium) {
+        grid-template-areas: "info maturity usd";
+      }
+
+      .stake-native {
+        display: block;
+        grid-area: usd;
+        font-size: var(--font-size-standard);
+        color: inherit;
       }
     }
   }

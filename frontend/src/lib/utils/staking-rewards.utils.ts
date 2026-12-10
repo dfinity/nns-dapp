@@ -500,31 +500,45 @@ const getAPY = (
   ) => ReturnType<typeof getNeuronsRewardEstimationUSD>,
   forceInitialDate?: Date
 ) => {
+  // APY is the reward divided by the stake, so the token price cancels out.
+  // A rate of 1 gives both values in tokens, which works without a USD price.
+  const ledgerId =
+    ledgerPrincipal instanceof Principal
+      ? ledgerPrincipal.toText()
+      : ledgerPrincipal;
+  const tokenParams: StakingRewardCalcParams = {
+    ...params,
+    fxRates: { [ledgerId]: 1 },
+  };
   const {
-    neurons: yearEstimatedRewardNeuronsUSD,
+    neurons: yearEstimatedRewardNeurons,
     eligiblePoolSums: yearEstimatedEligiblePoolSums,
     fullPoolSum: yearFullPoolSum,
     dayPoolRewards: yearDayPoolRewards,
-  } = rewardEstimationFunction(params, SIMULATED_DAYS, false, forceInitialDate);
+  } = rewardEstimationFunction(
+    tokenParams,
+    SIMULATED_DAYS,
+    false,
+    forceInitialDate
+  );
   // The day-by-day pool reward depends only on the date window and reward
   // params (not on neuron state or maximise flags), so reuse the array from
   // the cur pass instead of recomputing it for the max pass.
   const {
-    neurons: yearEstimatedMaxRewardNeuronsUSD,
+    neurons: yearEstimatedMaxRewardNeurons,
     eligiblePoolSums: yearEstimatedMaxEligiblePoolSums,
   } = rewardEstimationFunction(
-    params,
+    tokenParams,
     SIMULATED_DAYS,
     true,
     forceInitialDate,
     yearDayPoolRewards
   );
 
-  let totalUSD = 0;
-  let totalMaxUSD = 0;
-  let stakeWeightedApySumUSD = 0;
-  let stakeWeightedMaxApySumUSD = 0;
-  const fxRate = getFXRate(params.fxRates, ledgerPrincipal);
+  let totalStake = 0;
+  let totalMaxStake = 0;
+  let stakeWeightedApySum = 0;
+  let stakeWeightedMaxApySum = 0;
   const singleNeuronsApy = new Map<string, { cur: number; max: number }>();
 
   neurons.forEach((neuron) => {
@@ -533,8 +547,7 @@ const getAPY = (
       BigInt(E8S_RATE),
       8
     );
-    const neuronTotalStakeUSD = neuronTotalStake * fxRate;
-    totalUSD += neuronTotalStakeUSD;
+    totalStake += neuronTotalStake;
 
     const neuronTotalMaxStake = bigIntDiv(
       // Considering the un-staked maturity as well
@@ -542,30 +555,29 @@ const getAPY = (
       BigInt(E8S_RATE),
       8
     );
-    const neuronTotalMaxStakeUSD = neuronTotalMaxStake * fxRate;
-    totalMaxUSD += neuronTotalMaxStakeUSD;
+    totalMaxStake += neuronTotalMaxStake;
 
     const neuronId = getNeuronId(neuron);
     const cur = annualizeWithPoolCorrection(
-      yearEstimatedRewardNeuronsUSD.get(neuronId) ?? 0,
-      neuronTotalStakeUSD,
+      yearEstimatedRewardNeurons.get(neuronId) ?? 0,
+      neuronTotalStake,
       yearEstimatedEligiblePoolSums.get(neuronId) ?? 0,
       yearFullPoolSum
     );
     const max = annualizeWithPoolCorrection(
-      yearEstimatedMaxRewardNeuronsUSD.get(neuronId) ?? 0,
-      neuronTotalMaxStakeUSD,
+      yearEstimatedMaxRewardNeurons.get(neuronId) ?? 0,
+      neuronTotalMaxStake,
       yearEstimatedMaxEligiblePoolSums.get(neuronId) ?? 0,
       yearFullPoolSum
     );
     singleNeuronsApy.set(neuronId, { cur, max });
-    stakeWeightedApySumUSD += cur * neuronTotalStakeUSD;
-    stakeWeightedMaxApySumUSD += max * neuronTotalMaxStakeUSD;
+    stakeWeightedApySum += cur * neuronTotalStake;
+    stakeWeightedMaxApySum += max * neuronTotalMaxStake;
   });
 
   return {
-    cur: totalUSD ? stakeWeightedApySumUSD / totalUSD : 0,
-    max: totalMaxUSD ? stakeWeightedMaxApySumUSD / totalMaxUSD : 0,
+    cur: totalStake ? stakeWeightedApySum / totalStake : 0,
+    max: totalMaxStake ? stakeWeightedMaxApySum / totalMaxStake : 0,
     neurons: singleNeuronsApy,
   };
 };

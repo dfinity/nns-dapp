@@ -34,6 +34,10 @@ class HeldTokensCardRowPo extends BasePageObject {
   getHeldTokenBalanceInUsdAriaLabel(): Promise<string | null> {
     return this.getElement("balance-in-usd").getAttribute("aria-label");
   }
+
+  hasHeldTokenBalanceInUsd(): Promise<boolean> {
+    return this.isPresent("balance-in-usd");
+  }
 }
 
 export class HeldTokensCardPo extends BasePageObject {
@@ -57,6 +61,18 @@ export class HeldTokensCardPo extends BasePageObject {
 
   getAmount(): Promise<string> {
     return this.getText("amount");
+  }
+
+  hasAmount(): Promise<boolean> {
+    return this.isPresent("amount");
+  }
+
+  getUnpricedTokensNote(): Promise<string> {
+    return this.getText("unpriced-tokens-note");
+  }
+
+  hasUnpricedTokensNote(): Promise<boolean> {
+    return this.isPresent("unpriced-tokens-note");
   }
 
   getAmountAriaLabel(): Promise<string | null> {

@@ -1,4 +1,5 @@
 import { icpAccountsStore } from "$lib/derived/icp-accounts.derived";
+import { toastsStore } from "$lib/gix";
 import IcpTransactionModal from "$lib/modals/accounts/IcpTransactionModal.svelte";
 import * as icpAccountsServices from "$lib/services/icp-accounts.services";
 import { transferICP } from "$lib/services/icp-accounts.services";
@@ -15,7 +16,6 @@ import { renderModal } from "$tests/mocks/modal.mock";
 import { IcpTransactionModalPo } from "$tests/page-objects/IcpTransactionModal.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
-import { toastsStore } from "@dfinity/gix-components";
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { get } from "svelte/store";
 
