@@ -18,7 +18,8 @@ proposal is successful, the changes it released will be moved from this file to
 
 - Hide the USD value of tokens without a USD price, and show these tokens on
   the portfolio page.
-- Get the ICP price in USD from the exchange rate canister.
+- Get the USD price of ICP, `ckBTC`, `ckETH`, `ckUSDC` and `ckUSDT` from the
+  exchange rate canister.
 - The launchpad cards no longer show the fully diluted valuation, and the
   project order stays fixed.
 

@@ -10,11 +10,11 @@ use std::time::Duration;
 
 pub mod state;
 
-const XRC_MARGIN_SECONDS: u64 = 60 * 5;
-const EXCHANGE_RATE_UPDATE_INTERVAL_SECONDS: u64 = 5 * 60;
+pub(crate) const XRC_MARGIN_SECONDS: u64 = 60 * 5;
+pub(crate) const EXCHANGE_RATE_UPDATE_INTERVAL_SECONDS: u64 = 5 * 60;
 const LOCKED_ICP_UPDATE_INTERVAL_SECONDS: u64 = 6 * 60 * 60; // 4 times a day
 /// The number of decimals of `usd_e8s_per_icp`.
-const USD_E8S_DECIMALS: u32 = 8;
+pub(crate) const USD_E8S_DECIMALS: u32 = 8;
 // The cycles that the XRC asks from callers that are not on its list of
 // privileged canisters. It refunds what it does not use.
 const XRC_REQUEST_CYCLES: u128 = 1_000_000_000;
@@ -31,7 +31,7 @@ pub enum TvlResponse {
 }
 
 /// The USD price of one unit of an asset is `rate / 10^decimals`.
-#[derive(CandidType, Debug, PartialEq)]
+#[derive(CandidType, Clone, Debug, PartialEq)]
 pub struct UsdExchangeRate {
     /// The symbol of the asset in the exchange rate canister (XRC), for example "ICP".
     pub symbol: String,
@@ -74,7 +74,7 @@ fn start_updating_locked_icp_in_the_background() {
 /// In the output, we want to represent this with 8 decimals instead of 2, so
 /// from 1.23 we move the decimal point 8 positions to the right to get
 /// `123_000_000`.
-fn convert_to_e8s(amount: u64, decimals: u32) -> u64 {
+pub(crate) fn convert_to_e8s(amount: u64, decimals: u32) -> u64 {
     // Copied from https://github.com/dfinity/ic/blob/6760029ea4e9be8170984b023391cb72ff3b6398/rs/rosetta-api/tvl/src/lib.rs#L166C1-L174C6
     if decimals >= 8 {
         // If there are at least 8 decimal places, divide by 10^(decimals - 8)
@@ -90,7 +90,7 @@ fn convert_to_e8s(amount: u64, decimals: u32) -> u64 {
 /// Calls the XRC without cycles first, because the production canister is on
 /// the XRC list of privileged canisters and pays nothing. Other deployments
 /// get `NotEnoughCycles` and call again with cycles.
-async fn get_exchange_rate_with_cycles_if_needed(
+pub(crate) async fn get_exchange_rate_with_cycles_if_needed(
     request: exchange_rate_canister::GetExchangeRateRequest,
 ) -> Result<exchange_rate_canister::GetExchangeRateResult, String> {
     let result = exchange_rate_canister::get_exchange_rate(request.clone(), 0).await;
