@@ -7,7 +7,6 @@ import {
   startTransferAttempt,
   toTransferKey,
 } from "$lib/utils/transfer-attempts.utils";
-import { jsonReplacer } from "@dfinity/utils";
 
 describe("transfer-attempts.utils", () => {
   const params = {
@@ -20,11 +19,10 @@ describe("transfer-attempts.utils", () => {
   const key = toTransferKey(params);
   const windowMillis = Number(LEDGER_DEDUPLICATION_WINDOW_NANOS / 1_000_000n);
 
-  const saveFromOtherTab = (attempts: Record<string, bigint>) =>
-    localStorage.setItem(
-      StoreLocalStorageKey.TransferAttempts,
-      JSON.stringify(attempts, jsonReplacer)
-    );
+  const itemKey = (transferKey: string) =>
+    `${StoreLocalStorageKey.TransferAttempts}:${transferKey}`;
+  const saveFromOtherTab = (transferKey: string, createdAt: bigint) =>
+    localStorage.setItem(itemKey(transferKey), createdAt.toString());
 
   beforeEach(() => {
     vi.useFakeTimers({ now: 1_000_000_000_000, toFake: ["Date"] });
@@ -73,22 +71,18 @@ describe("transfer-attempts.utils", () => {
     });
 
     it("should reuse the timestamp of an attempt from another tab", () => {
-      saveFromOtherTab({ [key]: nowInBigIntNanoSeconds() });
+      saveFromOtherTab(key, nowInBigIntNanoSeconds());
 
       expect(startTransferAttempt(key).isRetry).toBe(true);
     });
 
-    it("should keep the attempts of another tab", () => {
-      startTransferAttempt(key);
-      const createdAt = nowInBigIntNanoSeconds();
-      saveFromOtherTab({ other: createdAt });
+    it("should write only the item of the transfer", () => {
+      const spy = vi.spyOn(Storage.prototype, "setItem");
+
       startTransferAttempt(key);
 
-      expect(startTransferAttempt("other")).toEqual({
-        key: "other",
-        createdAt,
-        isRetry: true,
-      });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(itemKey(key), expect.any(String));
     });
 
     it("should use the current time at the end of the window", () => {
@@ -102,67 +96,68 @@ describe("transfer-attempts.utils", () => {
       });
     });
 
-    it("should drop expired attempts", () => {
-      startTransferAttempt("expired");
-      vi.setSystemTime(Date.now() + windowMillis);
-      startTransferAttempt(key);
-
-      expect(
-        localStorage.getItem(StoreLocalStorageKey.TransferAttempts)
-      ).not.toContain("expired");
-    });
-
     it.each([
       ["null", "null"],
-      ["a number", "1"],
-      ["a number timestamp", '{"key":1}'],
+      ["a negative number", "-1"],
+      ["JSON", '{"key":1}'],
     ])("should ignore %s in local storage", (_, value) => {
-      localStorage.setItem(StoreLocalStorageKey.TransferAttempts, value);
+      localStorage.setItem(itemKey(key), value);
 
       expect(startTransferAttempt(key).isRetry).toBe(false);
-      expect(() => removeExpiredTransferAttempts()).not.toThrow();
     });
 
-    it("should work if local storage has invalid data", () => {
+    it("should work if local storage fails", () => {
       vi.spyOn(console, "error").mockReturnValue();
-      localStorage.setItem(StoreLocalStorageKey.TransferAttempts, "{");
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+        throw new Error("storage");
+      });
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("storage");
+      });
 
       expect(startTransferAttempt(key).isRetry).toBe(false);
     });
   });
 
   describe("removeExpiredTransferAttempts", () => {
-    const stored = () =>
-      localStorage.getItem(StoreLocalStorageKey.TransferAttempts);
-
     it("should remove only the expired attempts", () => {
       const now = nowInBigIntNanoSeconds();
-      saveFromOtherTab({
-        expired: now - LEDGER_DEDUPLICATION_WINDOW_NANOS,
-        [key]: now,
-      });
+      saveFromOtherTab("expired", now - LEDGER_DEDUPLICATION_WINDOW_NANOS);
+      saveFromOtherTab(key, now);
 
       removeExpiredTransferAttempts();
 
-      expect(Object.keys(JSON.parse(stored() ?? "{}"))).toEqual([key]);
+      expect(localStorage.getItem(itemKey("expired"))).toBeNull();
+      expect(localStorage.getItem(itemKey(key))).toBe(now.toString());
     });
 
-    it("should remove the storage entry if all attempts expired", () => {
-      startTransferAttempt(key);
-      vi.setSystemTime(Date.now() + windowMillis);
+    it("should only remove items, so it cannot overwrite another tab", () => {
+      saveFromOtherTab("expired", 1n);
+      saveFromOtherTab(key, nowInBigIntNanoSeconds());
+      const setSpy = vi.spyOn(Storage.prototype, "setItem");
+      const removeSpy = vi.spyOn(Storage.prototype, "removeItem");
 
       removeExpiredTransferAttempts();
 
-      expect(stored()).toBeNull();
+      expect(setSpy).not.toHaveBeenCalled();
+      expect(removeSpy).toHaveBeenCalledTimes(1);
+      expect(removeSpy).toHaveBeenCalledWith(itemKey("expired"));
     });
 
-    it("should not write if there are no attempts", () => {
-      const spy = vi.spyOn(Storage.prototype, "setItem");
+    it("should remove an invalid attempt", () => {
+      localStorage.setItem(itemKey(key), "invalid");
 
       removeExpiredTransferAttempts();
 
-      expect(spy).not.toHaveBeenCalled();
-      expect(stored()).toBeNull();
+      expect(localStorage.getItem(itemKey(key))).toBeNull();
+    });
+
+    it("should keep the other local storage items", () => {
+      localStorage.setItem("other", "1");
+
+      removeExpiredTransferAttempts();
+
+      expect(localStorage.getItem("other")).toBe("1");
     });
   });
 
@@ -172,22 +167,14 @@ describe("transfer-attempts.utils", () => {
       startTransferAttempt("other");
       clearTransferAttempt(attempt);
 
-      expect(startTransferAttempt(key).isRetry).toBe(false);
+      expect(localStorage.getItem(itemKey(key))).toBeNull();
       expect(startTransferAttempt("other").isRetry).toBe(true);
-    });
-
-    it("should remove the storage entry after the last attempt", () => {
-      clearTransferAttempt(startTransferAttempt(key));
-
-      expect(
-        localStorage.getItem(StoreLocalStorageKey.TransferAttempts)
-      ).toBeNull();
     });
 
     it("should keep a newer attempt with the same key", () => {
       const attempt = startTransferAttempt(key);
       const createdAt = attempt.createdAt + 1n;
-      saveFromOtherTab({ [key]: createdAt });
+      saveFromOtherTab(key, createdAt);
       clearTransferAttempt(attempt);
 
       expect(startTransferAttempt(key)).toEqual({

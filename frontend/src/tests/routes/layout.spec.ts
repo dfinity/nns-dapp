@@ -14,7 +14,6 @@ import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { HighlightPo } from "$tests/page-objects/Highlight.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
-import { jsonReplacer } from "@dfinity/utils";
 import { render } from "@testing-library/svelte";
 import { get } from "svelte/store";
 
@@ -43,17 +42,13 @@ describe("Layout", () => {
   });
 
   it("should remove expired transfer attempts", async () => {
-    localStorage.setItem(
-      StoreLocalStorageKey.TransferAttempts,
-      JSON.stringify({ expired: 1n }, jsonReplacer)
-    );
+    const itemKey = `${StoreLocalStorageKey.TransferAttempts}:expired`;
+    localStorage.setItem(itemKey, "1");
 
     render(App);
     await runResolvedPromises();
 
-    expect(
-      localStorage.getItem(StoreLocalStorageKey.TransferAttempts)
-    ).toBeNull();
+    expect(localStorage.getItem(itemKey)).toBeNull();
   });
 
   it("should init the app after sign in", async () => {

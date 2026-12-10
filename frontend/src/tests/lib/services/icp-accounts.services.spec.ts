@@ -960,16 +960,26 @@ describe("icp-accounts.services", () => {
     });
 
     it("should save the attempt before the ledger call, with no payment details", async () => {
-      let saved: string | null = null;
+      let saved: [string, string][] = [];
       spySendICP.mockImplementationOnce(async () => {
-        saved = localStorage.getItem(StoreLocalStorageKey.TransferAttempts);
+        saved = Object.entries(localStorage).filter(([itemKey]) =>
+          itemKey.startsWith(StoreLocalStorageKey.TransferAttempts)
+        );
         return 20n;
       });
 
       await transferICP(transferICPParams);
 
-      expect(saved).toMatch(/^\{"[0-9a-f]{64}":/);
-      expect(saved).not.toContain(transferICPParams.destinationAddress);
+      expect(saved).toEqual([
+        [
+          expect.stringMatching(
+            new RegExp(
+              `^${StoreLocalStorageKey.TransferAttempts}:[0-9a-f]{64}$`
+            )
+          ),
+          expect.stringMatching(/^\d+$/),
+        ],
+      ]);
     });
 
     it("should use a new timestamp after the user corrects a clock that is ahead", async () => {

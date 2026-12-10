@@ -1,12 +1,7 @@
 import { LEDGER_DEDUPLICATION_WINDOW_NANOS } from "$lib/constants/accounts.constants";
 import { StoreLocalStorageKey } from "$lib/constants/stores.constants";
 import { nowInBigIntNanoSeconds } from "$lib/utils/date.utils";
-import {
-  jsonReplacer,
-  jsonReviver,
-  nonNullish,
-  uint8ArrayToHexString,
-} from "@dfinity/utils";
+import { isNullish, nonNullish, uint8ArrayToHexString } from "@dfinity/utils";
 import { hashValue } from "@icp-sdk/core/agent";
 
 export interface TransferAttempt {
@@ -15,60 +10,48 @@ export interface TransferAttempt {
   isRetry: boolean;
 }
 
-/** Maps a transfer key to the timestamp of an attempt with no definite outcome. */
-type TransferAttempts = Record<string, bigint>;
+// Each attempt has its own local storage item, which all tabs share. A write
+// changes only the item of its own transfer, so it cannot remove the attempt
+// of another transfer that another tab saves at the same time.
+const ITEM_PREFIX = `${StoreLocalStorageKey.TransferAttempts}:`;
 
-// All reads and writes use local storage directly, so that all tabs share the attempts.
-const readAttempts = (): TransferAttempts => {
+const toItemKey = (key: string): string => `${ITEM_PREFIX}${key}`;
+
+const readAttempt = (itemKey: string): bigint | undefined => {
   try {
-    const stored = localStorage.getItem(StoreLocalStorageKey.TransferAttempts);
-    const parsed: unknown = nonNullish(stored)
-      ? JSON.parse(stored, jsonReviver)
-      : {};
-
-    if (typeof parsed !== "object" || parsed === null) {
-      return {};
-    }
-
-    // Local storage can hold any value, so keep only bigint timestamps.
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        (entry): entry is [string, bigint] => typeof entry[1] === "bigint"
-      )
-    );
+    const value = localStorage.getItem(itemKey);
+    // Local storage can hold any value, so keep only a timestamp.
+    return nonNullish(value) && /^\d+$/.test(value) ? BigInt(value) : undefined;
   } catch (err: unknown) {
     console.error(err);
-    return {};
+    return undefined;
   }
 };
 
-const writeAttempts = (attempts: TransferAttempts) => {
+const writeAttempt = ({
+  itemKey,
+  createdAt,
+}: {
+  itemKey: string;
+  createdAt: bigint;
+}) => {
   try {
-    if (Object.keys(attempts).length === 0) {
-      localStorage.removeItem(StoreLocalStorageKey.TransferAttempts);
-      return;
-    }
-    localStorage.setItem(
-      StoreLocalStorageKey.TransferAttempts,
-      JSON.stringify(attempts, jsonReplacer)
-    );
+    localStorage.setItem(itemKey, createdAt.toString());
   } catch (err: unknown) {
     console.error(err);
   }
 };
 
-const filterAttempts = (
-  attempts: TransferAttempts,
-  predicate: (entry: [string, bigint]) => boolean
-): TransferAttempts =>
-  Object.fromEntries(Object.entries(attempts).filter(predicate));
+const removeAttempt = (itemKey: string) => {
+  try {
+    localStorage.removeItem(itemKey);
+  } catch (err: unknown) {
+    console.error(err);
+  }
+};
 
-const filterValidAttempts = (attempts: TransferAttempts): TransferAttempts =>
-  filterAttempts(
-    attempts,
-    ([, createdAt]) =>
-      nowInBigIntNanoSeconds() - createdAt < LEDGER_DEDUPLICATION_WINDOW_NANOS
-  );
+const isValidAttempt = (createdAt: bigint): boolean =>
+  nowInBigIntNanoSeconds() - createdAt < LEDGER_DEDUPLICATION_WINDOW_NANOS;
 
 /**
  * Uses the fields that the ledger compares, except the timestamp, to detect a duplicate.
@@ -107,31 +90,42 @@ export const toTransferKey = ({
  * A retry reuses the timestamp, so the ledger rejects it if an earlier attempt executed.
  */
 export const startTransferAttempt = (key: string): TransferAttempt => {
-  const attempts = filterValidAttempts(readAttempts());
-  const savedCreatedAt = attempts[key];
+  const itemKey = toItemKey(key);
+  const saved = readAttempt(itemKey);
+  const savedCreatedAt =
+    nonNullish(saved) && isValidAttempt(saved) ? saved : undefined;
   const createdAt = savedCreatedAt ?? nowInBigIntNanoSeconds();
 
-  writeAttempts({ ...attempts, [key]: createdAt });
+  writeAttempt({ itemKey, createdAt });
 
   return { key, createdAt, isRetry: nonNullish(savedCreatedAt) };
 };
 
 /** Keeps a newer attempt with the same key, for example from another tab. */
-export const clearTransferAttempt = ({ key, createdAt }: TransferAttempt) =>
-  writeAttempts(
-    filterAttempts(
-      readAttempts(),
-      ([entryKey, entryCreatedAt]) =>
-        entryKey !== key || entryCreatedAt !== createdAt
-    )
-  );
+export const clearTransferAttempt = ({ key, createdAt }: TransferAttempt) => {
+  const itemKey = toItemKey(key);
+
+  if (readAttempt(itemKey) === createdAt) {
+    removeAttempt(itemKey);
+  }
+};
 
 /** Removes the attempts that the ledger no longer deduplicates. */
 export const removeExpiredTransferAttempts = () => {
-  const attempts = readAttempts();
-  const validAttempts = filterValidAttempts(attempts);
+  let itemKeys: string[];
+  try {
+    itemKeys = Object.keys(localStorage).filter((itemKey) =>
+      itemKey.startsWith(ITEM_PREFIX)
+    );
+  } catch (err: unknown) {
+    console.error(err);
+    return;
+  }
 
-  if (Object.keys(validAttempts).length !== Object.keys(attempts).length) {
-    writeAttempts(validAttempts);
+  for (const itemKey of itemKeys) {
+    const createdAt = readAttempt(itemKey);
+    if (isNullish(createdAt) || !isValidAttempt(createdAt)) {
+      removeAttempt(itemKey);
+    }
   }
 };
