@@ -1,5 +1,6 @@
 import * as ledgerApi from "$lib/api/icrc-ledger.api";
 import { AppPath } from "$lib/constants/routes.constants";
+import { toastsStore } from "$lib/gix";
 import IcrcTokenTransactionModal from "$lib/modals/accounts/IcrcTokenTransactionModal.svelte";
 import { icrcAccountsStore } from "$lib/stores/icrc-accounts.store";
 import { page } from "$mocks/$app/stores";
@@ -15,7 +16,6 @@ import { principal } from "$tests/mocks/sns-projects.mock";
 import { IcrcTokenTransactionModalPo } from "$tests/page-objects/IcrcTokenTransactionModal.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
-import { toastsStore } from "@dfinity/gix-components";
 import { nonNullish, TokenAmountV2 } from "@dfinity/utils";
 import { encodeIcrcAccount } from "@icp-sdk/canisters/ledger/icrc";
 import { HttpFetchErrorCode, TransportError } from "@icp-sdk/core/agent";
