@@ -2,7 +2,11 @@ import { ALL_CANDID_TXS_VERSION } from "$lib/constants/ledger-app.constants";
 import { LEDGER_DEFAULT_DERIVE_PATH } from "$lib/constants/ledger.constants";
 import type { Secp256k1PublicKey } from "$lib/keys/secp256k1";
 import { i18n } from "$lib/stores/i18n";
-import { LedgerErrorKey, LedgerErrorMessage } from "$lib/types/ledger.errors";
+import {
+  LedgerErrorKey,
+  LedgerErrorMessage,
+  LedgerReadStateError,
+} from "$lib/types/ledger.errors";
 import { replacePlaceholders } from "$lib/utils/i18n.utils";
 import {
   createReadStatePaths,
@@ -591,13 +595,27 @@ export class LedgerIdentity extends SignIdentity {
     }
 
     const { body, ...fields } = request;
+    const blob = this.prepareCborForLedger(body);
     return {
       ...fields,
       body: {
         content: body,
         sender_pubkey: this.publicKey.toDer(),
-        sender_sig: await this.sign(this.prepareCborForLedger(body)),
+        sender_sig:
+          request.endpoint === "read_state"
+            ? await this.signReadState(blob)
+            : await this.sign(blob),
       },
     };
+  }
+
+  // The cached agent signs the poll of a call with the identity of its first call,
+  // which has no cached signature for this call and asks the device again.
+  private async signReadState(blob: Uint8Array): Promise<Signature> {
+    try {
+      return await this.sign(blob);
+    } catch (err: unknown) {
+      throw new LedgerReadStateError(undefined, { cause: err });
+    }
   }
 }

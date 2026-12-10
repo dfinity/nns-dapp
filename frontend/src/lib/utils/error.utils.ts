@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/no-unsafe-function-type */
 import { UserNotTheControllerError } from "$lib/canisters/ic-management/ic-management.errors";
+import { AcceptedCallError } from "$lib/types/api.errors";
 import { NotEnoughAmountError } from "$lib/types/common.errors";
-import { LedgerErrorMessage } from "$lib/types/ledger.errors";
+import {
+  LedgerErrorMessage,
+  LedgerReadStateError,
+} from "$lib/types/ledger.errors";
 import {
   CannotBeMerged,
   InvalidAmountError,
@@ -32,7 +36,11 @@ import {
 } from "@icp-sdk/canisters/sns";
 import {
   AgentError,
+  CborDecodeErrorCode,
   CertifiedRejectErrorCode,
+  ErrorKindEnum,
+  IngressExpiryInvalidErrorCode,
+  InvalidReadStateRequestErrorCode,
   UncertifiedRejectErrorCode,
 } from "@icp-sdk/core/agent";
 
@@ -190,6 +198,30 @@ export const isPayloadSizeError = (err: unknown): boolean => {
   }
   return false;
 };
+
+/**
+ * True if the agent stopped without a definite answer from the IC.
+ * The canister may have executed the call, so a retry can repeat its effect.
+ */
+export const isUnknownOutcomeError = (err: unknown): boolean =>
+  err instanceof AcceptedCallError ||
+  err instanceof LedgerReadStateError ||
+  (err instanceof AgentError &&
+    ([
+      ErrorKindEnum.Protocol,
+      ErrorKindEnum.Transport,
+      ErrorKindEnum.Trust,
+      ErrorKindEnum.Unknown,
+    ].includes(err.kind) ||
+      // The agent decodes only responses, so the call can be already submitted.
+      err.hasCode(CborDecodeErrorCode) ||
+      // The agent adds the request context to an expiry error from `/call` and
+      // from the `/read_state` poll, so the call can be already submitted.
+      // Without it, the error comes from the agent options.
+      (err.hasCode(IngressExpiryInvalidErrorCode) &&
+        nonNullish(err.code.requestContext)) ||
+      // The agent creates read state requests only to poll a submitted call.
+      err.hasCode(InvalidReadStateRequestErrorCode)));
 
 export const isMethodNotSupportedError = (err: unknown): boolean =>
   err instanceof UnsupportedMethodError;
