@@ -32,6 +32,7 @@ mod stats;
 mod time;
 mod timer;
 mod tvl;
+mod usd_exchange_rates;
 
 #[init]
 fn init(args: Option<CanisterArguments>) {
@@ -46,6 +47,7 @@ fn init(args: Option<CanisterArguments>) {
     // Legacy:
     assets::init_assets();
     tvl::init_timers();
+    usd_exchange_rates::init_timers();
     perf::record_instruction_count("init stop");
     println!("END   init with args");
 }
@@ -83,6 +85,7 @@ fn post_upgrade(args_maybe: Option<CanisterArguments>) {
     perf::record_instruction_count("post_upgrade after set_canister_arguments");
     assets::init_assets();
     tvl::init_timers();
+    usd_exchange_rates::init_timers();
     perf::record_instruction_count("post_upgrade stop");
     println!("END   post-upgrade");
 }
@@ -426,7 +429,7 @@ pub fn get_tvl() -> TvlResponse {
 #[must_use]
 #[ic_cdk::query]
 pub fn get_usd_exchange_rates() -> Vec<UsdExchangeRate> {
-    tvl::get_usd_exchange_rates()
+    usd_exchange_rates::get_usd_exchange_rates()
 }
 
 /// A markdown guide to the API, for the facts that the Candid types do not give.
