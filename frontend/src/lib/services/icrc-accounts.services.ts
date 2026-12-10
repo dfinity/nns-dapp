@@ -169,7 +169,7 @@ const getAccounts = async ({
 
 /**
  * Waits for the certified response, because the modals copy the balance after this call.
- * On failure, keeps the cached accounts, so that the user can still check them.
+ * On failure, keeps the cached accounts and tells the user that they can be out of date.
  */
 const reloadAccountsAfterUnknownOutcome = async (
   ledgerCanisterId: Principal
@@ -186,7 +186,7 @@ const reloadAccountsAfterUnknownOutcome = async (
       accounts: { accounts, certified },
     });
   } catch (err: unknown) {
-    console.error(err);
+    toastsError({ labelKey: "error.accounts_load", err });
   }
 };
 

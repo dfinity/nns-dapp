@@ -884,6 +884,10 @@ describe("icrc-accounts-services", () => {
           level: "error",
           text: en.error.transaction_unknown_outcome,
         },
+        {
+          level: "error",
+          text: en.error.accounts_load,
+        },
       ]);
     });
 
