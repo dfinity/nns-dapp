@@ -22,6 +22,7 @@ import {
   createUserToken,
   createUserTokenLoading,
 } from "$tests/mocks/tokens-page.mock";
+import { ICPToken, TokenAmountV2 } from "@dfinity/utils";
 import type { ProposalInfo } from "@icp-sdk/canisters/nns";
 import { Principal } from "@icp-sdk/core/principal";
 
@@ -46,7 +47,13 @@ describe("Portfolio utils", () => {
 
     const mockZeroBalanceUserTokenData = createUserToken({
       universeId: principal(2),
+      balance: TokenAmountV2.fromUlps({ amount: 0n, token: ICPToken }),
       balanceInUsd: 0,
+    });
+
+    const mockUnpricedToken = createUserToken({
+      universeId: principal(3),
+      balanceInUsd: undefined,
     });
 
     it("should exclude non-UserTokenData tokens", () => {
@@ -95,6 +102,29 @@ describe("Portfolio utils", () => {
         mockCkUSDCToken, // 1000$
         mockCkBTCToken, // 10$
       ]);
+    });
+
+    it("should exclude tokens with a zero balance", () => {
+      const tokens: UserToken[] = [
+        mockZeroBalanceUserTokenData,
+        mockCkBTCToken,
+      ];
+
+      const result = getTopHeldTokens({ userTokens: tokens });
+
+      expect(result).toEqual([mockCkBTCToken]);
+    });
+
+    it("should place tokens without a USD price after the priced tokens", () => {
+      const tokens: UserToken[] = [
+        mockUnpricedToken,
+        mockZeroBalanceUserTokenData,
+        mockCkBTCToken,
+      ];
+
+      const result = getTopHeldTokens({ userTokens: tokens });
+
+      expect(result).toEqual([mockCkBTCToken, mockUnpricedToken]);
     });
 
     it("should filter CTS token", () => {
@@ -146,8 +176,16 @@ describe("Portfolio utils", () => {
     const mockZeroStakeProject: TableProject = {
       ...mockTableProject,
       title: "Zero Stake Project",
+      stake: TokenAmountV2.fromUlps({ amount: 0n, token: ICPToken }),
       stakeInUsd: 0,
       universeId: "4",
+    };
+
+    const mockUnpricedProject: TableProject = {
+      ...mockTableProject,
+      title: "Unpriced Project",
+      stakeInUsd: undefined,
+      universeId: "5",
     };
 
     it("should respect the result limit", () => {
@@ -162,10 +200,19 @@ describe("Portfolio utils", () => {
     });
 
     it("should exclude projects with zero stake", () => {
+      const projects = [mockZeroStakeProject, mockProject1];
+
+      const result = getTopStakedTokens({
+        projects,
+      });
+
+      expect(result).toEqual([mockProject1]);
+    });
+
+    it("should place projects without a USD price after the priced projects", () => {
       const projects = [
+        mockUnpricedProject,
         mockZeroStakeProject,
-        mockProject1,
-        mockProject2,
         mockProject3,
       ];
 
@@ -173,8 +220,7 @@ describe("Portfolio utils", () => {
         projects,
       });
 
-      expect(result).toHaveLength(3);
-      expect(result).not.toContainEqual(mockZeroStakeProject);
+      expect(result).toEqual([mockProject3, mockUnpricedProject]);
     });
 
     it("should order projects: by descending USD stake", () => {

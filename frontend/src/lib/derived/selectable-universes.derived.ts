@@ -14,11 +14,8 @@ import {
   snsProjectsRecordStore,
   type SnsFullProject,
 } from "$lib/derived/sns/sns-projects.derived";
-import { snsTotalSupplyTokenAmountStore } from "$lib/derived/sns/sns-total-supply-token-amount.derived";
 import { universesStore } from "$lib/derived/universes.derived";
-import { tickersStore, type TickersStore } from "$lib/stores/tickers.store";
 import type { RootCanisterIdText } from "$lib/types/sns";
-import type { TickersStoreData } from "$lib/types/tickers";
 import type { Universe } from "$lib/types/universe";
 import { compareLaunchpadSnsProjects } from "$lib/utils/launchpad.utils";
 import {
@@ -28,7 +25,7 @@ import {
   type Comparator,
 } from "$lib/utils/sort.utils";
 import { isAllTokensPath, isUniverseCkBTC } from "$lib/utils/universe.utils";
-import { isNullish, TokenAmountV2 } from "@dfinity/utils";
+import { isNullish } from "@dfinity/utils";
 import { derived, type Readable } from "svelte/store";
 
 type UniverseWithSortData = {
@@ -70,8 +67,6 @@ export const selectableUniversesStore = derived<
     Readable<Page>,
     IcrcCanistersStore,
     Readable<Record<RootCanisterIdText, SnsFullProject>>,
-    Readable<Record<RootCanisterIdText, TokenAmountV2>>,
-    TickersStore,
     Readable<ActionableProposalCountData>,
   ],
   Universe[]
@@ -81,25 +76,13 @@ export const selectableUniversesStore = derived<
     pageStore,
     icrcCanistersStore,
     snsProjectsRecordStore,
-    snsTotalSupplyTokenAmountStore,
-    tickersStore,
     actionableProposalCountStore,
   ],
-  ([
-    universes,
-    page,
-    icrcCanisters,
-    projectsRecord,
-    totalSupply,
-    tickers,
-    actionableProposalCounts,
-  ]: [
+  ([universes, page, icrcCanisters, projectsRecord, actionableProposalCounts]: [
     Universe[],
     Page,
     IcrcCanistersStoreData,
     Record<RootCanisterIdText, SnsFullProject>,
-    Record<RootCanisterIdText, TokenAmountV2>,
-    TickersStoreData,
     ActionableProposalCountData,
   ]) => {
     const enriched = universes
@@ -116,10 +99,7 @@ export const selectableUniversesStore = derived<
       }));
 
     const launchpadSorting = adaptProjectComparator(
-      compareLaunchpadSnsProjects({
-        snsTotalSupplyTokenAmountStore: totalSupply,
-        tickersStore: tickers,
-      })
+      compareLaunchpadSnsProjects
     );
 
     // On accounts/wallet pages (which include ckBTC/ICRC in the sidebar),

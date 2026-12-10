@@ -4,12 +4,14 @@ import {
   ICP_DISPLAYED_HEIGHT_DECIMALS,
 } from "$lib/constants/icp.constants";
 import type { IcrcTokenMetadata } from "$lib/types/icrc";
+import type { TickersData, TickersStoreData } from "$lib/types/tickers";
 import type { UserToken } from "$lib/types/tokens-page";
 import {
   ICPToken,
   TokenAmount,
   TokenAmountV2,
   isNullish,
+  nonNullish,
   type Token,
 } from "@dfinity/utils";
 
@@ -361,6 +363,48 @@ export const getUsdValue = ({
     return undefined;
   }
   return (amountE8s * tokenPrice) / 100_000_000;
+};
+
+export const arePricesLoaded = (
+  tickers: TickersStoreData
+): tickers is TickersData => nonNullish(tickers) && tickers !== "error";
+
+/**
+ * True if the prices are loaded and there is no USD price for the token.
+ * While the prices load, or if they failed to load, it is false.
+ */
+export const isTokenWithoutPrice = ({
+  tickers,
+  ledgerCanisterId,
+}: {
+  tickers: TickersStoreData;
+  ledgerCanisterId: string | undefined;
+}): boolean =>
+  arePricesLoaded(tickers) &&
+  (isNullish(ledgerCanisterId) || isNullish(tickers[ledgerCanisterId]));
+
+/**
+ * A token without a USD price has no USD value, also for a zero amount.
+ * While the prices load, or if they failed to load, a zero amount has a USD
+ * value of 0.
+ */
+export const getUsdValueFromTickers = ({
+  amount,
+  ledgerCanisterId,
+  tickers,
+}: {
+  amount: TokenAmountV2 | TokenAmount;
+  ledgerCanisterId: string;
+  tickers: TickersStoreData;
+}): number | undefined => {
+  if (isTokenWithoutPrice({ tickers, ledgerCanisterId })) return undefined;
+
+  return getUsdValue({
+    amount,
+    tokenPrice: arePricesLoaded(tickers)
+      ? tickers[ledgerCanisterId]
+      : undefined,
+  });
 };
 
 export const getLedgerCanisterIdFromToken = (

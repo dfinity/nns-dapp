@@ -10,7 +10,7 @@ use crate::arguments::{set_canister_arguments, CanisterArguments};
 use crate::assets::{hash_bytes, insert_asset, Asset};
 use crate::perf::PerformanceCount;
 use crate::state::{init_state, restore_state, save_state, with_state, with_state_mut, StableState};
-use crate::tvl::TvlResponse;
+use crate::tvl::{TvlResponse, UsdExchangeRate};
 
 pub use candid::{candid_method, CandidType, Deserialize};
 use ic_cdk::println;
@@ -421,6 +421,12 @@ pub fn get_toy_account(toy_account_index: u64) -> GetAccountResponse {
 #[ic_cdk::query]
 pub fn get_tvl() -> TvlResponse {
     tvl::get_tvl()
+}
+
+#[must_use]
+#[ic_cdk::query]
+pub fn get_usd_exchange_rates() -> Vec<UsdExchangeRate> {
+    tvl::get_usd_exchange_rates()
 }
 
 /// A markdown guide to the API, for the facts that the Candid types do not give.

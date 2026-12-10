@@ -4,9 +4,7 @@
   import SkeletonProjectCard from "$lib/components/launchpad/SkeletonProjectCard.svelte";
   import { FEATURED_SNS_PROJECTS } from "$lib/constants/sns.constants";
   import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
-  import { snsTotalSupplyTokenAmountStore } from "$lib/derived/sns/sns-total-supply-token-amount.derived";
   import { i18n } from "$lib/stores/i18n";
-  import { tickersStore } from "$lib/stores/tickers.store";
   import type { ComponentWithProps } from "$lib/types/svelte";
   import {
     compareLaunchpadSnsProjects,
@@ -45,12 +43,7 @@
       .filter((project) =>
         FEATURED_SNS_PROJECTS.includes(project.rootCanisterId.toText())
       )
-      .sort(
-        compareLaunchpadSnsProjects({
-          snsTotalSupplyTokenAmountStore: $snsTotalSupplyTokenAmountStore,
-          tickersStore: $tickersStore,
-        })
-      )
+      .sort(compareLaunchpadSnsProjects)
       .map((project) => ({
         Component: ProjectCard2 as unknown as Component,
         props: { project },
@@ -62,12 +55,7 @@
         (project) =>
           !FEATURED_SNS_PROJECTS.includes(project.rootCanisterId.toText())
       )
-      .sort(
-        compareLaunchpadSnsProjects({
-          snsTotalSupplyTokenAmountStore: $snsTotalSupplyTokenAmountStore,
-          tickersStore: $tickersStore,
-        })
-      )
+      .sort(compareLaunchpadSnsProjects)
       .map((project) => ({
         Component: ProjectCard2 as unknown as Component,
         props: { project },
@@ -115,7 +103,7 @@
 </main>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/media";
+  @use "../gix/styles/mixins/media";
 
   main {
     display: flex;

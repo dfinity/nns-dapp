@@ -17,6 +17,7 @@ import {
   getMaxTransactionAmount,
   getTotalBalanceInUsd,
   getUsdValue,
+  getUsdValueFromTickers,
   numberToE8s,
   numberToUlps,
   sortUserTokens,
@@ -941,6 +942,44 @@ describe("token-utils", () => {
       });
       const tokenPrice = undefined;
       expect(getUsdValue({ amount, tokenPrice })).toBe(0);
+    });
+  });
+
+  describe("getUsdValueFromTickers", () => {
+    const ledgerCanisterId = "ryjl3-tyaaa-aaaaa-aaaba-cai";
+    const zero = TokenAmountV2.fromNumber({ amount: 0, token: ICPToken });
+    const two = TokenAmountV2.fromNumber({ amount: 2, token: ICPToken });
+
+    it("should multiply the amount with the price", () => {
+      expect(
+        getUsdValueFromTickers({
+          amount: two,
+          ledgerCanisterId,
+          tickers: { [ledgerCanisterId]: 3 },
+        })
+      ).toBe(6);
+    });
+
+    it("should return undefined for a token without a price, also for a zero amount", () => {
+      const tickers = { "rdmx6-jaaaa-aaaaa-aaadq-cai": 3 };
+
+      expect(
+        getUsdValueFromTickers({ amount: two, ledgerCanisterId, tickers })
+      ).toBe(undefined);
+      expect(
+        getUsdValueFromTickers({ amount: zero, ledgerCanisterId, tickers })
+      ).toBe(undefined);
+    });
+
+    it("should return 0 for a zero amount if the prices are not loaded or failed to load", () => {
+      for (const tickers of [undefined, "error" as const]) {
+        expect(
+          getUsdValueFromTickers({ amount: zero, ledgerCanisterId, tickers })
+        ).toBe(0);
+        expect(
+          getUsdValueFromTickers({ amount: two, ledgerCanisterId, tickers })
+        ).toBe(undefined);
+      }
     });
   });
 

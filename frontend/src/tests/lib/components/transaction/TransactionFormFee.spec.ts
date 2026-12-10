@@ -1,7 +1,10 @@
 import TransactionFormFee from "$lib/components/transaction/TransactionFormFee.svelte";
+import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
+import { tokensStore } from "$lib/stores/tokens.store";
+import { mockCkUSDCToken } from "$tests/mocks/tokens.mock";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { TransactionFormFeePo } from "$tests/page-objects/TransactionFormFee.page-object";
-import { setIcpPrice } from "$tests/utils/tickers.test-utils";
+import { setIcpPrice, setTickers } from "$tests/utils/tickers.test-utils";
 import { ICPToken, TokenAmountV2 } from "@dfinity/utils";
 import { render } from "@testing-library/svelte";
 
@@ -63,5 +66,36 @@ describe("TransactionFormFee", () => {
 
     // USD value is 0.1 * 100 = 10
     expect(await po.getUsdAmountDisplay()).toBe("($10.00)");
+  });
+
+  it("should use the price of the fee token", async () => {
+    // The price of ckUSDC is 1 USD and the price of ICP is 10 USD.
+    setTickers({});
+    tokensStore.setToken({
+      canisterId: CKUSDC_UNIVERSE_CANISTER_ID,
+      token: mockCkUSDCToken,
+      certified: true,
+    });
+
+    const transactionFee = TokenAmountV2.fromNumber({
+      amount: 0.1,
+      token: mockCkUSDCToken,
+    });
+    const po = renderComponent({ transactionFee });
+
+    expect(await po.getUsdAmountDisplay()).toBe("($0.10)");
+  });
+
+  it("should not display the USD value if the token has no price", async () => {
+    setTickers({});
+
+    const transactionFee = TokenAmountV2.fromNumber({
+      amount: 0.1,
+      token: { name: "Unpriced", symbol: "UNP", decimals: 8 },
+    });
+    const po = renderComponent({ transactionFee });
+
+    expect(await po.getAmountDisplayPo().getText()).toBe("0.10 UNP");
+    expect(await po.hasUsdAmountDisplay()).toBe(false);
   });
 });
