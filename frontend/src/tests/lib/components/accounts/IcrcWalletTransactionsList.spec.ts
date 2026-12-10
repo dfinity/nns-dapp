@@ -70,18 +70,22 @@ describe("IcrcWalletTransactionList", () => {
       txs: IcrcTransactionData[]
     ) => UiTransaction[] | undefined
   ) => {
-    const { container, component } = render(IcrcWalletTransactionsList, {
-      props: {
-        account: mockCkBTCMainAccount,
-        ledgerCanisterId: CKBTC_LEDGER_CANISTER_ID,
-        indexCanisterId: mockCkBTCAdditionalCanisters.indexCanisterId,
-        token: mockCkBTCToken,
-        mapTransactions,
-      },
-    });
+    const { container, component, rerender } = render(
+      IcrcWalletTransactionsList,
+      {
+        props: {
+          account: mockCkBTCMainAccount,
+          ledgerCanisterId: CKBTC_LEDGER_CANISTER_ID,
+          indexCanisterId: mockCkBTCAdditionalCanisters.indexCanisterId,
+          token: mockCkBTCToken,
+          mapTransactions,
+        },
+      }
+    );
     return {
       po: UiTransactionsListPo.under(new JestPageObjectElement(container)),
       reload: component.reloadTransactions,
+      rerender,
     };
   };
 
@@ -197,6 +201,33 @@ describe("IcrcWalletTransactionList", () => {
         oldestTxId: 0n,
         completed: false,
       });
+    });
+
+    it("should restore the cached transactions under the wallet of the reload", async () => {
+      const otherAccount = {
+        ...mockCkBTCMainAccount,
+        identifier: "other-account",
+      };
+      vi.spyOn(services, "loadIcrcAccountNextTransactions").mockResolvedValue(
+        true
+      );
+      vi.spyOn(services, "loadIcrcAccountTransactions").mockResolvedValue(
+        false
+      );
+      const { reload, rerender } = renderComponent(() => []);
+      await runResolvedPromises();
+
+      reload();
+      await rerender({ account: otherAccount });
+      await advanceTime(5000);
+
+      const store = get(icrcTransactionsStore)[
+        CKBTC_LEDGER_CANISTER_ID.toText()
+      ];
+      expect(store?.[mockCkBTCMainAccount.identifier]).toEqual(
+        cachedTransactions
+      );
+      expect(store?.[otherAccount.identifier]).toBeUndefined();
     });
 
     it("should not restore the cached transactions after a successful reload", async () => {
