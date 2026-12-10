@@ -246,7 +246,6 @@ jobs:
           	cketh_ledger
           	ckusdc_index
           	ckusdc_ledger
-          	icp-swap
           	internet_identity
           	kong-swap
           	nns-dapp

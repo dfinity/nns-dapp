@@ -11,7 +11,7 @@ import { AppPath } from "$lib/constants/routes.constants";
 import { NNS_TOKEN_DATA } from "$lib/constants/tokens.constants";
 import { pageStore } from "$lib/derived/page.derived";
 import Accounts from "$lib/routes/Accounts.svelte";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { page } from "$mocks/$app/stores";
 import { mockIdentity, resetIdentity } from "$tests/mocks/auth.store.mock";
 import {
@@ -413,7 +413,7 @@ describe("Accounts", () => {
       });
 
       it("should load tickers", async () => {
-        expect(get(icpSwapTickersStore)).toBeUndefined();
+        expect(get(tickersStore)).toBeUndefined();
         expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         const po = await renderComponent();
@@ -422,7 +422,7 @@ describe("Accounts", () => {
           [LEDGER_CANISTER_ID.toText()]: 10,
         };
 
-        expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+        expect(get(tickersStore)).toEqual(expectedTickersStore);
 
         expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 

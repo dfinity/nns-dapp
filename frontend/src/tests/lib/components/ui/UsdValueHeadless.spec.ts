@@ -1,5 +1,5 @@
 import { balancePrivacyOptionStore } from "$lib/stores/balance-privacy-option.store";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import UsdValueHeadlessTest from "$tests/lib/components/ui/UsdValueHeadlessTest.svelte";
 import { resetIdentity } from "$tests/mocks/auth.store.mock";
 import { UsdValueHeadlessPo } from "$tests/page-objects/UsdValueHeadless.page-object";
@@ -71,7 +71,7 @@ describe("UsdValueHeadless", () => {
   });
 
   it("should handle error state", async () => {
-    icpSwapTickersStore.set("error");
+    tickersStore.set("error");
 
     const po = renderComponent({
       usdAmount: 1000,

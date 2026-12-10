@@ -8,10 +8,10 @@
   import { isNnsUniverseStore } from "$lib/derived/selected-universe.derived";
   import AccountsModals from "$lib/modals/accounts/AccountsModals.svelte";
   import NnsAccounts from "$lib/pages/NnsAccounts.svelte";
-  import { loadIcpSwapTickers } from "$lib/services/icp-swap.services";
+  import { loadTickers } from "$lib/services/tickers.services";
   import { Spinner } from "$lib/gix";
 
-  loadIcpSwapTickers();
+  loadTickers();
 
   $: {
     // For now, the Accounts page is enabled only for NNS

@@ -2,7 +2,7 @@ import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import * as proposalsApi from "$lib/api/proposals.api";
 import * as snsApi from "$lib/api/sns.api";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import LaunchpadPage from "$routes/(app)/(nns)/launchpad/+page.svelte";
 import { mockIdentity, resetIdentity } from "$tests/mocks/auth.store.mock";
 import {
@@ -36,7 +36,7 @@ describe("Launchpad page", () => {
   });
 
   it("should load tickers", async () => {
-    expect(get(icpSwapTickersStore)).toBeUndefined();
+    expect(get(tickersStore)).toBeUndefined();
     expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
     await renderPage();
@@ -45,7 +45,7 @@ describe("Launchpad page", () => {
       [LEDGER_CANISTER_ID.toText()]: 10,
     };
 
-    expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+    expect(get(tickersStore)).toEqual(expectedTickersStore);
     expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
   });
 

@@ -7,7 +7,7 @@
   import { tokensListUserStore } from "$lib/derived/tokens-list-user.derived";
   import { initAppPrivateDataProxy } from "$lib/proxy/app.services.proxy";
   import { initAnalytics } from "$lib/services/analytics.services";
-  import { loadIcpSwapTickers } from "$lib/services/icp-swap.services";
+  import { loadTickers } from "$lib/services/tickers.services";
   import { getRefreshStakingRewards } from "$lib/services/staking-rewards.service";
   import {
     initAuthWorker,
@@ -70,8 +70,8 @@
 
   $: syncAuth($authStore);
 
-  // Load ICP swap tickers for the Staking Rewards
-  loadIcpSwapTickers();
+  // Load the tickers for the staking rewards.
+  loadTickers();
   const refreshStakingRewards = getRefreshStakingRewards();
   $: {
     refreshStakingRewards({
