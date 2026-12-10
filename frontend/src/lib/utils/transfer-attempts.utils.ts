@@ -1,7 +1,13 @@
 import { LEDGER_DEDUPLICATION_WINDOW_NANOS } from "$lib/constants/accounts.constants";
 import { StoreLocalStorageKey } from "$lib/constants/stores.constants";
 import { nowInBigIntNanoSeconds } from "$lib/utils/date.utils";
-import { jsonReplacer, jsonReviver, nonNullish } from "@dfinity/utils";
+import {
+  jsonReplacer,
+  jsonReviver,
+  nonNullish,
+  uint8ArrayToHexString,
+} from "@dfinity/utils";
+import { hashValue } from "@icp-sdk/core/agent";
 
 export interface TransferAttempt {
   key: string;
@@ -64,7 +70,10 @@ const filterValidAttempts = (attempts: TransferAttempts): TransferAttempts =>
       nowInBigIntNanoSeconds() - createdAt < LEDGER_DEDUPLICATION_WINDOW_NANOS
   );
 
-/** Uses the fields that the ledger compares, except the timestamp, to detect a duplicate. */
+/**
+ * Uses the fields that the ledger compares, except the timestamp, to detect a duplicate.
+ * The key is a SHA-256 hash, so that local storage holds no payment details.
+ */
 export const toTransferKey = ({
   ledgerCanisterId,
   source,
@@ -80,14 +89,18 @@ export const toTransferKey = ({
   fee: bigint;
   memo?: string;
 }): string =>
-  JSON.stringify([
-    ledgerCanisterId,
-    source,
-    destination,
-    amount.toString(),
-    fee.toString(),
-    memo,
-  ]);
+  uint8ArrayToHexString(
+    hashValue(
+      JSON.stringify([
+        ledgerCanisterId,
+        source,
+        destination,
+        amount.toString(),
+        fee.toString(),
+        memo,
+      ])
+    )
+  );
 
 /**
  * Saves the attempt before the call, so that it survives a page reload during the call.

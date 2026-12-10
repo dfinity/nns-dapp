@@ -46,6 +46,10 @@ describe("transfer-attempts.utils", () => {
     ])("should change with the %s", (_, change) => {
       expect(toTransferKey({ ...params, ...change })).not.toEqual(key);
     });
+
+    it("should hold no transfer field", () => {
+      expect(key).toMatch(/^[0-9a-f]{64}$/);
+    });
   });
 
   describe("startTransferAttempt", () => {
