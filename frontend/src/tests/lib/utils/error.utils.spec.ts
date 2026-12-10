@@ -1,3 +1,4 @@
+import { AcceptedCallError } from "$lib/types/api.errors";
 import { LedgerErrorKey, LedgerReadStateError } from "$lib/types/ledger.errors";
 
 import { HardwareWalletAttachError } from "$lib/canisters/nns-dapp/nns-dapp.errors";
@@ -221,6 +222,12 @@ describe("error-utils", () => {
       };
 
       expect(isUnknownOutcomeError(InputError.fromCode(code))).toBe(true);
+    });
+
+    it("should return true for an error after the IC accepted the call", () => {
+      expect(
+        isUnknownOutcomeError(new AcceptedCallError(new Error("decode")))
+      ).toBe(true);
     });
 
     it("should return true for a device error on a read state request", () => {

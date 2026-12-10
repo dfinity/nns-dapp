@@ -1,4 +1,5 @@
 import * as agentApi from "$lib/api/agent.api";
+import { AcceptedCallError } from "$lib/types/api.errors";
 import { mockCreateAgent } from "$tests/mocks/agent.mock";
 import * as utils from "@dfinity/utils";
 import {
@@ -620,6 +621,87 @@ describe("agent-api", () => {
       expect(localStorage.getItem("invalidSignatureDebugInfo")).toBe(
         newExpectedDebugInfo
       );
+    });
+  });
+
+  describe("withAcceptedCallErrors", () => {
+    const callOptions: CallOptions = {
+      methodName: "transfer",
+      arg: new Uint8Array(),
+      effectiveCanisterId: testPrincipal1,
+    };
+    const rootKey = new Uint8Array([1, 2, 3]);
+    let call: Mocked<Agent>["call"];
+    let wrappedAgent: Agent;
+
+    beforeEach(() => {
+      call = vi.fn().mockResolvedValue({} as SubmitResponse);
+      wrappedAgent = { call, rootKey } as unknown as Agent;
+    });
+
+    const callAndThrow = ({
+      err,
+      isCanisterAnswer = false,
+    }: {
+      err: unknown;
+      isCanisterAnswer?: boolean;
+    }) =>
+      agentApi.withAcceptedCallErrors({
+        agent: wrappedAgent,
+        isCanisterAnswer: () => isCanisterAnswer,
+        call: async (agent) => {
+          await agent.call(testPrincipal1, callOptions);
+          throw err;
+        },
+      });
+
+    it("should call with an agent that forwards to the agent", async () => {
+      const result = await agentApi.withAcceptedCallErrors({
+        agent: wrappedAgent,
+        isCanisterAnswer: () => false,
+        call: async (agent) => {
+          await agent.call(testPrincipal1, callOptions);
+          return agent.rootKey;
+        },
+      });
+
+      expect(result).toBe(rootKey);
+      expect(call).toHaveBeenCalledWith(testPrincipal1, callOptions);
+    });
+
+    it("should mark an error after the IC accepted the call", async () => {
+      const decodeError = new Error("Wrong magic number");
+
+      const result = callAndThrow({ err: decodeError });
+
+      await expect(result).rejects.toThrow(AcceptedCallError);
+      await expect(result).rejects.toMatchObject({ cause: decodeError });
+    });
+
+    it("should keep an error before the IC accepted the call", async () => {
+      const deviceError = new Error("device");
+      call.mockRejectedValue(deviceError);
+
+      await expect(callAndThrow({ err: new Error("reply") })).rejects.toBe(
+        deviceError
+      );
+    });
+
+    it("should keep an answer of the canister", async () => {
+      const ledgerError = new Error("insufficient funds");
+
+      await expect(
+        callAndThrow({ err: ledgerError, isCanisterAnswer: true })
+      ).rejects.toBe(ledgerError);
+    });
+
+    it("should keep an agent error", async () => {
+      const agentError = new AgentError(
+        new IdentityInvalidErrorCode(),
+        ErrorKindEnum.Reject
+      );
+
+      await expect(callAndThrow({ err: agentError })).rejects.toBe(agentError);
     });
   });
 });
