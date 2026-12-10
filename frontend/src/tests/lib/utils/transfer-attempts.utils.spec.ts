@@ -25,13 +25,23 @@ describe("transfer-attempts.utils", () => {
   const saveFromOtherTab = (transferKey: string, createdAt: bigint) =>
     localStorage.setItem(itemKey(transferKey), createdAt.toString());
 
+  let request: Mock;
+  const setLocks = (locks: { request: Mock } | undefined) =>
+    Object.defineProperty(navigator, "locks", {
+      value: locks,
+      configurable: true,
+    });
+
   beforeEach(() => {
     vi.useFakeTimers({ now: 1_000_000_000_000, toFake: ["Date"] });
     localStorage.clear();
+    request = vi.fn(async (_name: string, update: () => unknown) => update());
+    setLocks({ request });
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    delete (navigator as { locks?: unknown }).locks;
   });
 
   describe("toTransferKey", () => {
@@ -187,23 +197,6 @@ describe("transfer-attempts.utils", () => {
   });
 
   describe("with the Web Locks API", () => {
-    let request: Mock;
-
-    const setLocks = (locks: { request: Mock }) =>
-      Object.defineProperty(navigator, "locks", {
-        value: locks,
-        configurable: true,
-      });
-
-    beforeEach(() => {
-      request = vi.fn(async (_name: string, update: () => unknown) => update());
-      setLocks({ request });
-    });
-
-    afterEach(() => {
-      delete (navigator as { locks?: unknown }).locks;
-    });
-
     it("should change the attempts only with the lock of all tabs", async () => {
       const attempt = await startTransferAttempt(key);
       await clearTransferAttempt(attempt);
@@ -227,15 +220,41 @@ describe("transfer-attempts.utils", () => {
 
       expect(lockedItem).toBe(createdAt.toString());
     });
+  });
 
-    it("should save the attempt if the lock fails", async () => {
-      vi.spyOn(console, "error").mockReturnValue();
-      request.mockRejectedValue(new Error("lock"));
+  describe.each([
+    ["without the Web Locks API", () => setLocks(undefined)],
+    [
+      "if the lock fails",
+      () => {
+        vi.spyOn(console, "error").mockReturnValue();
+        request.mockRejectedValue(new Error("lock"));
+      },
+    ],
+  ])("%s", (_, removeLock) => {
+    beforeEach(() => {
+      removeLock();
+    });
 
+    it("should still save the attempt", async () => {
       const { createdAt, isRetry } = await startTransferAttempt(key);
 
       expect(isRetry).toBe(false);
       expect(localStorage.getItem(itemKey(key))).toBe(createdAt.toString());
+    });
+
+    it("should still clear the attempt", async () => {
+      await clearTransferAttempt(await startTransferAttempt(key));
+
+      expect(localStorage.getItem(itemKey(key))).toBeNull();
+    });
+
+    it("should not remove the expired attempts", async () => {
+      saveFromOtherTab("expired", 1n);
+
+      await removeExpiredTransferAttempts();
+
+      expect(localStorage.getItem(itemKey("expired"))).toBe("1");
     });
   });
 });

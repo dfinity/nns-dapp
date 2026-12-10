@@ -54,12 +54,15 @@ const isValidAttempt = (createdAt: bigint): boolean =>
 /**
  * Runs `update` with a Web Lock that all tabs share, so that no tab changes an
  * attempt between the read and the write of another tab.
- * Without the Web Locks API, runs `update` without the lock.
+ * Without the lock, for example without the Web Locks API, runs `withoutLock`.
  */
-const withAttemptsLock = async <T>(update: () => T): Promise<T> => {
+const withAttemptsLock = async <T>(
+  update: () => T,
+  withoutLock: () => T = update
+): Promise<T> => {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
   if (isNullish(locks)) {
-    return update();
+    return withoutLock();
   }
 
   try {
@@ -67,7 +70,7 @@ const withAttemptsLock = async <T>(update: () => T): Promise<T> => {
   } catch (err: unknown) {
     // `update` catches its own errors, so the lock request failed.
     console.error(err);
-    return update();
+    return withoutLock();
   }
 };
 
@@ -133,23 +136,30 @@ export const clearTransferAttempt = ({
     }
   });
 
-/** Removes the attempts that the ledger no longer deduplicates. */
+/**
+ * Removes the attempts that the ledger no longer deduplicates.
+ * Without the lock, it could remove an attempt that another tab saves at the
+ * same time, so it removes nothing.
+ */
 export const removeExpiredTransferAttempts = (): Promise<void> =>
-  withAttemptsLock(() => {
-    let itemKeys: string[];
-    try {
-      itemKeys = Object.keys(localStorage).filter((itemKey) =>
-        itemKey.startsWith(ITEM_PREFIX)
-      );
-    } catch (err: unknown) {
-      console.error(err);
-      return;
-    }
-
-    for (const itemKey of itemKeys) {
-      const createdAt = readAttempt(itemKey);
-      if (isNullish(createdAt) || !isValidAttempt(createdAt)) {
-        removeAttempt(itemKey);
+  withAttemptsLock(
+    () => {
+      let itemKeys: string[];
+      try {
+        itemKeys = Object.keys(localStorage).filter((itemKey) =>
+          itemKey.startsWith(ITEM_PREFIX)
+        );
+      } catch (err: unknown) {
+        console.error(err);
+        return;
       }
-    }
-  });
+
+      for (const itemKey of itemKeys) {
+        const createdAt = readAttempt(itemKey);
+        if (isNullish(createdAt) || !isValidAttempt(createdAt)) {
+          removeAttempt(itemKey);
+        }
+      }
+    },
+    () => undefined
+  );

@@ -44,9 +44,17 @@ describe("Layout", () => {
   it("should remove expired transfer attempts", async () => {
     const itemKey = `${StoreLocalStorageKey.TransferAttempts}:expired`;
     localStorage.setItem(itemKey, "1");
+    // The cleanup runs only with a Web Lock.
+    Object.defineProperty(navigator, "locks", {
+      value: {
+        request: async (_name: string, update: () => unknown) => update(),
+      },
+      configurable: true,
+    });
 
     render(App);
     await runResolvedPromises();
+    delete (navigator as { locks?: unknown }).locks;
 
     expect(localStorage.getItem(itemKey)).toBeNull();
   });
