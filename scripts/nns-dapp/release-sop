@@ -299,9 +299,13 @@ is_release_sop_script_newest_version() {
 }
 
 no_html_in_templates() {
-  # The gix Html component is the only allowed use of @html: it renders the
-  # text through DOMPurify.
-  if find frontend/src -name '*.svelte' ! -path 'frontend/src/lib/gix/components/Html.svelte' -exec grep @html {} +; then
+  local found
+  # The only allowed @html is `{@html sanitize(text)}` in the gix Html
+  # component, which renders the text through DOMPurify.
+  found="$(find frontend/src -name '*.svelte' -exec grep -H @html {} + |
+    grep -v -E '^frontend/src/lib/gix/components/Html\.svelte:[[:space:]]*\{@html sanitize\(text\)\}[[:space:]]*$' || true)"
+  if [ "$found" ]; then
+    echo "$found"
     (
       echo
       echo "Found @html in templates."
