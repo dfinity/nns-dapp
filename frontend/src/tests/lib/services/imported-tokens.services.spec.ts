@@ -1,4 +1,5 @@
 import * as importedTokensApi from "$lib/api/imported-tokens.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import {
   AccountNotFoundError,
   TooManyImportedTokensError,
@@ -271,6 +272,7 @@ describe("imported-tokens-services", () => {
       vi.spyOn(importedTokensApi, "setImportedTokens").mockRejectedValue(
         testError
       );
+      const spyAddAccount = vi.spyOn(nnsDappApi, "addAccount");
       expect(get(toastsStore)).toEqual([]);
 
       const { success } = await addImportedToken({
@@ -279,6 +281,61 @@ describe("imported-tokens-services", () => {
       });
 
       expect(success).toEqual(false);
+      expect(spyAddAccount).not.toBeCalled();
+      expect(get(toastsStore)).toMatchObject([
+        {
+          level: "error",
+          text: "There was an unexpected issue while importing the token.",
+        },
+      ]);
+    });
+
+    it("should create the account and retry if the account does not exist yet", async () => {
+      const spySetImportedTokens = vi
+        .spyOn(importedTokensApi, "setImportedTokens")
+        .mockRejectedValueOnce(new AccountNotFoundError("not found"))
+        .mockResolvedValueOnce(undefined);
+      const spyAddAccount = vi
+        .spyOn(nnsDappApi, "addAccount")
+        .mockResolvedValue(undefined);
+      vi.spyOn(importedTokensApi, "getImportedTokens").mockResolvedValue({
+        imported_tokens: [importedTokenA, importedTokenB],
+      });
+
+      const { success } = await addImportedToken({
+        tokenToAdd: importedTokenDataB,
+        importedTokens: [importedTokenDataA],
+      });
+
+      expect(success).toEqual(true);
+      expect(spyAddAccount).toBeCalledTimes(1);
+      expect(spyAddAccount).toBeCalledWith(mockIdentity);
+      expect(spySetImportedTokens).toBeCalledTimes(2);
+      expect(spySetImportedTokens).toHaveBeenNthCalledWith(2, {
+        identity: mockIdentity,
+        importedTokens: [importedTokenA, importedTokenB],
+      });
+      expect(get(toastsStore)).toMatchObject([
+        {
+          level: "success",
+          text: "New token has been successfully imported!",
+        },
+      ]);
+    });
+
+    it("should retry only once if the account is still not found", async () => {
+      const spySetImportedTokens = vi
+        .spyOn(importedTokensApi, "setImportedTokens")
+        .mockRejectedValue(new AccountNotFoundError("not found"));
+      vi.spyOn(nnsDappApi, "addAccount").mockResolvedValue(undefined);
+
+      const { success } = await addImportedToken({
+        tokenToAdd: importedTokenDataB,
+        importedTokens: [importedTokenDataA],
+      });
+
+      expect(success).toEqual(false);
+      expect(spySetImportedTokens).toBeCalledTimes(2);
       expect(get(toastsStore)).toMatchObject([
         {
           level: "error",

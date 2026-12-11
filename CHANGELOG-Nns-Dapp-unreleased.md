@@ -34,6 +34,7 @@ proposal is successful, the changes it released will be moved from this file to
 
 - Warn the user to check the balance when a transaction outcome is unknown, instead of reporting a failure.
 - Prevent a double payment when the user repeats a transaction with an unknown outcome.
+- Let a new user import a token right after the first sign-in.
 - Show "start" before "end" in the proposal payload, for example in canister
   ranges.
 
