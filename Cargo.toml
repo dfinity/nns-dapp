@@ -13,20 +13,20 @@ ic-cdk = "0.20.2"
 ic-cdk-timers = "1.0.0"
 ic-management-canister-types = "0.11.0"
 
-cycles-minting-canister = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-dfn_candid = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-dfn_protobuf = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-base-types = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-crypto-sha2 = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-ledger-core = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-nervous-system-common = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-nns-common = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-nns-constants = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-nns-governance = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-ic-sns-swap = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-icp-ledger = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-icrc-ledger-types = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
-on_wire = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-03_11-52-base" }
+cycles-minting-canister = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+dfn_candid = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+dfn_protobuf = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-base-types = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-crypto-sha2 = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-ledger-core = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-nervous-system-common = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-nns-common = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-nns-constants = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-nns-governance = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+ic-sns-swap = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+icp-ledger = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+icrc-ledger-types = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
+on_wire = { git = "https://github.com/dfinity/ic", rev = "release-2026-12-11_03-25-prefer-post-quantum" }
 
 [profile.release]
 lto = false
