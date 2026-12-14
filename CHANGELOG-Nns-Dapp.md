@@ -11,6 +11,42 @@ The NNS Dapp is released through proposals in the Network Nervous System. Theref
 Unreleased changes are added to `CHANGELOG-Nns-Dapp-unreleased.md` and moved
 here after a successful release.
 
+## Proposal 145678
+
+### Application
+
+#### Changed
+
+- Hide the USD value of tokens without a USD price, and show these tokens on
+  the portfolio page.
+- Get the USD price of ICP, `ckBTC`, `ckETH`, `ckUSDC` and `ckUSDT` from the
+  exchange rate canister.
+- The launchpad cards no longer show the fully diluted valuation, and the
+  project order stays fixed.
+
+#### Removed
+
+- Remove the old `ICPSwap` price feed from the configuration and the content
+  security policy.
+
+#### Fixed
+
+- Warn the user to check the balance when a transaction outcome is unknown, instead of reporting a failure.
+- Prevent a double payment when the user repeats a transaction with an unknown outcome.
+- Show "start" before "end" in the proposal payload, for example in canister
+  ranges.
+
+### Operations
+
+#### Changed
+
+- The local test network submits all SNS proposals before it waits for the
+  swaps to open, so it starts faster.
+- The upgrade proposal has a short title with the short commit hash. The commit
+  and the Wasm hash are in the "Wasm Verification" section.
+- The UI components of gix-components are part of the nns-dapp repository,
+  instead of the `@dfinity/gix-components` npm package.
+
 ## Proposal 144872
 
 ### Application

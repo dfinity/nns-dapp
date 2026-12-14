@@ -16,27 +16,13 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Changed
 
-- Hide the USD value of tokens without a USD price, and show these tokens on
-  the portfolio page.
-- Get the USD price of ICP, `ckBTC`, `ckETH`, `ckUSDC` and `ckUSDT` from the
-  exchange rate canister.
-- The launchpad cards no longer show the fully diluted valuation, and the
-  project order stays fixed.
-
 #### Deprecated
 
 #### Removed
 
-- Remove the old `ICPSwap` price feed from the configuration and the content
-  security policy.
-
 #### Fixed
 
-- Warn the user to check the balance when a transaction outcome is unknown, instead of reporting a failure.
-- Prevent a double payment when the user repeats a transaction with an unknown outcome.
-- Let a new user import a token right after the first sign-in.
-- Show "start" before "end" in the proposal payload, for example in canister
-  ranges.
+* Let a new user import a token right after the first sign-in.
 
 #### Security
 
@@ -47,13 +33,6 @@ proposal is successful, the changes it released will be moved from this file to
 #### Added
 
 #### Changed
-
-- The local test network submits all SNS proposals before it waits for the
-  swaps to open, so it starts faster.
-- The upgrade proposal has a short title with the short commit hash. The commit
-  and the Wasm hash are in the "Wasm Verification" section.
-- The UI components of gix-components are part of the nns-dapp repository,
-  instead of the `@dfinity/gix-components` npm package.
 
 #### Deprecated
 
