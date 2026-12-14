@@ -44,3 +44,5 @@ proposal is successful, the changes it released will be moved from this file to
   that are not released, and keeps their bullet style.
 
 #### Security
+
+- Bump `vite` to 6.4.6 to fix CVE-2026-140097 in the development server.
