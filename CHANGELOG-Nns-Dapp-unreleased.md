@@ -45,4 +45,4 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Security
 
-- Bump `vite` to 6.4.6 to fix CVE-2026-140097 in the dev server.
+- Bump `vite` to 6.4.6 to fix CVE-2026-140097 in the development server.
