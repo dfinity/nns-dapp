@@ -13,6 +13,7 @@ import {
   loadBalance,
   transferICP,
 } from "$lib/services/icp-accounts.services";
+import * as networkEconomicsServices from "$lib/services/network-economics.services";
 import * as services from "$lib/services/neurons.services";
 import { toggleAutoStakeMaturity } from "$lib/services/neurons.services";
 import * as busyStore from "$lib/stores/busy.store";
@@ -2975,6 +2976,16 @@ describe("neurons-services", () => {
   });
 
   describe("topUpNeuron", () => {
+    beforeEach(() => {
+      networkEconomicsStore.setParameters({
+        parameters: mockNetworkEconomics,
+        certified: true,
+      });
+      spyQueryAccountBalance.mockResolvedValue(
+        mockFullNeuron.cachedNeuronStake
+      );
+    });
+
     it("should transfer ICPs, claim neuron and get the neuron info", async () => {
       expect(transferICP).not.toBeCalled();
       expect(spyClaimOrRefresh).not.toBeCalled();
@@ -2990,6 +3001,7 @@ describe("neurons-services", () => {
         amount: 2,
         destinationAddress: mockNeuron.fullNeuron?.accountIdentifier,
         sourceAccount: mockMainAccount,
+        retryOnly: false,
       });
       expect(transferICP).toBeCalledTimes(1);
       expect(spyClaimOrRefresh).toBeCalledWith({
@@ -3186,6 +3198,78 @@ describe("neurons-services", () => {
           destinationAddress: mockFullNeuron.accountIdentifier,
           amount: 0.5,
         });
+        expect(transferICP).toBeCalledWith(
+          expect.objectContaining({ retryOnly: true })
+        );
+      });
+
+      it("should send nothing if the saved attempt expired", async () => {
+        vi.spyOn(icpAccountsServices, "hasPendingIcpTransfer").mockReturnValue(
+          true
+        );
+        vi.mocked(transferICP).mockResolvedValueOnce({
+          success: false,
+          retryUnavailable: true,
+        });
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(spyClaimOrRefresh).not.toBeCalled();
+        expectToastError(en.error.top_up_neuron_retry_expired);
+      });
+
+      it("should load the minimum stake if it is missing", async () => {
+        networkEconomicsStore.reset();
+        vi.spyOn(
+          networkEconomicsServices,
+          "loadNetworkEconomicsParameters"
+        ).mockImplementation(async () =>
+          networkEconomicsStore.setParameters({
+            parameters: mockNetworkEconomics,
+            certified: true,
+          })
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(
+          networkEconomicsServices.loadNetworkEconomicsParameters
+        ).toBeCalledTimes(1);
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+        expectToastError(
+          replacePlaceholders(
+            en.error.amount_not_enough_top_up_not_controlled_neuron,
+            { $amount: "1.00" }
+          )
+        );
+      });
+
+      it("should send nothing if the minimum stake cannot be loaded", async () => {
+        networkEconomicsStore.reset();
+        vi.spyOn(
+          networkEconomicsServices,
+          "loadNetworkEconomicsParameters"
+        ).mockResolvedValue(undefined);
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 2,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+        expectToastError(en.error.top_up_neuron_minimum_unknown);
       });
 
       it("should accept the minimum stake", async () => {
@@ -3263,7 +3347,7 @@ describe("neurons-services", () => {
 
       const { success, stakeRefreshed } = await topUpNeuron({
         neuron: mockNeuron,
-        amount: 0.5,
+        amount: 1,
         sourceAccount: mockMainAccount,
       });
 

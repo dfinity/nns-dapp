@@ -360,11 +360,17 @@ export const transferICP = async ({
   destinationAddress: to,
   amount,
   memo,
-}: NewTransaction): Promise<{
+  retryOnly = false,
+}: NewTransaction & {
+  // Sends only if it reuses the timestamp of a saved attempt.
+  retryOnly?: boolean;
+}): Promise<{
   success: boolean;
   err?: string;
   alreadySent?: boolean;
   unknownOutcome?: boolean;
+  // Set if `retryOnly` is true and no saved attempt was found.
+  retryUnavailable?: boolean;
 }> => {
   let attempt: TransferAttempt | undefined;
 
@@ -409,6 +415,11 @@ export const transferICP = async ({
         icrc1Memo,
       })
     );
+
+    if (retryOnly && !attempt.isRetry) {
+      await clearTransferAttempt(attempt);
+      return { success: false, retryUnavailable: true };
+    }
     const { createdAt } = attempt;
 
     await (validIcrcAddress

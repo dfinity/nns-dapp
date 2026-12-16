@@ -28,6 +28,7 @@ import {
   transferICP,
 } from "$lib/services/icp-accounts.services";
 import { assertLedgerVersion } from "$lib/services/icp-ledger.services";
+import { loadNetworkEconomicsParameters } from "$lib/services/network-economics.services";
 import {
   queryAndUpdate,
   type QueryAndUpdateStrategy,
@@ -1305,6 +1306,55 @@ const isNeuronStakeUpToDate = async (neuronId: NeuronId): Promise<boolean> => {
   }
 };
 
+/**
+ * Resolves to false, after an error toast, if the top-up would not increase
+ * the stake because the session is not the neuron controller.
+ */
+const assertTopUpRefreshesStake = async ({
+  neuron,
+  amount,
+}: {
+  neuron: NeuronInfo;
+  amount: number;
+}): Promise<boolean> => {
+  const identity = get(authStore).identity;
+  if (
+    isNullish(neuron.fullNeuron) ||
+    isIdentityController({ neuron, identity })
+  ) {
+    return true;
+  }
+
+  // The app loads the parameters at startup, but that load can fail.
+  if (isNullish(get(neuronMinimumStakeE8sStore))) {
+    await loadNetworkEconomicsParameters();
+  }
+  const neuronMinimumStakeE8s = get(neuronMinimumStakeE8sStore);
+  if (isNullish(neuronMinimumStakeE8s)) {
+    toastsError({ labelKey: "error.top_up_neuron_minimum_unknown" });
+    return false;
+  }
+
+  const minimumTopUpE8s = minimumTopUpForRefreshE8s({
+    neuron,
+    identity,
+    neuronMinimumStakeE8s,
+    neuronAccountBalanceE8s: await getNeuronAccountBalanceE8s(
+      neuron.fullNeuron
+    ),
+  });
+  if (nonNullish(minimumTopUpE8s) && numberToE8s(amount) < minimumTopUpE8s) {
+    toastsError({
+      labelKey: "error.amount_not_enough_top_up_not_controlled_neuron",
+      substitutions: {
+        $amount: formatTokenE8s({ value: minimumTopUpE8s, detailed: true }),
+      },
+    });
+    return false;
+  }
+  return true;
+};
+
 export const topUpNeuron = async ({
   amount,
   neuron,
@@ -1336,11 +1386,6 @@ export const topUpNeuron = async ({
     return { success: false };
   }
 
-  const minimumTopUpParams = {
-    neuron,
-    identity: get(authStore).identity,
-    neuronMinimumStakeE8s: get(neuronMinimumStakeE8sStore),
-  };
   // A retry of a saved attempt can only complete that attempt, so the
   // minimum for a new transfer does not apply.
   const isRetry = hasPendingIcpTransfer({
@@ -1348,31 +1393,24 @@ export const topUpNeuron = async ({
     destinationAddress: neuron.fullNeuron.accountIdentifier,
     amount,
   });
-  // The ledger is queried only if the session is not the controller.
-  const minimumTopUpE8s =
-    !isRetry && nonNullish(minimumTopUpForRefreshE8s(minimumTopUpParams))
-      ? minimumTopUpForRefreshE8s({
-          ...minimumTopUpParams,
-          neuronAccountBalanceE8s: await getNeuronAccountBalanceE8s(
-            neuron.fullNeuron
-          ),
-        })
-      : undefined;
-  if (nonNullish(minimumTopUpE8s) && numberToE8s(amount) < minimumTopUpE8s) {
-    toastsError({
-      labelKey: "error.amount_not_enough_top_up_not_controlled_neuron",
-      substitutions: {
-        $amount: formatTokenE8s({ value: minimumTopUpE8s, detailed: true }),
-      },
-    });
+  if (!isRetry && !(await assertTopUpRefreshesStake({ neuron, amount }))) {
     return { success: false };
   }
 
-  const { success, unknownOutcome, alreadySent } = await transferICP({
-    sourceAccount,
-    destinationAddress: neuron.fullNeuron?.accountIdentifier,
-    amount,
-  });
+  const { success, unknownOutcome, alreadySent, retryUnavailable } =
+    await transferICP({
+      sourceAccount,
+      destinationAddress: neuron.fullNeuron?.accountIdentifier,
+      amount,
+      // If the saved attempt expired in the meantime, a new transfer could be
+      // below the minimum.
+      retryOnly: isRetry,
+    });
+
+  if (retryUnavailable === true) {
+    toastsError({ labelKey: "error.top_up_neuron_retry_expired" });
+    return { success: false };
+  }
 
   // After an unknown outcome, the stake can be already higher.
   if (!success && unknownOutcome !== true) {

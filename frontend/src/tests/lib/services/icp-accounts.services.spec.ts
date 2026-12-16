@@ -834,6 +834,26 @@ describe("icp-accounts.services", () => {
         expect(createdAtOfCall(2)).toEqual(createdAtOfCall(0));
       });
 
+      it("should send a retry-only transfer with the saved timestamp", async () => {
+        await transferICP({ ...transferICPParams, retryOnly: true });
+
+        expect(createdAtOfCall(1)).toEqual(createdAtOfCall(0));
+      });
+
+      it("should not send a retry-only transfer without a saved attempt", async () => {
+        const result = await transferICP({
+          ...transferICPParams,
+          amount: 2,
+          retryOnly: true,
+        });
+
+        expect(result).toEqual({ success: false, retryUnavailable: true });
+        expect(spySendICP).toBeCalledTimes(1);
+        expect(hasPendingIcpTransfer({ ...transferICPParams, amount: 2 })).toBe(
+          false
+        );
+      });
+
       it("should use a new timestamp for another amount", async () => {
         await transferICP({ ...transferICPParams, amount: 2 });
 

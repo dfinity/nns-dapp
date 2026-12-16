@@ -86,6 +86,8 @@
     "amount_not_enough_top_up_neuron": "Sorry, the amount is too small. The amount plus the current stake need to be at least 1 ICP",
     "amount_not_enough_top_up_not_controlled_neuron": "The amount is too small. Your Internet Identity is not the controller of this neuron, so a top-up must be at least $amount ICP to increase the stake.",
     "top_up_neuron_refresh_refused": "The ICP was sent to the neuron account, but the stake did not increase. Your Internet Identity is not the controller of this neuron, so the stake increases only when the account holds at least $amount ICP more than the stake. Top up more ICP to increase the stake.",
+    "top_up_neuron_minimum_unknown": "The minimum stake of the network could not be loaded, so the top-up was not sent. Try again later.",
+    "top_up_neuron_retry_expired": "The earlier top-up can no longer be repeated, so nothing was sent. Check the neuron stake before you top up again.",
     "top_up_neuron_refresh_failed": "The ICP was sent to the neuron account, but the stake could not be updated. Reload the page to try again.",
     "transaction_error": "Sorry, there was an error trying to execute the transaction.",
     "transaction_unknown_outcome": "We could not confirm this transaction, and it may have gone through. Check your balance and transactions before you send again.",

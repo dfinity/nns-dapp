@@ -1263,10 +1263,7 @@ export const minimumTopUpForRefreshE8s = ({
   if (isNullish(neuronMinimumStakeE8s) || isNullish(neuron.fullNeuron)) {
     return undefined;
   }
-  const isController =
-    nonNullish(identity) &&
-    neuron.fullNeuron.controller === identity.getPrincipal().toText();
-  if (isController) {
+  if (isIdentityController({ neuron, identity })) {
     return undefined;
   }
   const { cachedNeuronStake } = neuron.fullNeuron;
