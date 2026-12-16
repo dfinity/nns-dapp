@@ -88,6 +88,9 @@ interface I18nError {
   amount_not_valid: string;
   amount_not_enough_stake_neuron: string;
   amount_not_enough_top_up_neuron: string;
+  amount_not_enough_top_up_not_controlled_neuron: string;
+  top_up_neuron_refresh_refused: string;
+  top_up_neuron_refresh_failed: string;
   transaction_error: string;
   transaction_unknown_outcome: string;
   transaction_too_old: string;

@@ -44,6 +44,7 @@ import {
   getNeuronById,
   getNeuronTags,
   getProposalStatusTitle,
+  getRefreshRefusedMinimumStakeE8s,
   getSpawningTimeInSeconds,
   getTopicSubtitle,
   getTopicTitle,
@@ -68,6 +69,7 @@ import {
   mapMergeableNeurons,
   mapNeuronIds,
   maturityLastDistribution,
+  minimumTopUpForRefreshE8s,
   minNeuronSplittable,
   neuronAge,
   neuronAvailableMaturity,
@@ -106,11 +108,13 @@ import { mockRewardEvent } from "$tests/mocks/nns-reward-event.mock";
 import { mockProposalInfo } from "$tests/mocks/proposal.mock";
 import { ICPToken, TokenAmount, TokenAmountV2 } from "@dfinity/utils";
 import {
+  GovernanceError,
   NeuronState,
   NeuronType,
   NeuronVisibility,
   ProposalStatus,
   Topic,
+  UnrecognizedTypeError,
   Vote,
   type BallotInfo,
   type NeuronInfo,
@@ -3054,6 +3058,102 @@ describe("neuron-utils", () => {
           amount: 0.4,
         })
       ).toBe(false);
+    });
+  });
+
+  describe("minimumTopUpForRefreshE8s", () => {
+    const neuronMinimumStakeE8s = 100_000_000n;
+
+    it("should return the minimum stake if the identity is not the controller", () => {
+      const neuron = {
+        ...mockNeuron,
+        fullNeuron: {
+          ...mockFullNeuron,
+          controller: "aaaaa-aa",
+        },
+      };
+      expect(
+        minimumTopUpForRefreshE8s({
+          neuron,
+          identity: mockIdentity,
+          neuronMinimumStakeE8s,
+        })
+      ).toBe(neuronMinimumStakeE8s);
+    });
+
+    it("should return undefined if the identity is the controller", () => {
+      const neuron = {
+        ...mockNeuron,
+        fullNeuron: {
+          ...mockFullNeuron,
+          controller: mockIdentity.getPrincipal().toText(),
+        },
+      };
+      expect(
+        minimumTopUpForRefreshE8s({
+          neuron,
+          identity: mockIdentity,
+          neuronMinimumStakeE8s,
+        })
+      ).toBeUndefined();
+    });
+
+    it("should return undefined if the minimum stake is not loaded", () => {
+      const neuron = {
+        ...mockNeuron,
+        fullNeuron: {
+          ...mockFullNeuron,
+          controller: "aaaaa-aa",
+        },
+      };
+      expect(
+        minimumTopUpForRefreshE8s({
+          neuron,
+          identity: mockIdentity,
+          neuronMinimumStakeE8s: undefined,
+        })
+      ).toBeUndefined();
+    });
+  });
+
+  describe("getRefreshRefusedMinimumStakeE8s", () => {
+    const refusedMessage =
+      "Only the controller can refresh neuron 42 unless its account balance is below its stake or exceeds it by at least the minimum stake (100000000 e8s).";
+
+    it("should return the minimum stake from the error that ic-js throws", () => {
+      const err = new UnrecognizedTypeError(
+        `Unrecognized ClaimOrRefresh error in {"command":[{"Error":{"error_message":"${refusedMessage}","error_type":11}}]}`
+      );
+      expect(getRefreshRefusedMinimumStakeE8s(err)).toBe(100_000_000n);
+    });
+
+    it("should return the minimum stake from a governance error", () => {
+      const err = new GovernanceError({
+        error_message: refusedMessage,
+        error_type: 11,
+      });
+      expect(getRefreshRefusedMinimumStakeE8s(err)).toBe(100_000_000n);
+    });
+
+    it("should return undefined for another error type", () => {
+      const err = new UnrecognizedTypeError(
+        `Unrecognized ClaimOrRefresh error in {"command":[{"Error":{"error_message":"${refusedMessage}","error_type":15}}]}`
+      );
+      expect(getRefreshRefusedMinimumStakeE8s(err)).toBeUndefined();
+    });
+
+    it("should return undefined for another precondition error", () => {
+      const err = new UnrecognizedTypeError(
+        'Unrecognized ClaimOrRefresh error in {"command":[{"Error":{"error_message":"Neuron has an ongoing ledger update.","error_type":11}}]}'
+      );
+      expect(getRefreshRefusedMinimumStakeE8s(err)).toBeUndefined();
+    });
+
+    it("should return undefined for other errors", () => {
+      expect(
+        getRefreshRefusedMinimumStakeE8s(new Error(refusedMessage))
+      ).toBeUndefined();
+      expect(getRefreshRefusedMinimumStakeE8s(undefined)).toBeUndefined();
     });
   });
 

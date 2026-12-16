@@ -23,6 +23,7 @@ proposal is successful, the changes it released will be moved from this file to
 #### Fixed
 
 * Let a new user import a token right after the first sign-in.
+* Refuse a neuron top-up below the minimum stake when the signed-in identity does not control the neuron, and stop reporting success when the stake did not increase.
 
 #### Security
 
