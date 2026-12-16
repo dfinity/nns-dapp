@@ -1256,6 +1256,49 @@ export const reloadNeuron = (
   });
 };
 
+const queryNeuronAccountBalance = (fullNeuron: Neuron): Promise<bigint> =>
+  queryAccountBalance({
+    icpAccountIdentifier: fullNeuron.accountIdentifier,
+    identity: new AnonymousIdentity(),
+    // This is just a fallback. Worst case a malicious node prevents us from
+    // refreshing the neuron but then it will be refreshed next time.
+    certified: false,
+  });
+
+const neuronNeedsRefresh = async (fullNeuron: Neuron): Promise<boolean> =>
+  fullNeuron.cachedNeuronStake !==
+  (await queryNeuronAccountBalance(fullNeuron));
+
+// Resolves to undefined if the balance cannot be read.
+export const getNeuronAccountBalanceE8s = async (
+  fullNeuron: Neuron | undefined
+): Promise<bigint | undefined> => {
+  if (isNullish(fullNeuron)) {
+    return undefined;
+  }
+  try {
+    return await queryNeuronAccountBalance(fullNeuron);
+  } catch (err) {
+    console.error(err);
+    return undefined;
+  }
+};
+
+const isNeuronStakeUpToDate = async (neuronId: NeuronId): Promise<boolean> => {
+  const fullNeuron = get(neuronsStore).neurons?.find(
+    (neuron) => neuron.neuronId === neuronId
+  )?.fullNeuron;
+  if (isNullish(fullNeuron)) {
+    return false;
+  }
+  try {
+    return !(await neuronNeedsRefresh(fullNeuron));
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+};
+
 export const topUpNeuron = async ({
   amount,
   neuron,
@@ -1287,11 +1330,22 @@ export const topUpNeuron = async ({
     return { success: false };
   }
 
-  const minimumTopUpE8s = minimumTopUpForRefreshE8s({
+  const minimumTopUpParams = {
     neuron,
     identity: get(authStore).identity,
     neuronMinimumStakeE8s: get(neuronMinimumStakeE8sStore),
-  });
+  };
+  // The ledger is queried only if the session is not the controller.
+  const minimumTopUpE8s = nonNullish(
+    minimumTopUpForRefreshE8s(minimumTopUpParams)
+  )
+    ? minimumTopUpForRefreshE8s({
+        ...minimumTopUpParams,
+        neuronAccountBalanceE8s: await getNeuronAccountBalanceE8s(
+          neuron.fullNeuron
+        ),
+      })
+    : undefined;
   if (nonNullish(minimumTopUpE8s) && numberToE8s(amount) < minimumTopUpE8s) {
     toastsError({
       labelKey: "error.amount_not_enough_top_up_not_controlled_neuron",
@@ -1316,7 +1370,14 @@ export const topUpNeuron = async ({
     return { success, unknownOutcome, alreadySent };
   }
 
-  if (!refreshResult.refreshed) {
+  // Governance also refuses a refresh if the stake already matches the
+  // balance, for example after a retry of a transfer that was refreshed.
+  const stakeRefreshed =
+    refreshResult.refreshed ||
+    (nonNullish(refreshResult.refusedMinimumStakeE8s) &&
+      (await isNeuronStakeUpToDate(neuron.neuronId)));
+
+  if (!stakeRefreshed) {
     toastsShow(
       nonNullish(refreshResult.refusedMinimumStakeE8s)
         ? {
@@ -1339,20 +1400,8 @@ export const topUpNeuron = async ({
     success,
     unknownOutcome,
     alreadySent,
-    stakeRefreshed: refreshResult.refreshed,
+    stakeRefreshed,
   };
-};
-
-const neuronNeedsRefresh = async (fullNeuron: Neuron): Promise<boolean> => {
-  const expectedBalance: bigint = fullNeuron.cachedNeuronStake;
-  const actualBalance: bigint = await queryAccountBalance({
-    icpAccountIdentifier: fullNeuron.accountIdentifier,
-    identity: new AnonymousIdentity(),
-    // This is just a fallback. Worst case a malicious node prevents us from
-    // refreshing the neuron but then it will be refreshed next time.
-    certified: false,
-  });
-  return expectedBalance !== actualBalance;
 };
 
 export const refreshNeuronIfNeeded = async (

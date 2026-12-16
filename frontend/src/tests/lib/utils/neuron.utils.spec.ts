@@ -3098,6 +3098,41 @@ describe("neuron-utils", () => {
       ).toBeUndefined();
     });
 
+    it("should subtract ICP that is on the account but not in the stake", () => {
+      const neuron = {
+        ...mockNeuron,
+        fullNeuron: {
+          ...mockFullNeuron,
+          controller: "aaaaa-aa",
+          cachedNeuronStake: 500_000_000n,
+        },
+      };
+      expect(
+        minimumTopUpForRefreshE8s({
+          neuron,
+          identity: mockIdentity,
+          neuronMinimumStakeE8s,
+          neuronAccountBalanceE8s: 540_000_000n,
+        })
+      ).toBe(60_000_000n);
+      expect(
+        minimumTopUpForRefreshE8s({
+          neuron,
+          identity: mockIdentity,
+          neuronMinimumStakeE8s,
+          neuronAccountBalanceE8s: 600_000_000n,
+        })
+      ).toBeUndefined();
+      expect(
+        minimumTopUpForRefreshE8s({
+          neuron,
+          identity: mockIdentity,
+          neuronMinimumStakeE8s,
+          neuronAccountBalanceE8s: 400_000_000n,
+        })
+      ).toBe(neuronMinimumStakeE8s);
+    });
+
     it("should return undefined if the minimum stake is not loaded", () => {
       const neuron = {
         ...mockNeuron,

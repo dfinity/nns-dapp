@@ -3105,6 +3105,9 @@ describe("neurons-services", () => {
           parameters: mockNetworkEconomics,
           certified: true,
         });
+        spyQueryAccountBalance.mockResolvedValue(
+          mockFullNeuron.cachedNeuronStake
+        );
       });
 
       it("should refuse an amount below the minimum stake", async () => {
@@ -3122,6 +3125,26 @@ describe("neurons-services", () => {
             { $amount: "1.00" }
           )
         );
+      });
+
+      it("should count ICP that is on the account but not in the stake", async () => {
+        spyQueryAccountBalance.mockResolvedValue(
+          mockFullNeuron.cachedNeuronStake + 50_000_000n
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(true);
+        expect(transferICP).toBeCalledTimes(1);
+        expect(spyQueryAccountBalance).toBeCalledWith({
+          icpAccountIdentifier: mockFullNeuron.accountIdentifier,
+          identity: new AnonymousIdentity(),
+          certified: false,
+        });
       });
 
       it("should accept the minimum stake", async () => {
@@ -3158,6 +3181,9 @@ describe("neurons-services", () => {
     it("should warn if governance refuses the refresh after the transfer", async () => {
       spyClaimOrRefresh.mockRejectedValueOnce(refreshRefusedError);
       spyConsoleError.mockReturnValue(undefined);
+      spyQueryAccountBalance.mockResolvedValue(
+        mockNeuron.fullNeuron.cachedNeuronStake + 50_000_000n
+      );
 
       const result = await topUpNeuron({
         neuron: mockNeuron,
@@ -3181,6 +3207,28 @@ describe("neurons-services", () => {
           }),
         },
       ]);
+    });
+
+    it("should not warn if the refused refresh has nothing to add to the stake", async () => {
+      vi.mocked(transferICP).mockResolvedValueOnce({
+        success: true,
+        alreadySent: true,
+      });
+      spyClaimOrRefresh.mockRejectedValueOnce(refreshRefusedError);
+      spyConsoleError.mockReturnValue(undefined);
+      spyQueryAccountBalance.mockResolvedValue(
+        mockNeuron.fullNeuron.cachedNeuronStake
+      );
+
+      const { success, stakeRefreshed } = await topUpNeuron({
+        neuron: mockNeuron,
+        amount: 0.5,
+        sourceAccount: mockMainAccount,
+      });
+
+      expect(success).toBe(true);
+      expect(stakeRefreshed).toBe(true);
+      expect(get(toastsStore)).toEqual([]);
     });
 
     it("should warn if the refresh fails after the transfer", async () => {

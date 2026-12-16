@@ -1244,17 +1244,21 @@ export const validTopUpAmount = ({
  * Governance refuses a refresh by a caller that is not the neuron controller
  * if the neuron account holds less than the minimum stake above the cached
  * stake. The app refreshes with the session identity, so a top-up of a
- * neuron that the session does not control must add at least the minimum
- * stake. Returns undefined if any amount refreshes the stake.
+ * neuron that the session does not control must bring the account to at
+ * least the minimum stake above the cached stake. ICP that is already on the
+ * account but not yet in the stake counts. Returns undefined if any amount
+ * refreshes the stake.
  */
 export const minimumTopUpForRefreshE8s = ({
   neuron,
   identity,
   neuronMinimumStakeE8s,
+  neuronAccountBalanceE8s,
 }: {
   neuron: NeuronInfo;
   identity: Identity | undefined | null;
   neuronMinimumStakeE8s: bigint | undefined;
+  neuronAccountBalanceE8s?: bigint;
 }): bigint | undefined => {
   if (isNullish(neuronMinimumStakeE8s) || isNullish(neuron.fullNeuron)) {
     return undefined;
@@ -1262,7 +1266,18 @@ export const minimumTopUpForRefreshE8s = ({
   const isController =
     nonNullish(identity) &&
     neuron.fullNeuron.controller === identity.getPrincipal().toText();
-  return isController ? undefined : neuronMinimumStakeE8s;
+  if (isController) {
+    return undefined;
+  }
+  const { cachedNeuronStake } = neuron.fullNeuron;
+  const unrefreshedE8s =
+    nonNullish(neuronAccountBalanceE8s) &&
+    neuronAccountBalanceE8s > cachedNeuronStake
+      ? neuronAccountBalanceE8s - cachedNeuronStake
+      : 0n;
+  return unrefreshedE8s >= neuronMinimumStakeE8s
+    ? undefined
+    : neuronMinimumStakeE8s - unrefreshedE8s;
 };
 
 // `ErrorType::PreconditionFailed` in the NNS governance canister.

@@ -171,6 +171,9 @@ describe("IncreaseNeuronStakeModal", () => {
     });
 
     it("should refuse an amount below the minimum stake if the session is not the controller", async () => {
+      vi.spyOn(ledgerApi, "queryAccountBalance").mockResolvedValue(
+        mockFullNeuron.cachedNeuronStake
+      );
       networkEconomicsStore.setParameters({
         parameters: mockNetworkEconomics,
         certified: true,

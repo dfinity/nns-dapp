@@ -4,7 +4,10 @@
   import { neuronMinimumStakeE8sStore } from "$lib/derived/network-economics.derived";
   import TransactionModal from "$lib/modals/transaction/TransactionModal.svelte";
   import { pollAccounts } from "$lib/services/icp-accounts.services";
-  import { topUpNeuron } from "$lib/services/neurons.services";
+  import {
+    getNeuronAccountBalanceE8s,
+    topUpNeuron,
+  } from "$lib/services/neurons.services";
   import { authStore } from "$lib/stores/auth.store";
   import { startBusy, stopBusy } from "$lib/stores/busy.store";
   import { i18n } from "$lib/stores/i18n";
@@ -19,7 +22,7 @@
   import { minimumTopUpForRefreshE8s } from "$lib/utils/neuron.utils";
   import { formatTokenE8s, numberToE8s } from "$lib/utils/token.utils";
   import type { WizardStep } from "$lib/gix";
-  import { isNullish } from "@dfinity/utils";
+  import { isNullish, nonNullish } from "@dfinity/utils";
   import type { NeuronInfo } from "@icp-sdk/canisters/nns";
   import { createEventDispatcher, onMount } from "svelte";
 
@@ -35,12 +38,27 @@
 
   let currentStep: WizardStep | undefined;
 
+  let neuronAccountBalanceE8s: bigint | undefined;
+  let balanceRequested = false;
+  const loadNeuronAccountBalance = async () => {
+    balanceRequested = true;
+    neuronAccountBalanceE8s = await getNeuronAccountBalanceE8s(
+      neuron.fullNeuron
+    );
+  };
+
   let minimumTopUpE8s: bigint | undefined;
   $: minimumTopUpE8s = minimumTopUpForRefreshE8s({
     neuron,
     identity: $authStore.identity,
     neuronMinimumStakeE8s: $neuronMinimumStakeE8sStore,
+    neuronAccountBalanceE8s,
   });
+
+  // The balance only matters if the session is not the controller.
+  $: if (nonNullish(minimumTopUpE8s) && !balanceRequested) {
+    loadNeuronAccountBalance();
+  }
 
   let validateAmount: ValidateAmountFn;
   $: validateAmount = ({ amount }) => {
