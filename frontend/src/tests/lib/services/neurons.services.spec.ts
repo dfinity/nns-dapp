@@ -3147,6 +3147,27 @@ describe("neurons-services", () => {
         });
       });
 
+      it("should show the exact remaining amount", async () => {
+        spyQueryAccountBalance.mockResolvedValue(
+          mockFullNeuron.cachedNeuronStake + 39_990_000n
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.6,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+        expectToastError(
+          replacePlaceholders(
+            en.error.amount_not_enough_top_up_not_controlled_neuron,
+            { $amount: "0.6001" }
+          )
+        );
+      });
+
       it("should accept the minimum stake", async () => {
         const { success, stakeRefreshed } = await topUpNeuron({
           neuron: notControlledNeuron,
@@ -3229,6 +3250,11 @@ describe("neurons-services", () => {
       expect(success).toBe(true);
       expect(stakeRefreshed).toBe(true);
       expect(get(toastsStore)).toEqual([]);
+      expect(spyQueryAccountBalance).toBeCalledWith({
+        icpAccountIdentifier: mockFullNeuron.accountIdentifier,
+        identity: new AnonymousIdentity(),
+        certified: true,
+      });
     });
 
     it("should warn if the refresh fails after the transfer", async () => {

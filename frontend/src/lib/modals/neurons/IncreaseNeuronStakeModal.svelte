@@ -71,7 +71,7 @@
     }
     return replacePlaceholders(
       $i18n.error.amount_not_enough_top_up_not_controlled_neuron,
-      { $amount: formatTokenE8s({ value: minimumTopUpE8s }) }
+      { $amount: formatTokenE8s({ value: minimumTopUpE8s, detailed: true }) }
     );
   };
 

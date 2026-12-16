@@ -1256,18 +1256,22 @@ export const reloadNeuron = (
   });
 };
 
-const queryNeuronAccountBalance = (fullNeuron: Neuron): Promise<bigint> =>
+const queryNeuronAccountBalance = (
+  fullNeuron: Neuron,
+  certified = false
+): Promise<bigint> =>
   queryAccountBalance({
     icpAccountIdentifier: fullNeuron.accountIdentifier,
     identity: new AnonymousIdentity(),
-    // This is just a fallback. Worst case a malicious node prevents us from
-    // refreshing the neuron but then it will be refreshed next time.
-    certified: false,
+    certified,
   });
 
-const neuronNeedsRefresh = async (fullNeuron: Neuron): Promise<boolean> =>
+const neuronNeedsRefresh = async (
+  fullNeuron: Neuron,
+  certified = false
+): Promise<boolean> =>
   fullNeuron.cachedNeuronStake !==
-  (await queryNeuronAccountBalance(fullNeuron));
+  (await queryNeuronAccountBalance(fullNeuron, certified));
 
 // Resolves to undefined if the balance cannot be read.
 export const getNeuronAccountBalanceE8s = async (
@@ -1292,7 +1296,8 @@ const isNeuronStakeUpToDate = async (neuronId: NeuronId): Promise<boolean> => {
     return false;
   }
   try {
-    return !(await neuronNeedsRefresh(fullNeuron));
+    // Certified, because the result decides if the top-up shows success.
+    return !(await neuronNeedsRefresh(fullNeuron, true));
   } catch (err) {
     console.error(err);
     return false;
@@ -1349,7 +1354,9 @@ export const topUpNeuron = async ({
   if (nonNullish(minimumTopUpE8s) && numberToE8s(amount) < minimumTopUpE8s) {
     toastsError({
       labelKey: "error.amount_not_enough_top_up_not_controlled_neuron",
-      substitutions: { $amount: formatTokenE8s({ value: minimumTopUpE8s }) },
+      substitutions: {
+        $amount: formatTokenE8s({ value: minimumTopUpE8s, detailed: true }),
+      },
     });
     return { success: false };
   }
@@ -1427,6 +1434,9 @@ export const refreshNeuronIfNeeded = async (
     return;
   }
 
+  // Not certified: this is just a fallback. Worst case a malicious node
+  // prevents us from refreshing the neuron but then it will be refreshed next
+  // time.
   if (await neuronNeedsRefresh(neuron.fullNeuron)) {
     const { refreshed } = await reloadNeuron(neuron.neuronId);
     if (refreshed) {
