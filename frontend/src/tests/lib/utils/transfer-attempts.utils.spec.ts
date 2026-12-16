@@ -3,6 +3,7 @@ import { StoreLocalStorageKey } from "$lib/constants/stores.constants";
 import { nowInBigIntNanoSeconds } from "$lib/utils/date.utils";
 import {
   clearTransferAttempt,
+  hasTransferAttempt,
   removeExpiredTransferAttempts,
   startTransferAttempt,
   toTransferKey,
@@ -169,6 +170,19 @@ describe("transfer-attempts.utils", () => {
       await removeExpiredTransferAttempts();
 
       expect(localStorage.getItem("other")).toBe("1");
+    });
+  });
+
+  describe("hasTransferAttempt", () => {
+    it("should be true only for a saved attempt in the window", async () => {
+      expect(hasTransferAttempt(key)).toBe(false);
+
+      await startTransferAttempt(key);
+      expect(hasTransferAttempt(key)).toBe(true);
+      expect(hasTransferAttempt("other")).toBe(false);
+
+      vi.setSystemTime(Date.now() + windowMillis);
+      expect(hasTransferAttempt(key)).toBe(false);
     });
   });
 

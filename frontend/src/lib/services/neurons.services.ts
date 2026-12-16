@@ -23,6 +23,7 @@ import { getAuthenticatedIdentity } from "$lib/services/auth.services";
 import {
   getAccountIdentity,
   getAccountIdentityByPrincipal,
+  hasPendingIcpTransfer,
   loadBalance,
   transferICP,
 } from "$lib/services/icp-accounts.services";
@@ -1340,17 +1341,23 @@ export const topUpNeuron = async ({
     identity: get(authStore).identity,
     neuronMinimumStakeE8s: get(neuronMinimumStakeE8sStore),
   };
+  // A retry of a saved attempt can only complete that attempt, so the
+  // minimum for a new transfer does not apply.
+  const isRetry = hasPendingIcpTransfer({
+    sourceAccount,
+    destinationAddress: neuron.fullNeuron.accountIdentifier,
+    amount,
+  });
   // The ledger is queried only if the session is not the controller.
-  const minimumTopUpE8s = nonNullish(
-    minimumTopUpForRefreshE8s(minimumTopUpParams)
-  )
-    ? minimumTopUpForRefreshE8s({
-        ...minimumTopUpParams,
-        neuronAccountBalanceE8s: await getNeuronAccountBalanceE8s(
-          neuron.fullNeuron
-        ),
-      })
-    : undefined;
+  const minimumTopUpE8s =
+    !isRetry && nonNullish(minimumTopUpForRefreshE8s(minimumTopUpParams))
+      ? minimumTopUpForRefreshE8s({
+          ...minimumTopUpParams,
+          neuronAccountBalanceE8s: await getNeuronAccountBalanceE8s(
+            neuron.fullNeuron
+          ),
+        })
+      : undefined;
   if (nonNullish(minimumTopUpE8s) && numberToE8s(amount) < minimumTopUpE8s) {
     toastsError({
       labelKey: "error.amount_not_enough_top_up_not_controlled_neuron",

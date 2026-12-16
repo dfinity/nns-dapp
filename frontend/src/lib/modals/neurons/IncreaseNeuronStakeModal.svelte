@@ -3,7 +3,10 @@
   import { mainTransactionFeeStoreAsToken } from "$lib/derived/main-transaction-fee.derived";
   import { neuronMinimumStakeE8sStore } from "$lib/derived/network-economics.derived";
   import TransactionModal from "$lib/modals/transaction/TransactionModal.svelte";
-  import { pollAccounts } from "$lib/services/icp-accounts.services";
+  import {
+    hasPendingIcpTransfer,
+    pollAccounts,
+  } from "$lib/services/icp-accounts.services";
   import {
     getNeuronAccountBalanceE8s,
     topUpNeuron,
@@ -61,11 +64,23 @@
   }
 
   let validateAmount: ValidateAmountFn;
-  $: validateAmount = ({ amount }) => {
+  $: validateAmount = ({ amount, selectedAccount }) => {
     if (
       isNullish(amount) ||
       isNullish(minimumTopUpE8s) ||
       numberToE8s(amount) >= minimumTopUpE8s
+    ) {
+      return undefined;
+    }
+    // A retry of a saved attempt can only complete that attempt.
+    if (
+      nonNullish(selectedAccount) &&
+      nonNullish(neuron.fullNeuron) &&
+      hasPendingIcpTransfer({
+        sourceAccount: selectedAccount,
+        destinationAddress: neuron.fullNeuron.accountIdentifier,
+        amount,
+      })
     ) {
       return undefined;
     }

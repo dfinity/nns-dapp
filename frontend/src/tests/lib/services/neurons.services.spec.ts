@@ -3168,6 +3168,26 @@ describe("neurons-services", () => {
         );
       });
 
+      it("should accept a retry of a saved attempt below the minimum", async () => {
+        vi.spyOn(icpAccountsServices, "hasPendingIcpTransfer").mockReturnValue(
+          true
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(true);
+        expect(transferICP).toBeCalledTimes(1);
+        expect(icpAccountsServices.hasPendingIcpTransfer).toBeCalledWith({
+          sourceAccount: mockMainAccount,
+          destinationAddress: mockFullNeuron.accountIdentifier,
+          amount: 0.5,
+        });
+      });
+
       it("should accept the minimum stake", async () => {
         const { success, stakeRefreshed } = await topUpNeuron({
           neuron: notControlledNeuron,

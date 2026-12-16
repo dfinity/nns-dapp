@@ -2,6 +2,7 @@ import * as ledgerApi from "$lib/api/icp-ledger.api";
 import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import { toastsStore } from "$lib/gix";
 import IncreaseNeuronStakeModal from "$lib/modals/neurons/IncreaseNeuronStakeModal.svelte";
+import * as icpAccountsServices from "$lib/services/icp-accounts.services";
 import * as neuronsServices from "$lib/services/neurons.services";
 import { topUpNeuron } from "$lib/services/neurons.services";
 import { networkEconomicsStore } from "$lib/stores/network-economics.store";
@@ -208,6 +209,37 @@ describe("IncreaseNeuronStakeModal", () => {
       expect(participateButton?.hasAttribute("disabled")).toBe(true);
 
       input && fireEvent.input(input, { target: { value: "1" } });
+      await waitFor(() =>
+        expect(participateButton?.hasAttribute("disabled")).toBe(false)
+      );
+    });
+
+    it("should accept a retry of a saved attempt below the minimum stake", async () => {
+      vi.spyOn(ledgerApi, "queryAccountBalance").mockResolvedValue(
+        mockFullNeuron.cachedNeuronStake
+      );
+      vi.spyOn(icpAccountsServices, "hasPendingIcpTransfer").mockReturnValue(
+        true
+      );
+      networkEconomicsStore.setParameters({
+        parameters: mockNetworkEconomics,
+        certified: true,
+      });
+
+      const { getByTestId, container } = await renderTransactionModal({
+        ...mockNeuron,
+        fullNeuron: {
+          ...mockFullNeuron,
+          controller: "aaaaa-aa",
+        },
+      });
+
+      await waitFor(() =>
+        expect(getByTestId("transaction-step-1")).toBeInTheDocument()
+      );
+      const participateButton = getByTestId("transaction-button-next");
+      const input = container.querySelector("input[name='amount']");
+      input && fireEvent.input(input, { target: { value: "0.5" } });
       await waitFor(() =>
         expect(participateButton?.hasAttribute("disabled")).toBe(false)
       );

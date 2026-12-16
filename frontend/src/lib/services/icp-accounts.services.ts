@@ -53,6 +53,7 @@ import {
 } from "$lib/utils/icp-transactions.utils";
 import {
   clearTransferAttempt,
+  hasTransferAttempt,
   startTransferAttempt,
   toTransferKey,
   type TransferAttempt,
@@ -301,6 +302,59 @@ export const addSubAccount = async ({
   }
 };
 
+const toIcpTransferKey = ({
+  sourceIdentifier,
+  to,
+  amountE8s,
+  feeE8s,
+  icpMemo,
+  icrc1Memo,
+}: {
+  sourceIdentifier: string;
+  to: string;
+  amountE8s: bigint;
+  feeE8s: bigint;
+  icpMemo?: bigint;
+  icrc1Memo?: Uint8Array;
+}): string =>
+  toTransferKey({
+    ledgerCanisterId: LEDGER_CANISTER_ID.toText(),
+    source: sourceIdentifier,
+    destination: toIcpAccountIdentifier(to).toLowerCase(),
+    amount: amountE8s,
+    fee: feeE8s,
+    // A legacy transfer with no memo uses the memo 0.
+    memo: nonNullish(icrc1Memo) ? `icrc1:${icrc1Memo}` : `icp:${icpMemo ?? 0n}`,
+  });
+
+/**
+ * True if a retry of this transfer with no memo would reuse the timestamp of
+ * an earlier attempt, so that the ledger can reject it as a duplicate.
+ */
+export const hasPendingIcpTransfer = ({
+  sourceAccount,
+  destinationAddress,
+  amount,
+}: {
+  sourceAccount: Account;
+  destinationAddress: string;
+  amount: number;
+}): boolean => {
+  try {
+    return hasTransferAttempt(
+      toIcpTransferKey({
+        sourceIdentifier: sourceAccount.identifier,
+        to: destinationAddress,
+        amountE8s: TokenAmount.fromNumber({ amount, token: ICPToken }).toE8s(),
+        feeE8s: get(mainTransactionFeeE8sStore),
+      })
+    );
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+};
+
 export const transferICP = async ({
   sourceAccount,
   destinationAddress: to,
@@ -346,16 +400,13 @@ export const transferICP = async ({
         : undefined;
 
     attempt = await startTransferAttempt(
-      toTransferKey({
-        ledgerCanisterId: LEDGER_CANISTER_ID.toText(),
-        source: identifier,
-        destination: toIcpAccountIdentifier(to).toLowerCase(),
-        amount: tokenAmount.toE8s(),
-        fee: feeE8s,
-        // A legacy transfer with no memo uses the memo 0.
-        memo: nonNullish(icrc1Memo)
-          ? `icrc1:${icrc1Memo}`
-          : `icp:${icpMemo ?? 0n}`,
+      toIcpTransferKey({
+        sourceIdentifier: identifier,
+        to,
+        amountE8s: tokenAmount.toE8s(),
+        feeE8s,
+        icpMemo,
+        icrc1Memo,
       })
     );
     const { createdAt } = attempt;
