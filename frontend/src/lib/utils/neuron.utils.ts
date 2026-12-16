@@ -1270,11 +1270,11 @@ export const minimumTopUpForRefreshE8s = ({
     return undefined;
   }
   const { cachedNeuronStake } = neuron.fullNeuron;
-  const unrefreshedE8s =
-    nonNullish(neuronAccountBalanceE8s) &&
-    neuronAccountBalanceE8s > cachedNeuronStake
-      ? neuronAccountBalanceE8s - cachedNeuronStake
-      : 0n;
+  // Negative if the balance is below the stake: the top-up must also cover
+  // that difference.
+  const unrefreshedE8s = nonNullish(neuronAccountBalanceE8s)
+    ? neuronAccountBalanceE8s - cachedNeuronStake
+    : 0n;
   return unrefreshedE8s >= neuronMinimumStakeE8s
     ? undefined
     : neuronMinimumStakeE8s - unrefreshedE8s;

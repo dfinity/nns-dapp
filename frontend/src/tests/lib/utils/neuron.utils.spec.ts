@@ -3128,9 +3128,17 @@ describe("neuron-utils", () => {
           neuron,
           identity: mockIdentity,
           neuronMinimumStakeE8s,
-          neuronAccountBalanceE8s: 400_000_000n,
+          neuronAccountBalanceE8s: 500_000_000n,
         })
       ).toBe(neuronMinimumStakeE8s);
+      expect(
+        minimumTopUpForRefreshE8s({
+          neuron,
+          identity: mockIdentity,
+          neuronMinimumStakeE8s,
+          neuronAccountBalanceE8s: 490_000_000n,
+        })
+      ).toBe(110_000_000n);
     });
 
     it("should return undefined if the minimum stake is not loaded", () => {
