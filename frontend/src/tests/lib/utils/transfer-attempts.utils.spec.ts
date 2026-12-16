@@ -5,6 +5,7 @@ import {
   clearTransferAttempt,
   hasTransferAttempt,
   removeExpiredTransferAttempts,
+  resumeTransferAttempt,
   startTransferAttempt,
   toTransferKey,
 } from "$lib/utils/transfer-attempts.utils";
@@ -170,6 +171,39 @@ describe("transfer-attempts.utils", () => {
       await removeExpiredTransferAttempts();
 
       expect(localStorage.getItem("other")).toBe("1");
+    });
+  });
+
+  describe("resumeTransferAttempt", () => {
+    it("should return the saved attempt", async () => {
+      const { createdAt } = await startTransferAttempt(key);
+
+      expect(await resumeTransferAttempt(key)).toEqual({
+        key,
+        createdAt,
+        isRetry: true,
+      });
+    });
+
+    it("should save nothing if there is no attempt", async () => {
+      expect(await resumeTransferAttempt(key)).toBeUndefined();
+      expect(localStorage.getItem(itemKey(key))).toBeNull();
+    });
+
+    it("should ignore an expired attempt", async () => {
+      await startTransferAttempt(key);
+      vi.setSystemTime(Date.now() + windowMillis);
+
+      expect(await resumeTransferAttempt(key)).toBeUndefined();
+    });
+
+    it("should read the attempt in the lock of all tabs", async () => {
+      await resumeTransferAttempt(key);
+
+      expect(request).toBeCalledWith(
+        StoreLocalStorageKey.TransferAttempts,
+        expect.any(Function)
+      );
     });
   });
 

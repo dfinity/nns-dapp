@@ -54,6 +54,7 @@ import {
 import {
   clearTransferAttempt,
   hasTransferAttempt,
+  resumeTransferAttempt,
   startTransferAttempt,
   toTransferKey,
   type TransferAttempt,
@@ -405,19 +406,19 @@ export const transferICP = async ({
         ? encodeMemoToIcrc1(memo)
         : undefined;
 
-    attempt = await startTransferAttempt(
-      toIcpTransferKey({
-        sourceIdentifier: identifier,
-        to,
-        amountE8s: tokenAmount.toE8s(),
-        feeE8s,
-        icpMemo,
-        icrc1Memo,
-      })
-    );
+    const transferKey = toIcpTransferKey({
+      sourceIdentifier: identifier,
+      to,
+      amountE8s: tokenAmount.toE8s(),
+      feeE8s,
+      icpMemo,
+      icrc1Memo,
+    });
+    attempt = retryOnly
+      ? await resumeTransferAttempt(transferKey)
+      : await startTransferAttempt(transferKey);
 
-    if (retryOnly && !attempt.isRetry) {
-      await clearTransferAttempt(attempt);
+    if (isNullish(attempt)) {
       return { success: false, retryUnavailable: true };
     }
     const { createdAt } = attempt;
