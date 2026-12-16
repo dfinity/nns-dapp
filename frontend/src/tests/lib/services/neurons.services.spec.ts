@@ -3272,6 +3272,32 @@ describe("neurons-services", () => {
         expectToastError(en.error.top_up_neuron_minimum_unknown);
       });
 
+      it("should use the latest stake of the neuron", async () => {
+        const refreshedStake = mockFullNeuron.cachedNeuronStake + 50_000_000n;
+        spyQueryAccountBalance.mockResolvedValue(refreshedStake);
+        neuronsStore.setNeurons({
+          neurons: [
+            {
+              ...notControlledNeuron,
+              fullNeuron: {
+                ...notControlledNeuron.fullNeuron,
+                cachedNeuronStake: refreshedStake,
+              },
+            },
+          ],
+          certified: true,
+        });
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+      });
+
       it("should accept the minimum stake", async () => {
         const { success, stakeRefreshed } = await topUpNeuron({
           neuron: notControlledNeuron,

@@ -1311,12 +1311,17 @@ const isNeuronStakeUpToDate = async (neuronId: NeuronId): Promise<boolean> => {
  * the stake because the session is not the neuron controller.
  */
 const assertTopUpRefreshesStake = async ({
-  neuron,
+  neuron: neuronSnapshot,
   amount,
 }: {
   neuron: NeuronInfo;
   amount: number;
 }): Promise<boolean> => {
+  // The stake can change while the form is open.
+  const neuron =
+    get(neuronsStore).neurons?.find(
+      ({ neuronId }) => neuronId === neuronSnapshot.neuronId
+    ) ?? neuronSnapshot;
   const identity = get(authStore).identity;
   if (
     isNullish(neuron.fullNeuron) ||

@@ -13,6 +13,7 @@
   } from "$lib/services/neurons.services";
   import { authStore } from "$lib/stores/auth.store";
   import { startBusy, stopBusy } from "$lib/stores/busy.store";
+  import { neuronsStore } from "$lib/stores/neurons.store";
   import { i18n } from "$lib/stores/i18n";
   import { toastsSuccess } from "$lib/stores/toasts.store";
   import type {
@@ -50,9 +51,16 @@
     );
   };
 
+  // The stake can change while the form is open.
+  let latestNeuron: NeuronInfo;
+  $: latestNeuron =
+    $neuronsStore.neurons?.find(
+      ({ neuronId }) => neuronId === neuron.neuronId
+    ) ?? neuron;
+
   let minimumTopUpE8s: bigint | undefined;
   $: minimumTopUpE8s = minimumTopUpForRefreshE8s({
-    neuron,
+    neuron: latestNeuron,
     identity: $authStore.identity,
     neuronMinimumStakeE8s: $neuronMinimumStakeE8sStore,
     neuronAccountBalanceE8s,
