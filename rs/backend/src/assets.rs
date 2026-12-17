@@ -271,7 +271,11 @@ fn content_type_of(request_path: &str) -> Option<&'static str> {
     }
     // ii-alternative-origins needs to be set as JSON even though it has no file extension
     // https://internetcomputer.org/docs/current/developer-docs/integrations/internet-identity/alternative-origins#listing-origins
-    if request_path.ends_with("ii-alternative-origins") || request_path.ends_with("ic-architecture") {
+    // ii-notification-senders lists the canisters that can send notifications to the users of this origin.
+    if request_path.ends_with("ii-alternative-origins")
+        || request_path.ends_with("ii-notification-senders")
+        || request_path.ends_with("ic-architecture")
+    {
         return Some("application/json");
     }
     // The body of ii-derivation-origin is one origin on one line.
@@ -593,6 +597,10 @@ fn well_known_files_have_the_correct_content_type() {
     );
     assert_eq!(
         content_type_of("/.well-known/ii-alternative-origins"),
+        Some("application/json")
+    );
+    assert_eq!(
+        content_type_of("/.well-known/ii-notification-senders"),
         Some("application/json")
     );
     assert_eq!(content_type_of("/.well-known/ii-derivation-origin"), Some("text/plain"));
