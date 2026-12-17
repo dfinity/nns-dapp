@@ -66,6 +66,7 @@ RUN cargo --version
 # timestamps being older)
 WORKDIR /build
 COPY rust-toolchain.toml .
+COPY .cargo/config.toml .cargo/config.toml
 COPY Cargo.lock .
 COPY Cargo.toml .
 COPY rs/backend/Cargo.toml rs/backend/Cargo.toml
