@@ -271,7 +271,11 @@ fn content_type_of(request_path: &str) -> Option<&'static str> {
     }
     // ii-alternative-origins needs to be set as JSON even though it has no file extension
     // https://internetcomputer.org/docs/current/developer-docs/integrations/internet-identity/alternative-origins#listing-origins
-    if request_path.ends_with("ii-alternative-origins") || request_path.ends_with("ic-architecture") {
+    // ii-notification-senders lists the canisters that can send notifications to the users of this origin.
+    if request_path.ends_with("ii-alternative-origins")
+        || request_path.ends_with("ii-notification-senders")
+        || request_path.ends_with("ic-architecture")
+    {
         return Some("application/json");
     }
     // The body of ii-derivation-origin is one origin on one line.
@@ -429,11 +433,15 @@ pub fn init_assets() {
     insert_service_discoverability_files();
 }
 
-/// Adds the files that let an AI agent find this canister from the app URL.
+/// Adds the files that let an AI agent find this canister from the app URL,
+/// and the list of canisters that can notify the users of this origin.
 ///
 /// The canister serves the files only if the `II_DERIVATION_ORIGIN` argument
 /// is set.  Only mainnet sets it.  The `ic-architecture` manifest opts the app
 /// into ICP MCP, so beta and test deployments must not serve it.
+///
+/// The files are not compressed.  Internet Identity reads the sender list with
+/// an HTTPS outcall and parses the body as JSON, with no decompression.
 ///
 /// See <https://docs.internetcomputer.org/guides/frontends/service-discoverability/>
 fn insert_service_discoverability_files() {
@@ -443,6 +451,10 @@ fn insert_service_discoverability_files() {
     let manifest = ic_architecture_manifest(&ic_cdk::api::canister_self().to_string());
     insert_asset(IC_ARCHITECTURE_PATH, Asset::new(manifest.into_bytes()));
     insert_asset(II_DERIVATION_ORIGIN_PATH, Asset::new(origin.into_bytes()));
+    insert_asset(
+        II_NOTIFICATION_SENDERS_PATH,
+        Asset::new(II_NOTIFICATION_SENDERS.as_bytes().to_vec()),
+    );
 }
 
 /// The path of the manifest that lists the canisters of the app.
@@ -450,6 +462,13 @@ const IC_ARCHITECTURE_PATH: &str = "/.well-known/ic-architecture";
 
 /// The path of the file that gives the Internet Identity derivation origin.
 const II_DERIVATION_ORIGIN_PATH: &str = "/.well-known/ii-derivation-origin";
+
+/// The path of the file that lists the canisters that can send notifications,
+/// through Internet Identity, to the users of this origin.
+const II_NOTIFICATION_SENDERS_PATH: &str = "/.well-known/ii-notification-senders";
+
+/// The sender list.  It holds only the governance app backend canister.
+const II_NOTIFICATION_SENDERS: &str = r#"{"senders": ["mc7vh-sqaaa-aaaai-q33na-cai"]}"#;
 
 /// Returns the value of the `II_DERIVATION_ORIGIN` argument, if it is not empty.
 fn ii_derivation_origin(args: &[(String, String)]) -> Option<String> {
@@ -593,6 +612,10 @@ fn well_known_files_have_the_correct_content_type() {
     );
     assert_eq!(
         content_type_of("/.well-known/ii-alternative-origins"),
+        Some("application/json")
+    );
+    assert_eq!(
+        content_type_of("/.well-known/ii-notification-senders"),
         Some("application/json")
     );
     assert_eq!(content_type_of("/.well-known/ii-derivation-origin"), Some("text/plain"));
