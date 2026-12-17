@@ -53,6 +53,8 @@ import {
 } from "$lib/utils/icp-transactions.utils";
 import {
   clearTransferAttempt,
+  hasTransferAttempt,
+  resumeTransferAttempt,
   startTransferAttempt,
   toTransferKey,
   type TransferAttempt,
@@ -301,16 +303,75 @@ export const addSubAccount = async ({
   }
 };
 
+const toIcpTransferKey = ({
+  sourceIdentifier,
+  to,
+  amountE8s,
+  feeE8s,
+  icpMemo,
+  icrc1Memo,
+}: {
+  sourceIdentifier: string;
+  to: string;
+  amountE8s: bigint;
+  feeE8s: bigint;
+  icpMemo?: bigint;
+  icrc1Memo?: Uint8Array;
+}): string =>
+  toTransferKey({
+    ledgerCanisterId: LEDGER_CANISTER_ID.toText(),
+    source: sourceIdentifier,
+    destination: toIcpAccountIdentifier(to).toLowerCase(),
+    amount: amountE8s,
+    fee: feeE8s,
+    // A legacy transfer with no memo uses the memo 0.
+    memo: nonNullish(icrc1Memo) ? `icrc1:${icrc1Memo}` : `icp:${icpMemo ?? 0n}`,
+  });
+
+/**
+ * True if a retry of this transfer with no memo would reuse the timestamp of
+ * an earlier attempt, so that the ledger can reject it as a duplicate.
+ */
+export const hasPendingIcpTransfer = ({
+  sourceAccount,
+  destinationAddress,
+  amount,
+}: {
+  sourceAccount: Account;
+  destinationAddress: string;
+  amount: number;
+}): boolean => {
+  try {
+    return hasTransferAttempt(
+      toIcpTransferKey({
+        sourceIdentifier: sourceAccount.identifier,
+        to: destinationAddress,
+        amountE8s: TokenAmount.fromNumber({ amount, token: ICPToken }).toE8s(),
+        feeE8s: get(mainTransactionFeeE8sStore),
+      })
+    );
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+};
+
 export const transferICP = async ({
   sourceAccount,
   destinationAddress: to,
   amount,
   memo,
-}: NewTransaction): Promise<{
+  retryOnly = false,
+}: NewTransaction & {
+  // Sends only if it reuses the timestamp of a saved attempt.
+  retryOnly?: boolean;
+}): Promise<{
   success: boolean;
   err?: string;
   alreadySent?: boolean;
   unknownOutcome?: boolean;
+  // Set if `retryOnly` is true and no saved attempt was found.
+  retryUnavailable?: boolean;
 }> => {
   let attempt: TransferAttempt | undefined;
 
@@ -345,19 +406,21 @@ export const transferICP = async ({
         ? encodeMemoToIcrc1(memo)
         : undefined;
 
-    attempt = await startTransferAttempt(
-      toTransferKey({
-        ledgerCanisterId: LEDGER_CANISTER_ID.toText(),
-        source: identifier,
-        destination: toIcpAccountIdentifier(to).toLowerCase(),
-        amount: tokenAmount.toE8s(),
-        fee: feeE8s,
-        // A legacy transfer with no memo uses the memo 0.
-        memo: nonNullish(icrc1Memo)
-          ? `icrc1:${icrc1Memo}`
-          : `icp:${icpMemo ?? 0n}`,
-      })
-    );
+    const transferKey = toIcpTransferKey({
+      sourceIdentifier: identifier,
+      to,
+      amountE8s: tokenAmount.toE8s(),
+      feeE8s,
+      icpMemo,
+      icrc1Memo,
+    });
+    attempt = retryOnly
+      ? await resumeTransferAttempt(transferKey)
+      : await startTransferAttempt(transferKey);
+
+    if (isNullish(attempt)) {
+      return { success: false, retryUnavailable: true };
+    }
     const { createdAt } = attempt;
 
     await (validIcrcAddress

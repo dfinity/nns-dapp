@@ -27,3 +27,9 @@ export const neuronMinimumDissolveDelayToVoteSeconds: Readable<bigint> =
         ?.neuronMinimumDissolveDelayToVoteSeconds ??
       BigInt(NNS_MINIMUM_DISSOLVE_DELAY_TO_VOTE)
   );
+
+export const neuronMinimumStakeE8sStore: Readable<bigint | undefined> = derived(
+  networkEconomicsStore,
+  ($networkEconomicsStore) =>
+    $networkEconomicsStore.parameters?.neuronMinimumStake
+);

@@ -123,6 +123,27 @@ export const startTransferAttempt = (key: string): Promise<TransferAttempt> =>
     return { key, createdAt, isRetry: nonNullish(savedCreatedAt) };
   });
 
+/**
+ * Returns the saved attempt of the key, or undefined if there is none.
+ * Unlike `startTransferAttempt`, it never saves a new timestamp, so that no
+ * other tab can reuse one.
+ */
+export const resumeTransferAttempt = (
+  key: string
+): Promise<TransferAttempt | undefined> =>
+  withAttemptsLock(() => {
+    const saved = readAttempt(toItemKey(key));
+    return nonNullish(saved) && isValidAttempt(saved)
+      ? { key, createdAt: saved, isRetry: true }
+      : undefined;
+  });
+
+/** True if a retry with this key would reuse a saved timestamp. */
+export const hasTransferAttempt = (key: string): boolean => {
+  const saved = readAttempt(toItemKey(key));
+  return nonNullish(saved) && isValidAttempt(saved);
+};
+
 /** Keeps a newer attempt with the same key, for example from another tab. */
 export const clearTransferAttempt = ({
   key,

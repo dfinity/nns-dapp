@@ -19,6 +19,7 @@ import {
   getAccountIdentity,
   getAccountIdentityByPrincipal,
   getOrCreateAccount,
+  hasPendingIcpTransfer,
   initAccounts,
   loadBalance,
   pollAccounts,
@@ -779,6 +780,17 @@ describe("icp-accounts.services", () => {
         expect(createdAtOfCall(1)).toEqual(createdAtOfCall(0));
       });
 
+      it("should report the saved attempt as pending", async () => {
+        expect(hasPendingIcpTransfer(transferICPParams)).toBe(true);
+        expect(hasPendingIcpTransfer({ ...transferICPParams, amount: 2 })).toBe(
+          false
+        );
+
+        await transferICP(transferICPParams);
+
+        expect(hasPendingIcpTransfer(transferICPParams)).toBe(false);
+      });
+
       it("should reuse the timestamp for an equivalent ICP memo", async () => {
         localStorage.clear();
         spySendICP.mockClear();
@@ -820,6 +832,26 @@ describe("icp-accounts.services", () => {
         await transferICP(transferICPParams);
 
         expect(createdAtOfCall(2)).toEqual(createdAtOfCall(0));
+      });
+
+      it("should send a retry-only transfer with the saved timestamp", async () => {
+        await transferICP({ ...transferICPParams, retryOnly: true });
+
+        expect(createdAtOfCall(1)).toEqual(createdAtOfCall(0));
+      });
+
+      it("should not send a retry-only transfer without a saved attempt", async () => {
+        const result = await transferICP({
+          ...transferICPParams,
+          amount: 2,
+          retryOnly: true,
+        });
+
+        expect(result).toEqual({ success: false, retryUnavailable: true });
+        expect(spySendICP).toBeCalledTimes(1);
+        expect(hasPendingIcpTransfer({ ...transferICPParams, amount: 2 })).toBe(
+          false
+        );
       });
 
       it("should use a new timestamp for another amount", async () => {

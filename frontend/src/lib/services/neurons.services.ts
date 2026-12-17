@@ -14,6 +14,7 @@ import {
 import { FORCE_CALL_STRATEGY } from "$lib/constants/mockable.constants";
 import { icpAccountsStore } from "$lib/derived/icp-accounts.derived";
 import { mainTransactionFeeE8sStore } from "$lib/derived/main-transaction-fee.derived";
+import { neuronMinimumStakeE8sStore } from "$lib/derived/network-economics.derived";
 import { definedNeuronsStore } from "$lib/derived/neurons.derived";
 import type { LedgerIdentity } from "$lib/identities/ledger.identity";
 import { getLedgerIdentityProxy } from "$lib/proxy/icp-ledger.services.proxy";
@@ -22,10 +23,12 @@ import { getAuthenticatedIdentity } from "$lib/services/auth.services";
 import {
   getAccountIdentity,
   getAccountIdentityByPrincipal,
+  hasPendingIcpTransfer,
   loadBalance,
   transferICP,
 } from "$lib/services/icp-accounts.services";
 import { assertLedgerVersion } from "$lib/services/icp-ledger.services";
+import { loadNetworkEconomicsParameters } from "$lib/services/network-economics.services";
 import {
   queryAndUpdate,
   type QueryAndUpdateStrategy,
@@ -59,12 +62,14 @@ import { translate } from "$lib/utils/i18n.utils";
 import {
   canBeMerged,
   followeesByTopic,
+  getRefreshRefusedMinimumStakeE8s,
   hasAutoStakeMaturityOn,
   hasJoinedCommunityFund,
   isEnoughToStakeNeuron,
   isHotKeyControllable,
   isIdentityController,
   isNeuronControlledByHardwareWallet,
+  minimumTopUpForRefreshE8s,
   userAuthorizedNeuron,
   validTopUpAmount,
 } from "$lib/utils/neuron.utils";
@@ -73,7 +78,7 @@ import {
   getNnsTopicFollowings,
   removeNnsNeuronFromFollowingsByTopics,
 } from "$lib/utils/nns-topics.utils";
-import { numberToE8s } from "$lib/utils/token.utils";
+import { formatTokenE8s, numberToE8s } from "$lib/utils/token.utils";
 import { isNullish, nonNullish } from "@dfinity/utils";
 import type {
   AccountIdentifierHex,
@@ -1186,18 +1191,31 @@ export const loadNeuron = ({
   });
 };
 
+interface NeuronRefreshResult {
+  refreshed: boolean;
+  // Set if governance refused the refresh because the caller is not the
+  // controller and the top-up is below the minimum stake.
+  refusedMinimumStakeE8s?: bigint;
+}
+
 // Never rejects, so that a failed reload does not block the next reload of the
 // same neuron.
 const claimOrRefreshAndLoadNeuron = async (
   neuronId: NeuronId
-): Promise<void> => {
+): Promise<NeuronRefreshResult> => {
+  let refreshResult: NeuronRefreshResult;
   try {
     const identity = await getAuthenticatedIdentity();
     // To update the neuron stake with the subaccount balance
     await governanceApiService.claimOrRefreshNeuron({ identity, neuronId });
+    refreshResult = { refreshed: true };
   } catch (err) {
     // The neuron is loaded anyway.
     console.error(err);
+    refreshResult = {
+      refreshed: false,
+      refusedMinimumStakeE8s: getRefreshRefusedMinimumStakeE8s(err),
+    };
   }
 
   try {
@@ -1216,15 +1234,19 @@ const claimOrRefreshAndLoadNeuron = async (
   } catch (err) {
     console.error(err);
   }
+
+  return refreshResult;
 };
 
 // The governance canister rejects a claim or refresh while another command
 // on the same neuron is in progress ("Neuron has an ongoing ledger update.").
-const pendingNeuronReloads = new Map<NeuronId, Promise<void>>();
+const pendingNeuronReloads = new Map<NeuronId, Promise<NeuronRefreshResult>>();
 
 // Resolves when the load attempt is complete, also if it failed.
 // Reloads of the same neuron run one after the other.
-export const reloadNeuron = (neuronId: NeuronId): Promise<void> => {
+export const reloadNeuron = (
+  neuronId: NeuronId
+): Promise<NeuronRefreshResult> => {
   const run = () => claimOrRefreshAndLoadNeuron(neuronId);
   const previous = pendingNeuronReloads.get(neuronId) ?? Promise.resolve();
   const reload = previous.then(run, run);
@@ -1234,6 +1256,108 @@ export const reloadNeuron = (neuronId: NeuronId): Promise<void> => {
       pendingNeuronReloads.delete(neuronId);
     }
   });
+};
+
+const queryNeuronAccountBalance = (
+  fullNeuron: Neuron,
+  certified = false
+): Promise<bigint> =>
+  queryAccountBalance({
+    icpAccountIdentifier: fullNeuron.accountIdentifier,
+    identity: new AnonymousIdentity(),
+    certified,
+  });
+
+const neuronNeedsRefresh = async (
+  fullNeuron: Neuron,
+  certified = false
+): Promise<boolean> =>
+  fullNeuron.cachedNeuronStake !==
+  (await queryNeuronAccountBalance(fullNeuron, certified));
+
+// Resolves to undefined if the balance cannot be read.
+export const getNeuronAccountBalanceE8s = async (
+  fullNeuron: Neuron | undefined
+): Promise<bigint | undefined> => {
+  if (isNullish(fullNeuron)) {
+    return undefined;
+  }
+  try {
+    return await queryNeuronAccountBalance(fullNeuron);
+  } catch (err) {
+    console.error(err);
+    return undefined;
+  }
+};
+
+const isNeuronStakeUpToDate = async (neuronId: NeuronId): Promise<boolean> => {
+  const fullNeuron = get(neuronsStore).neurons?.find(
+    (neuron) => neuron.neuronId === neuronId
+  )?.fullNeuron;
+  if (isNullish(fullNeuron)) {
+    return false;
+  }
+  try {
+    // Certified, because the result decides if the top-up shows success.
+    return !(await neuronNeedsRefresh(fullNeuron, true));
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+};
+
+/**
+ * Resolves to false, after an error toast, if the top-up would not increase
+ * the stake because the session is not the neuron controller.
+ */
+const assertTopUpRefreshesStake = async ({
+  neuron: neuronSnapshot,
+  amount,
+}: {
+  neuron: NeuronInfo;
+  amount: number;
+}): Promise<boolean> => {
+  // The stake can change while the form is open.
+  const neuron =
+    get(neuronsStore).neurons?.find(
+      ({ neuronId }) => neuronId === neuronSnapshot.neuronId
+    ) ?? neuronSnapshot;
+  const identity = get(authStore).identity;
+  if (
+    isNullish(neuron.fullNeuron) ||
+    isIdentityController({ neuron, identity })
+  ) {
+    return true;
+  }
+
+  // The app loads the parameters at startup, but that load can fail.
+  if (isNullish(get(neuronMinimumStakeE8sStore))) {
+    await loadNetworkEconomicsParameters();
+  }
+  const neuronMinimumStakeE8s = get(neuronMinimumStakeE8sStore);
+  if (isNullish(neuronMinimumStakeE8s)) {
+    toastsError({ labelKey: "error.top_up_neuron_minimum_unknown" });
+    return false;
+  }
+
+  const minimumTopUpE8s = minimumTopUpForRefreshE8s({
+    neuron,
+    identity,
+    neuronMinimumStakeE8s,
+    neuronAccountBalanceE8s: await getNeuronAccountBalanceE8s(
+      neuron.fullNeuron
+    ),
+  });
+  if (nonNullish(minimumTopUpE8s) && numberToE8s(amount) < minimumTopUpE8s) {
+    toastsError({
+      labelKey: "error.amount_not_enough_top_up_not_controlled_neuron",
+      substitutions: {
+        $amount: formatTokenE8s({ value: minimumTopUpE8s, detailed: true }),
+      },
+    });
+    return false;
+  }
+  return true;
 };
 
 export const topUpNeuron = async ({
@@ -1248,6 +1372,8 @@ export const topUpNeuron = async ({
   success: boolean;
   unknownOutcome?: boolean;
   alreadySent?: boolean;
+  // Set after a successful transfer: false if the stake was not refreshed.
+  stakeRefreshed?: boolean;
 }> => {
   if (neuron.fullNeuron?.accountIdentifier === undefined) {
     toastsError({
@@ -1265,30 +1391,74 @@ export const topUpNeuron = async ({
     return { success: false };
   }
 
-  const { success, unknownOutcome, alreadySent } = await transferICP({
+  // A retry of a saved attempt can only complete that attempt, so the
+  // minimum for a new transfer does not apply.
+  const isRetry = hasPendingIcpTransfer({
     sourceAccount,
-    destinationAddress: neuron.fullNeuron?.accountIdentifier,
+    destinationAddress: neuron.fullNeuron.accountIdentifier,
     amount,
   });
-
-  // After an unknown outcome, the stake can be already higher.
-  if (success || unknownOutcome === true) {
-    await reloadNeuron(neuron.neuronId);
+  if (!isRetry && !(await assertTopUpRefreshesStake({ neuron, amount }))) {
+    return { success: false };
   }
 
-  return { success, unknownOutcome, alreadySent };
-};
+  const { success, unknownOutcome, alreadySent, retryUnavailable } =
+    await transferICP({
+      sourceAccount,
+      destinationAddress: neuron.fullNeuron?.accountIdentifier,
+      amount,
+      // If the saved attempt expired in the meantime, a new transfer could be
+      // below the minimum.
+      retryOnly: isRetry,
+    });
 
-const neuronNeedsRefresh = async (fullNeuron: Neuron): Promise<boolean> => {
-  const expectedBalance: bigint = fullNeuron.cachedNeuronStake;
-  const actualBalance: bigint = await queryAccountBalance({
-    icpAccountIdentifier: fullNeuron.accountIdentifier,
-    identity: new AnonymousIdentity(),
-    // This is just a fallback. Worst case a malicious node prevents us from
-    // refreshing the neuron but then it will be refreshed next time.
-    certified: false,
-  });
-  return expectedBalance !== actualBalance;
+  if (retryUnavailable === true) {
+    toastsError({ labelKey: "error.top_up_neuron_retry_expired" });
+    return { success: false };
+  }
+
+  // After an unknown outcome, the stake can be already higher.
+  if (!success && unknownOutcome !== true) {
+    return { success, unknownOutcome, alreadySent };
+  }
+
+  const refreshResult = await reloadNeuron(neuron.neuronId);
+  if (!success) {
+    return { success, unknownOutcome, alreadySent };
+  }
+
+  // Governance also refuses a refresh if the stake already matches the
+  // balance, for example after a retry of a transfer that was refreshed.
+  const stakeRefreshed =
+    refreshResult.refreshed ||
+    (nonNullish(refreshResult.refusedMinimumStakeE8s) &&
+      (await isNeuronStakeUpToDate(neuron.neuronId)));
+
+  if (!stakeRefreshed) {
+    toastsShow(
+      nonNullish(refreshResult.refusedMinimumStakeE8s)
+        ? {
+            level: "warn",
+            labelKey: "error.top_up_neuron_refresh_refused",
+            substitutions: {
+              $amount: formatTokenE8s({
+                value: refreshResult.refusedMinimumStakeE8s,
+              }),
+            },
+          }
+        : {
+            level: "warn",
+            labelKey: "error.top_up_neuron_refresh_failed",
+          }
+    );
+  }
+
+  return {
+    success,
+    unknownOutcome,
+    alreadySent,
+    stakeRefreshed,
+  };
 };
 
 export const refreshNeuronIfNeeded = async (
@@ -1314,11 +1484,16 @@ export const refreshNeuronIfNeeded = async (
     return;
   }
 
+  // Not certified: this is just a fallback. Worst case a malicious node
+  // prevents us from refreshing the neuron but then it will be refreshed next
+  // time.
   if (await neuronNeedsRefresh(neuron.fullNeuron)) {
-    await reloadNeuron(neuron.neuronId);
-    toastsSuccess({
-      labelKey: "neuron_detail.neuron_stake_refreshed",
-    });
+    const { refreshed } = await reloadNeuron(neuron.neuronId);
+    if (refreshed) {
+      toastsSuccess({
+        labelKey: "neuron_detail.neuron_stake_refreshed",
+      });
+    }
   }
 };
 

@@ -1,16 +1,32 @@
 <script lang="ts">
   import { OWN_CANISTER_ID } from "$lib/constants/canister-ids.constants";
   import { mainTransactionFeeStoreAsToken } from "$lib/derived/main-transaction-fee.derived";
+  import { neuronMinimumStakeE8sStore } from "$lib/derived/network-economics.derived";
   import TransactionModal from "$lib/modals/transaction/TransactionModal.svelte";
-  import { pollAccounts } from "$lib/services/icp-accounts.services";
-  import { topUpNeuron } from "$lib/services/neurons.services";
+  import {
+    hasPendingIcpTransfer,
+    pollAccounts,
+  } from "$lib/services/icp-accounts.services";
+  import {
+    getNeuronAccountBalanceE8s,
+    topUpNeuron,
+  } from "$lib/services/neurons.services";
+  import { authStore } from "$lib/stores/auth.store";
   import { startBusy, stopBusy } from "$lib/stores/busy.store";
+  import { neuronsStore } from "$lib/stores/neurons.store";
   import { i18n } from "$lib/stores/i18n";
   import { toastsSuccess } from "$lib/stores/toasts.store";
-  import type { NewTransaction, TransactionInit } from "$lib/types/transaction";
+  import type {
+    NewTransaction,
+    TransactionInit,
+    ValidateAmountFn,
+  } from "$lib/types/transaction";
   import { isAccountHardwareWallet } from "$lib/utils/accounts.utils";
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
+  import { minimumTopUpForRefreshE8s } from "$lib/utils/neuron.utils";
+  import { formatTokenE8s, numberToE8s } from "$lib/utils/token.utils";
   import type { WizardStep } from "$lib/gix";
+  import { isNullish, nonNullish } from "@dfinity/utils";
   import type { NeuronInfo } from "@icp-sdk/canisters/nns";
   import { createEventDispatcher, onMount } from "svelte";
 
@@ -25,6 +41,62 @@
   });
 
   let currentStep: WizardStep | undefined;
+
+  let neuronAccountBalanceE8s: bigint | undefined;
+  let balanceRequested = false;
+  const loadNeuronAccountBalance = async () => {
+    balanceRequested = true;
+    neuronAccountBalanceE8s = await getNeuronAccountBalanceE8s(
+      neuron.fullNeuron
+    );
+  };
+
+  // The stake can change while the form is open.
+  let latestNeuron: NeuronInfo;
+  $: latestNeuron =
+    $neuronsStore.neurons?.find(
+      ({ neuronId }) => neuronId === neuron.neuronId
+    ) ?? neuron;
+
+  let minimumTopUpE8s: bigint | undefined;
+  $: minimumTopUpE8s = minimumTopUpForRefreshE8s({
+    neuron: latestNeuron,
+    identity: $authStore.identity,
+    neuronMinimumStakeE8s: $neuronMinimumStakeE8sStore,
+    neuronAccountBalanceE8s,
+  });
+
+  // The balance only matters if the session is not the controller.
+  $: if (nonNullish(minimumTopUpE8s) && !balanceRequested) {
+    loadNeuronAccountBalance();
+  }
+
+  let validateAmount: ValidateAmountFn;
+  $: validateAmount = ({ amount, selectedAccount }) => {
+    if (
+      isNullish(amount) ||
+      isNullish(minimumTopUpE8s) ||
+      numberToE8s(amount) >= minimumTopUpE8s
+    ) {
+      return undefined;
+    }
+    // A retry of a saved attempt can only complete that attempt.
+    if (
+      nonNullish(selectedAccount) &&
+      nonNullish(neuron.fullNeuron) &&
+      hasPendingIcpTransfer({
+        sourceAccount: selectedAccount,
+        destinationAddress: neuron.fullNeuron.accountIdentifier,
+        amount,
+      })
+    ) {
+      return undefined;
+    }
+    return replacePlaceholders(
+      $i18n.error.amount_not_enough_top_up_not_controlled_neuron,
+      { $amount: formatTokenE8s({ value: minimumTopUpE8s, detailed: true }) }
+    );
+  };
 
   let title: string;
   $: title =
@@ -43,13 +115,15 @@
         : "neurons.may_take_while",
     });
 
-    const { success, unknownOutcome, alreadySent } = await topUpNeuron({
-      neuron,
-      sourceAccount,
-      amount,
-    });
+    const { success, unknownOutcome, alreadySent, stakeRefreshed } =
+      await topUpNeuron({
+        neuron,
+        sourceAccount,
+        amount,
+      });
 
-    if (success) {
+    // If the stake was not refreshed, `topUpNeuron` shows a warning instead.
+    if (success && stakeRefreshed !== false) {
       toastsSuccess({
         labelKey: alreadySent
           ? "accounts.transaction_already_sent"
@@ -82,6 +156,7 @@
     on:nnsClose
     bind:currentStep
     {transactionInit}
+    {validateAmount}
     transactionFee={$mainTransactionFeeStoreAsToken}
   >
     <svelte:fragment slot="title"
