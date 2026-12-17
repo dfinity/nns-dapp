@@ -14,7 +14,7 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Added
 
-* Let the governance app canister send notifications to its users through Internet Identity.
+* Let the governance app canister send notifications to its users through Internet Identity (mainnet only).
 
 #### Changed
 
