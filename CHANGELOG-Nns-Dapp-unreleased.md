@@ -29,6 +29,7 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Security
 
+- Show a proposal payload string that reads `__UNDEFINED__` as that string, not as `undefined`, and stop a quote in front of it from garbling the payload view.
 - The Encode ICRC-1 Account utility now reads a large decimal subaccount ID as
   a decimal number. Before, it read it as hexadecimal and returned a different
   account.
