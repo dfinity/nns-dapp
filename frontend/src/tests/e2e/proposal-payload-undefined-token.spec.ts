@@ -28,7 +28,7 @@ const TOKEN = "__UNDEFINED__";
 // test serves its own version, so that one proposal carries the payload above.
 // See frontend/src/lib/api/dev.api.ts and
 // frontend/static/assets/libs/dummy-proposals.utils.js.
-const DUMMY_PROPOSALS_SCRIPT_PATH = "**/assets/libs/dummy-proposals.utils.js";
+const DUMMY_PROPOSALS_SCRIPT_PATH = "**/assets/libs/dummy-proposals.utils.js*";
 
 const dummyProposalsModule = `
 export const makeDummyProposals = async ({ neuronId, canister }) => {
@@ -71,7 +71,7 @@ test("Test a proposal payload string that reads the undefined token", async ({
   const appPo = new AppPo(pageElement);
 
   step("Get some ICP");
-  await appPo.getIcpTokens(21);
+  await appPo.getIcpTokens(221);
 
   step("Stake a neuron for voting");
   await appPo.goToStaking();
