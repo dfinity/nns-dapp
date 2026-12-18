@@ -3,30 +3,13 @@
   import CardFrame from "$lib/components/launchpad/CardFrame.svelte";
   import IconParticpated from "$lib/components/ui/icons/IconParticpated.svelte";
   import Logo from "$lib/components/ui/Logo.svelte";
-  import TooltipIcon from "$lib/components/ui/TooltipIcon.svelte";
-  import { PRICE_NOT_AVAILABLE_PLACEHOLDER } from "$lib/constants/constants";
   import { AppPath } from "$lib/constants/routes.constants";
   import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
-  import { snsTotalSupplyTokenAmountStore } from "$lib/derived/sns/sns-total-supply-token-amount.derived";
-  import { tickerProviderStore } from "$lib/stores/ticker-provider.store";
   import { loadSnsFinalizationStatus } from "$lib/services/sns-finalization.services";
   import { i18n } from "$lib/stores/i18n";
-  import { tickersStore } from "$lib/stores/tickers.store";
-  import { compactCurrencyNumber } from "$lib/utils/format.utils";
-  import { replacePlaceholders } from "$lib/utils/i18n.utils";
-  import {
-    snsProjectMarketCap,
-    snsProjectWeeklyProposalActivity,
-  } from "$lib/utils/projects.utils";
+  import { snsProjectWeeklyProposalActivity } from "$lib/utils/projects.utils";
   import { getCommitmentE8s } from "$lib/utils/sns.utils";
-  import {
-    IconCoin,
-    IconRight,
-    IconStar,
-    IconVote,
-    IconWallet,
-    Tooltip,
-  } from "@dfinity/gix-components";
+  import { IconRight, IconStar, IconVote, IconWallet, Tooltip } from "$lib/gix";
   import { ICPToken, isNullish, nonNullish, TokenAmount } from "@dfinity/utils";
   import { onMount } from "svelte";
 
@@ -42,17 +25,6 @@
   const href = $derived(
     `${AppPath.Project}/?project=${project.rootCanisterId.toText()}`
   );
-  const formattedMarketCapUsd = $derived.by(() => {
-    const marketCap = snsProjectMarketCap({
-      sns: project,
-      snsTotalSupplyTokenAmountStore: $snsTotalSupplyTokenAmountStore,
-      tickersStore: $tickersStore,
-    });
-
-    if (isNullish(marketCap)) return PRICE_NOT_AVAILABLE_PLACEHOLDER;
-
-    return compactCurrencyNumber(marketCap);
-  });
   const userCommitmentIcp = $derived.by(() => {
     const myCommitment = getCommitmentE8s(swapCommitment);
     if (isNullish(myCommitment)) {
@@ -88,29 +60,6 @@
       <p class="description" data-tid="project-description">{description}</p>
     </div>
     <ul class="stats">
-      <li class="stat-item">
-        <h6 class="stat-label fdv">
-          {$i18n.launchpad_cards.project_card_fully_diluted_valuation}
-          <TooltipIcon iconSize={16}>
-            {#if isNullish($tickerProviderStore)}
-              {$i18n.accounts.token_price_error}
-            {:else}
-              {replacePlaceholders(
-                $i18n.launchpad_cards
-                  .project_card_fully_diluted_valuation_tooltip,
-                {
-                  $fiatProvider: $tickerProviderStore,
-                }
-              )}
-            {/if}
-          </TooltipIcon>
-        </h6>
-        <div class="stat-value">
-          <IconCoin size="16px" />
-          <span data-tid="token-market-cap">${formattedMarketCapUsd}</span>
-        </div>
-      </li>
-      <li class="stat-divider"></li>
       <li class="stat-item">
         <h6 class="stat-label"
           >{$i18n.launchpad_cards.project_card_proposal_activity}</h6
@@ -160,9 +109,9 @@
 </CardFrame>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/media";
-  @use "@dfinity/gix-components/dist/styles/mixins/fonts";
-  @use "@dfinity/gix-components/dist/styles/mixins/text";
+  @use "../../gix/styles/mixins/media";
+  @use "../../gix/styles/mixins/fonts";
+  @use "../../gix/styles/mixins/text";
   @use "../../themes/mixins/launchpad";
 
   .card-content {
@@ -239,12 +188,6 @@
         h6 {
           @include launchpad.text_h6;
           margin: 0;
-        }
-
-        .stat-label.fdv {
-          display: flex;
-          align-items: center;
-          gap: var(--padding-0_5x);
         }
 
         .stat-value {

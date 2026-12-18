@@ -16,6 +16,10 @@ export class AmountInputFiatValuePo extends BasePageObject {
     return this.getText("fiat-value");
   }
 
+  hasFiatValue(): Promise<boolean> {
+    return this.isPresent("fiat-value");
+  }
+
   getBalancePo(): AmountDisplayPo {
     return AmountDisplayPo.under(this.root);
   }

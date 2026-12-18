@@ -11,7 +11,7 @@
   import type { NewTransaction, TransactionInit } from "$lib/types/transaction";
   import { isAccountHardwareWallet } from "$lib/utils/accounts.utils";
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
-  import type { WizardStep } from "@dfinity/gix-components";
+  import type { WizardStep } from "$lib/gix";
   import { ICPToken } from "@dfinity/utils";
   import { createEventDispatcher } from "svelte";
 
@@ -43,7 +43,7 @@
       }),
     });
 
-    const { success } = await transferICP({
+    const { success, alreadySent, unknownOutcome } = await transferICP({
       sourceAccount,
       destinationAddress,
       amount,
@@ -51,14 +51,23 @@
     });
 
     if (success) {
-      toastsSuccess({ labelKey: "accounts.transaction_success" });
+      toastsSuccess({
+        labelKey: alreadySent
+          ? "accounts.transaction_already_sent"
+          : "accounts.transaction_success",
+      });
     }
 
     stopBusy("accounts");
 
     // We close the modal in case of success or error if the selected source is not a Ledger device.
     // In case of Ledger device, the error messages might contain interesting information for the user such as "your device is idle"
-    if (success || !isAccountHardwareWallet(sourceAccount)) {
+    // After an unknown outcome, the modal closes, so that the user checks the balance before a new send.
+    if (
+      success ||
+      unknownOutcome === true ||
+      !isAccountHardwareWallet(sourceAccount)
+    ) {
       dispatcher("nnsClose");
     }
   };

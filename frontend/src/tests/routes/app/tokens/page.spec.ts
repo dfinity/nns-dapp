@@ -1,14 +1,13 @@
 import * as ckBTCMinterApi from "$lib/api/ckbtc-minter.api";
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
 import * as ledgerApi from "$lib/api/icrc-ledger.api";
 import * as importedTokensApi from "$lib/api/imported-tokens.api";
+import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import {
   LEDGER_CANISTER_ID,
   OWN_CANISTER_ID_TEXT,
 } from "$lib/constants/canister-ids.constants";
 import {
-  CKBTC_LEDGER_CANISTER_ID,
   CKBTC_UNIVERSE_CANISTER_ID,
   CKTESTBTC_UNIVERSE_CANISTER_ID,
 } from "$lib/constants/ckbtc-canister-ids.constants";
@@ -19,11 +18,11 @@ import {
 import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
 import { overrideFeatureFlagsStore } from "$lib/stores/feature-flags.store";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import {
   failedImportedTokenLedgerIdsStore,
   importedTokensStore,
 } from "$lib/stores/imported-tokens.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { tokensStore } from "$lib/stores/tokens.store";
 import type { IcrcTokenMetadata } from "$lib/types/icrc";
 import type { ImportedTokenData } from "$lib/types/imported-tokens";
@@ -43,10 +42,10 @@ import { mockCkBTCMinterInfo } from "$tests/mocks/ckbtc-minter.mock";
 import { mockCkETHToken } from "$tests/mocks/cketh-accounts.mock";
 import en from "$tests/mocks/i18n.mock";
 import { mockMainAccount } from "$tests/mocks/icp-accounts.store.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import { mockSnsToken, principal } from "$tests/mocks/sns-projects.mock";
 import { rootCanisterIdMock } from "$tests/mocks/sns.api.mock";
 import { mockCkUSDCToken } from "$tests/mocks/tokens.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { TokensRoutePo } from "$tests/page-objects/TokensRoute.page-object";
 import type { TokensTableRowPo } from "$tests/page-objects/TokensTableRow.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
@@ -155,19 +154,6 @@ describe("Tokens route", () => {
     return TokensRoutePo.under(new JestPageObjectElement(container));
   };
 
-  const tickers = [
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-      last_price: "1.00",
-    },
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKBTC_LEDGER_CANISTER_ID.toText(),
-      last_price: "0.01",
-    },
-  ];
-
   describe("when feature flag enabled", () => {
     beforeEach(() => {
       ckBTCBalanceE8s = ckBTCDefaultBalanceE8s;
@@ -231,7 +217,9 @@ describe("Tokens route", () => {
       vi.spyOn(ckBTCMinterApi, "updateBalance").mockRejectedValue(
         noPendingUtxos
       );
-      vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+      vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+        mockIcpUsdExchangeRate(1),
+      ]);
       vi.mocked(ckBTCMinterApi.minterInfo).mockResolvedValue(
         mockCkBTCMinterInfo
       );
@@ -271,11 +259,13 @@ describe("Tokens route", () => {
         expect(await po.hasTokensPage()).toBe(true);
       });
 
-      it("renders 'Projects' as tokens table first column", async () => {
+      it("renders the ICP tokens header as the first column", async () => {
         const po = await renderPage();
 
-        const tablePo = po.getTokensPagePo().getTokensTable();
-        expect(await tablePo.getFirstColumnHeader()).toEqual("Projects");
+        const tablePo = po.getTokensPagePo().getIcpTokensTable();
+        expect(await tablePo.getFirstColumnHeader()).toEqual(
+          "ICP Tokens Native utility token of the Internet Computer"
+        );
       });
 
       describe("when ckBTC is enabled", () => {
@@ -406,6 +396,7 @@ describe("Tokens route", () => {
 
           expect(icrcLedgerApi.icrcTransfer).toBeCalledTimes(1);
           expect(icrcLedgerApi.icrcTransfer).toBeCalledWith({
+            createdAt: expect.any(BigInt),
             canisterId: ledgerCanisterIdTetris,
             fee: tetrisToken.fee,
             to: toAccount,
@@ -496,6 +487,7 @@ describe("Tokens route", () => {
 
           expect(icrcLedgerApi.icrcTransfer).toBeCalledTimes(1);
           expect(icrcLedgerApi.icrcTransfer).toBeCalledWith({
+            createdAt: expect.any(BigInt),
             canisterId: CKBTC_UNIVERSE_CANISTER_ID,
             fee: mockCkBTCToken.fee,
             to: toAccount,
@@ -548,6 +540,7 @@ describe("Tokens route", () => {
 
           expect(icrcLedgerApi.icrcTransfer).toBeCalledTimes(1);
           expect(icrcLedgerApi.icrcTransfer).toBeCalledWith({
+            createdAt: expect.any(BigInt),
             canisterId: CKETH_UNIVERSE_CANISTER_ID,
             fee: mockCkETHToken.fee,
             to: toAccount,
@@ -568,34 +561,26 @@ describe("Tokens route", () => {
         });
       });
 
-      it("should load ICP Swap tickers", async () => {
-        const tickers = [
-          {
-            ...mockIcpSwapTicker,
-            base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-            last_price: "10.00",
-          },
-        ];
-        vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+      it("should load tickers", async () => {
+        vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+          mockIcpUsdExchangeRate(10),
+        ]);
 
-        expect(get(icpSwapTickersStore)).toBeUndefined();
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+        expect(get(tickersStore)).toBeUndefined();
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         const po = await renderPage();
 
         const expectedTickersStore = {
-          [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
           [LEDGER_CANISTER_ID.toText()]: 10,
         };
 
-        expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+        expect(get(tickersStore)).toEqual(expectedTickersStore);
 
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
         const tokensPagePo = po.getTokensPagePo();
-        const rowPo = await tokensPagePo
-          .getTokensTable()
-          .getRowByName("Internet Computer");
+        const rowPo = await tokensPagePo.getRowByName("Internet Computer");
 
         expect(await rowPo.getBalanceInUsd()).toEqual("$12.35");
       });
@@ -652,8 +637,8 @@ describe("Tokens route", () => {
               "Internet Computer",
               "ckBTC",
               "ckUSDC",
-              "Tetris",
               "ckETH",
+              "Tetris",
               "Pacman",
             ]);
           });
@@ -699,20 +684,21 @@ describe("Tokens route", () => {
             );
           });
 
-          it("should display imported tokens after important and before SNS", async () => {
+          it("should display imported tokens in their own table after SNS", async () => {
             const po = await renderPage();
             const tokensPagePo = po.getTokensPagePo();
             expect(await tokensPagePo.getTokenNames()).toEqual([
-              // With balance:
               "Internet Computer",
-              "ckBTC", // Important
-              "ckUSDC", // Important
-              "ZTOKEN1", // Imported
-              "Tetris", // SNS
-              // Zero balance
-              "ckETH", // Important
-              "ATOKEN2", // Imported
-              "Pacman", // SNS
+              // ck tokens
+              "ckBTC",
+              "ckUSDC",
+              "ckETH",
+              // SNS tokens
+              "Tetris",
+              "Pacman",
+              // Imported tokens
+              "ZTOKEN1",
+              "ATOKEN2",
             ]);
           });
         });
@@ -724,12 +710,12 @@ describe("Tokens route", () => {
 
           it("should display token in specific order", async () => {
             const po = await renderPage();
-            const tablePo = po.getSignInTokensPagePo().getTokensTablePo();
-            expect(await tablePo.getTokenNames()).toEqual([
+            const signInPo = po.getSignInTokensPagePo();
+            expect(await signInPo.getTokenNames()).toEqual([
               "Internet Computer",
               "ckBTC",
-              "ckETH",
               "ckUSDC",
+              "ckETH",
               "Pacman",
               "Tetris",
             ]);
@@ -774,7 +760,7 @@ describe("Tokens route", () => {
         });
       });
 
-      it("should render failed token as the last in the table", async () => {
+      it("should render failed token as the last in its table", async () => {
         const po = await renderPage();
         const tokensPagePo = po.getTokensPagePo();
         const tokenNames = await tokensPagePo.getTokenNames();
@@ -783,19 +769,17 @@ describe("Tokens route", () => {
           "Internet Computer",
           "ckBTC",
           "ckUSDC",
-          "ZTOKEN1",
           "ckETH",
           "Pacman",
           "Tetris",
+          "ZTOKEN1",
         ]);
       });
 
       it("should display failed token UI", async () => {
         const po = await renderPage();
         const tokensPagePo = po.getTokensPagePo();
-        const failedTokenRow = await tokensPagePo
-          .getTokensTable()
-          .getRowByName("Tetris");
+        const failedTokenRow = await tokensPagePo.getRowByName("Tetris");
 
         expect(await failedTokenRow.hasUnavailableBalance()).toEqual(true);
         expect(
@@ -860,12 +844,12 @@ describe("Tokens route", () => {
           "Internet Computer",
           "ckBTC",
           "ckUSDC",
-          "ZTOKEN1",
-          "Tetris",
           "ckETH",
+          "Tetris",
+          "Pacman",
+          "ZTOKEN1",
           "ATOKEN2",
           failedImportedTokenIdText, // failed imported token
-          "Pacman",
         ]);
       });
 
@@ -880,21 +864,21 @@ describe("Tokens route", () => {
           "Internet Computer",
           "ckBTC",
           "ckUSDC",
-          "ZTOKEN1",
-          "Tetris",
           "ckETH",
+          "Tetris",
+          "Pacman",
+          "ZTOKEN1",
           failedImportedTokenIdText, // failed
           importedToken2Id.toText(), // failed
-          "Pacman",
         ]);
       });
 
       it("should display failed imported token UI", async () => {
         const po = await renderPage();
         const tokensPagePo = po.getTokensPagePo();
-        const failedTokenRow = await tokensPagePo
-          .getTokensTable()
-          .getRowByName(failedImportedTokenIdText);
+        const failedTokenRow = await tokensPagePo.getRowByName(
+          failedImportedTokenIdText
+        );
 
         expect(
           await failedTokenRow.getFailedLedgerCanisterHashPo().getFullText()
@@ -910,7 +894,7 @@ describe("Tokens route", () => {
       it("should not display failed token UI for not failed tokens", async () => {
         const po = await renderPage();
         const tokensPagePo = po.getTokensPagePo();
-        const rowsPos = await tokensPagePo.getTokensTable().getRows();
+        const rowsPos = await tokensPagePo.getRows();
 
         const checkForFailedUI = async (rowPo: TokensTableRowPo) => {
           expect(
@@ -932,12 +916,8 @@ describe("Tokens route", () => {
       it("should not display failed token actions for not failed tokens", async () => {
         const po = await renderPage();
         const tokensPagePo = po.getTokensPagePo();
-        const ckBTCTokenRow = await tokensPagePo
-          .getTokensTable()
-          .getRowByName("ckBTC");
-        const notFailedTokenRow = await tokensPagePo
-          .getTokensTable()
-          .getRowByName("ZTOKEN1");
+        const ckBTCTokenRow = await tokensPagePo.getRowByName("ckBTC");
+        const notFailedTokenRow = await tokensPagePo.getRowByName("ZTOKEN1");
 
         expect(
           await ckBTCTokenRow.getGoToDashboardButton().isPresent()
@@ -956,9 +936,9 @@ describe("Tokens route", () => {
       it("should have view on dashboard action button", async () => {
         const po = await renderPage();
         const tokensPagePo = po.getTokensPagePo();
-        const failedTokenRow = await tokensPagePo
-          .getTokensTable()
-          .getRowByName(failedImportedTokenIdText);
+        const failedTokenRow = await tokensPagePo.getRowByName(
+          failedImportedTokenIdText
+        );
 
         expect(
           await failedTokenRow.getGoToDashboardButton().isPresent()
@@ -985,20 +965,20 @@ describe("Tokens route", () => {
         const po = await renderPage();
         const removeConfirmationPo = po.getImportTokenRemoveConfirmationPo();
         const tokensPagePo = po.getTokensPagePo();
-        const failedTokenRow = await tokensPagePo
-          .getTokensTable()
-          .getRowByName(failedImportedTokenIdText);
+        const failedTokenRow = await tokensPagePo.getRowByName(
+          failedImportedTokenIdText
+        );
 
         expect(await po.getTokensPagePo().getTokenNames()).toEqual([
           "Internet Computer",
           "ckBTC",
           "ckUSDC",
-          "ZTOKEN1",
-          "Tetris",
           "ckETH",
+          "Tetris",
+          "Pacman",
+          "ZTOKEN1",
           "ATOKEN2",
           "aaaaa-aa", // failedTokenRow
-          "Pacman",
         ]);
 
         // Initiating the removal.
@@ -1032,17 +1012,17 @@ describe("Tokens route", () => {
           "Internet Computer",
           "ckBTC",
           "ckUSDC",
-          "ZTOKEN1",
-          "Tetris",
           "ckETH",
-          "ATOKEN2",
+          "Tetris",
           "Pacman",
+          "ZTOKEN1",
+          "ATOKEN2",
         ]);
       });
 
       it("should not reload balances after an imported token becomes failed", async () => {
         const po = await renderPage();
-        const rows = await po.getTokensPagePo().getTokensTable().getRows();
+        const rows = await po.getTokensPagePo().getRows();
         const notFailedTokenCount = 8;
         expect(
           (
@@ -1087,11 +1067,13 @@ describe("Tokens route", () => {
         expect(await po.hasTokensPage()).toBe(false);
       });
 
-      it("renders 'Projects' as tokens table first column", async () => {
+      it("renders the ICP tokens header as the first column", async () => {
         const po = await renderPage();
 
-        const tablePo = po.getSignInTokensPagePo().getTokensTablePo();
-        expect(await tablePo.getFirstColumnHeader()).toEqual("Projects");
+        const [tablePo] = await po.getSignInTokensPagePo().getTokensTablePos();
+        expect(await tablePo.getFirstColumnHeader()).toEqual(
+          "ICP Tokens Native utility token of the Internet Computer"
+        );
       });
 
       describe("when ckBTC is enabled", () => {
@@ -1106,8 +1088,8 @@ describe("Tokens route", () => {
           expect(await signInPo.getTokenNames()).toEqual([
             "Internet Computer",
             "ckBTC",
-            "ckETH",
             "ckUSDC",
+            "ckETH",
             "Pacman",
             "Tetris",
           ]);
@@ -1117,7 +1099,7 @@ describe("Tokens route", () => {
       it("should render an anchor tag with href", async () => {
         const po = await renderPage();
 
-        const tablePo = po.getSignInTokensPagePo().getTokensTablePo();
+        const tablePo = po.getSignInTokensPagePo();
 
         const icpRow = await tablePo.getRowByName("Internet Computer");
         expect(await icpRow.getHref()).toEqual(
@@ -1135,16 +1117,16 @@ describe("Tokens route", () => {
         );
       });
 
-      it("should not load ICP Swap tickers", async () => {
-        vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue([]);
+      it("should not load tickers", async () => {
+        vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([]);
 
-        expect(get(icpSwapTickersStore)).toBeUndefined();
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+        expect(get(tickersStore)).toBeUndefined();
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         await renderPage();
 
-        expect(get(icpSwapTickersStore)).toBeUndefined();
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+        expect(get(tickersStore)).toBeUndefined();
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
       });
     });
   });

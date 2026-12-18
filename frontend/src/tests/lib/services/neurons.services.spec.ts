@@ -4,6 +4,7 @@ import { DEFAULT_TRANSACTION_FEE_E8S } from "$lib/constants/icp.constants";
 import { MIN_NEURON_STAKE } from "$lib/constants/neurons.constants";
 import { NNS_TOKEN_DATA } from "$lib/constants/tokens.constants";
 import { definedNeuronsStore } from "$lib/derived/neurons.derived";
+import { toastsStore } from "$lib/gix";
 import * as icpLedgerServicesProxy from "$lib/proxy/icp-ledger.services.proxy";
 import * as authServices from "$lib/services/auth.services";
 import * as icpAccountsServices from "$lib/services/icp-accounts.services";
@@ -12,9 +13,11 @@ import {
   loadBalance,
   transferICP,
 } from "$lib/services/icp-accounts.services";
+import * as networkEconomicsServices from "$lib/services/network-economics.services";
 import * as services from "$lib/services/neurons.services";
 import { toggleAutoStakeMaturity } from "$lib/services/neurons.services";
 import * as busyStore from "$lib/stores/busy.store";
+import { networkEconomicsStore } from "$lib/stores/network-economics.store";
 import { neuronsStore } from "$lib/stores/neurons.store";
 import { NotAuthorizedNeuronError } from "$lib/types/neurons.errors";
 import { replacePlaceholders } from "$lib/utils/i18n.utils";
@@ -33,17 +36,18 @@ import {
   mockSubAccount,
 } from "$tests/mocks/icp-accounts.store.mock";
 import { MockLedgerIdentity } from "$tests/mocks/ledger.identity.mock";
+import { mockNetworkEconomics } from "$tests/mocks/network-economics.mock";
 import { mockFullNeuron, mockNeuron } from "$tests/mocks/neurons.mock";
 import { principal } from "$tests/mocks/sns-projects.mock";
 import { mockTransactionWithId } from "$tests/mocks/transaction.mock";
 import { setAccountsForTesting } from "$tests/utils/accounts.test-utils";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
-import { toastsStore } from "@dfinity/gix-components";
 import type { IcpIndexDid } from "@icp-sdk/canisters/ledger/icp";
 import { IcpLedgerCanister } from "@icp-sdk/canisters/ledger/icp";
 import {
   NeuronVisibility,
   Topic,
+  UnrecognizedTypeError,
   type NeuronInfo,
 } from "@icp-sdk/canisters/nns";
 import type { Identity } from "@icp-sdk/core/agent";
@@ -59,6 +63,7 @@ const {
   addHotkey,
   addHotkeyForHardwareWalletNeuron,
   addFollowee,
+  getAndLoadNeuron,
   getIdentityOfControllerByNeuronId,
   toggleCommunityFund,
   listNeurons,
@@ -79,6 +84,10 @@ const {
   refreshNeuronIfNeeded,
   claimNeuronsIfNeeded,
 } = services;
+
+const refreshRefusedError = new UnrecognizedTypeError(
+  'Unrecognized ClaimOrRefresh error in {"command":[{"Error":{"error_message":"Only the controller can refresh neuron 42 unless its account balance is below its stake or exceeds it by at least the minimum stake (100000000 e8s).","error_type":11}}]}'
+);
 
 const expectToastError = (contained: string) =>
   expect(get(toastsStore)).toMatchObject([
@@ -476,6 +485,198 @@ describe("neurons-services", () => {
 
       const newNeuronsList = get(definedNeuronsStore);
       expect(newNeuronsList).toEqual(neurons);
+    });
+
+    it("should not replace the neurons with the response of an older call", async () => {
+      const olderNeurons = [{ ...neurons[0], neuronId: 999n }];
+      const olderResponses: Array<(neurons: NeuronInfo[]) => void> = [];
+      spyQueryNeurons
+        .mockImplementationOnce(
+          () => new Promise((resolve) => olderResponses.push(resolve))
+        )
+        .mockImplementationOnce(
+          () => new Promise((resolve) => olderResponses.push(resolve))
+        );
+
+      const olderCall = listNeurons();
+      await listNeurons();
+      expect(get(definedNeuronsStore)).toEqual(neurons);
+
+      olderResponses.forEach((resolve) => resolve(olderNeurons));
+      await olderCall;
+
+      expect(get(definedNeuronsStore)).toEqual(neurons);
+    });
+
+    it("should keep a pending certified response when a later query-only call ends", async () => {
+      const queryNeurons = [{ ...neurons[0], neuronId: 999n }];
+      let resolveCertified: (neurons: NeuronInfo[]) => void;
+      spyQueryNeurons.mockImplementation(({ certified }) =>
+        certified
+          ? new Promise((resolve) => {
+              resolveCertified = resolve;
+            })
+          : Promise.resolve(queryNeurons)
+      );
+      const callback = vi.fn();
+
+      const certifiedCall = listNeurons({ strategy: "update", callback });
+      await listNeurons({ strategy: "query" });
+      expect(get(definedNeuronsStore)).toEqual(queryNeurons);
+
+      resolveCertified(neurons);
+      await certifiedCall;
+
+      expect(get(neuronsStore)).toEqual({ neurons, certified: true });
+      expect(callback).toHaveBeenCalledWith(true);
+    });
+
+    it("should write an older query-only response before a later call writes the store", async () => {
+      const queryNeurons = [{ ...neurons[0], neuronId: 999n }];
+      let resolveCertified: (neurons: NeuronInfo[]) => void;
+      let resolveQuery: (neurons: NeuronInfo[]) => void;
+      spyQueryNeurons.mockImplementation(
+        ({ certified }) =>
+          new Promise((resolve) => {
+            if (certified) {
+              resolveCertified = resolve;
+            } else {
+              resolveQuery = resolve;
+            }
+          })
+      );
+
+      const queryCall = listNeurons({ strategy: "query" });
+      const certifiedCall = listNeurons({ strategy: "update" });
+      await runResolvedPromises();
+      resolveQuery(queryNeurons);
+      await queryCall;
+
+      expect(get(neuronsStore)).toEqual({
+        neurons: queryNeurons,
+        certified: false,
+      });
+
+      resolveCertified(neurons);
+      await certifiedCall;
+
+      expect(get(neuronsStore)).toEqual({ neurons, certified: true });
+    });
+
+    it("should not replace the neurons of a later call that failed", async () => {
+      spyConsoleError.mockReturnValue();
+      let resolveOlderCall: (neurons: NeuronInfo[]) => void;
+      spyQueryNeurons
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveOlderCall = resolve;
+            })
+        )
+        .mockRejectedValueOnce(new Error("Test error"));
+
+      const olderCall = listNeurons({ strategy: "update" });
+      await listNeurons({ strategy: "update" });
+      expect(get(neuronsStore)).toEqual({ neurons: [], certified: true });
+
+      resolveOlderCall([{ ...neurons[0], neuronId: 999n }]);
+      await olderCall;
+
+      expect(get(neuronsStore)).toEqual({ neurons: [], certified: true });
+    });
+
+    it("should write a certified response over the query response of a later call", async () => {
+      const laterQueryNeurons = [{ ...neurons[0], neuronId: 999n }];
+      const laterCertifiedNeurons = [{ ...neurons[0], neuronId: 998n }];
+      const certifiedResponses: Array<(neurons: NeuronInfo[]) => void> = [];
+      spyQueryNeurons.mockImplementation(({ certified }) =>
+        certified
+          ? new Promise((resolve) => certifiedResponses.push(resolve))
+          : Promise.resolve(laterQueryNeurons)
+      );
+      const olderCallback = vi.fn();
+
+      const olderCall = listNeurons({
+        strategy: "update",
+        callback: olderCallback,
+      });
+      await runResolvedPromises();
+      listNeurons({ strategy: "query_and_update" });
+      await runResolvedPromises();
+      expect(get(neuronsStore)).toEqual({
+        neurons: laterQueryNeurons,
+        certified: false,
+      });
+
+      certifiedResponses[0](neurons);
+      await olderCall;
+
+      expect(get(neuronsStore)).toEqual({ neurons, certified: true });
+      expect(olderCallback).toHaveBeenCalledWith(true);
+
+      certifiedResponses[1](laterCertifiedNeurons);
+      await runResolvedPromises();
+
+      expect(get(neuronsStore)).toEqual({
+        neurons: laterCertifiedNeurons,
+        certified: true,
+      });
+    });
+
+    it("should not replace certified neurons with a query-only response", async () => {
+      neuronsStore.setNeurons({ neurons, certified: true });
+      spyQueryNeurons.mockResolvedValue([{ ...neurons[0], neuronId: 999n }]);
+
+      await listNeurons({ strategy: "query" });
+
+      expect(get(neuronsStore)).toEqual({ neurons, certified: true });
+    });
+
+    it("should call the callback of an out-of-date call with the certified neurons of a later call", async () => {
+      let resolveOlderCall: (neurons: NeuronInfo[]) => void;
+      spyQueryNeurons.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveOlderCall = resolve;
+          })
+      );
+      const olderCallback = vi.fn();
+
+      const olderCall = listNeurons({
+        strategy: "update",
+        callback: olderCallback,
+      });
+      await listNeurons({ strategy: "update" });
+      resolveOlderCall([{ ...neurons[0], neuronId: 999n }]);
+      await olderCall;
+
+      expect(get(definedNeuronsStore)).toEqual(neurons);
+      expect(olderCallback).toHaveBeenCalledTimes(1);
+      expect(olderCallback).toHaveBeenCalledWith(true);
+    });
+
+    it("should not call the callback of an out-of-date call after a later call failed", async () => {
+      spyConsoleError.mockReturnValue();
+      let rejectOlderCall: (error: Error) => void;
+      spyQueryNeurons
+        .mockImplementationOnce(
+          () =>
+            new Promise((_, reject) => {
+              rejectOlderCall = reject;
+            })
+        )
+        .mockRejectedValueOnce(new Error("Test error"));
+      const olderCallback = vi.fn();
+
+      const olderCall = listNeurons({
+        strategy: "update",
+        callback: olderCallback,
+      });
+      await listNeurons({ strategy: "update" });
+      rejectOlderCall(new Error("Older error"));
+      await olderCall;
+
+      expect(olderCallback).not.toHaveBeenCalled();
     });
 
     it("should reset store and show toast on error", async () => {
@@ -2583,6 +2784,128 @@ describe("neurons-services", () => {
       resolveClaims.forEach((resolve) => resolve());
       await Promise.all(reloads);
     });
+
+    it("should not replace the neuron of a neuron list that starts later", async () => {
+      const listedNeuron = {
+        ...mockNeuron,
+        fullNeuron: { ...mockFullNeuron, hotKeys: [] },
+      };
+      const olderNeuron = {
+        ...mockNeuron,
+        fullNeuron: { ...mockFullNeuron, hotKeys: ["older-hotkey"] },
+      };
+      let resolveOlderNeuron: (neuron: NeuronInfo) => void;
+      spyGetNeuron.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveOlderNeuron = resolve;
+          })
+      );
+      vi.spyOn(api, "queryNeurons").mockResolvedValue([listedNeuron]);
+
+      const reload = reloadNeuron(mockNeuron.neuronId);
+      await runResolvedPromises();
+      expect(spyGetNeuron).toBeCalledTimes(1);
+
+      await listNeurons({ strategy: "update" });
+      resolveOlderNeuron(olderNeuron);
+      await reload;
+
+      expect(get(neuronsStore)).toEqual({
+        neurons: [listedNeuron],
+        certified: true,
+      });
+    });
+
+    it("should add the neuron before a neuron list that starts later writes the store", async () => {
+      const listedNeuron = {
+        ...mockNeuron,
+        fullNeuron: { ...mockFullNeuron, hotKeys: [] },
+      };
+      const reloadedNeuron = {
+        ...mockNeuron,
+        fullNeuron: { ...mockFullNeuron, hotKeys: ["reloaded-hotkey"] },
+      };
+      let resolveReloadedNeuron: (neuron: NeuronInfo) => void;
+      spyGetNeuron.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveReloadedNeuron = resolve;
+          })
+      );
+      let resolveListedNeurons: (neurons: NeuronInfo[]) => void;
+      vi.spyOn(api, "queryNeurons").mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveListedNeurons = resolve;
+          })
+      );
+
+      const reload = reloadNeuron(mockNeuron.neuronId);
+      await runResolvedPromises();
+      expect(spyGetNeuron).toBeCalledTimes(1);
+
+      const list = listNeurons({ strategy: "update" });
+      await runResolvedPromises();
+      resolveReloadedNeuron(reloadedNeuron);
+      await reload;
+
+      expect(get(neuronsStore)).toEqual({
+        neurons: [reloadedNeuron],
+        certified: true,
+      });
+
+      resolveListedNeurons([listedNeuron]);
+      await list;
+
+      expect(get(neuronsStore)).toEqual({
+        neurons: [listedNeuron],
+        certified: true,
+      });
+    });
+  });
+
+  describe("getAndLoadNeuron", () => {
+    it("should add the neuron to the store", async () => {
+      await getAndLoadNeuron(mockNeuron.neuronId);
+
+      expect(get(neuronsStore)).toEqual({
+        neurons: [mockNeuron],
+        certified: true,
+      });
+    });
+
+    it("should not replace the neuron of a neuron list that starts later", async () => {
+      const listedNeuron = {
+        ...mockNeuron,
+        fullNeuron: { ...mockFullNeuron, hotKeys: [] },
+      };
+      const olderNeuron = {
+        ...mockNeuron,
+        fullNeuron: { ...mockFullNeuron, hotKeys: ["older-hotkey"] },
+      };
+      let resolveOlderNeuron: (neuron: NeuronInfo) => void;
+      spyGetNeuron.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveOlderNeuron = resolve;
+          })
+      );
+      vi.spyOn(api, "queryNeurons").mockResolvedValue([listedNeuron]);
+
+      const load = getAndLoadNeuron(mockNeuron.neuronId);
+      await runResolvedPromises();
+      expect(spyGetNeuron).toBeCalledTimes(1);
+
+      await listNeurons({ strategy: "update" });
+      resolveOlderNeuron(olderNeuron);
+      await load;
+
+      expect(get(neuronsStore)).toEqual({
+        neurons: [listedNeuron],
+        certified: true,
+      });
+    });
   });
 
   describe("getIdentityOfControllerByNeuronId", () => {
@@ -2653,6 +2976,16 @@ describe("neurons-services", () => {
   });
 
   describe("topUpNeuron", () => {
+    beforeEach(() => {
+      networkEconomicsStore.setParameters({
+        parameters: mockNetworkEconomics,
+        certified: true,
+      });
+      spyQueryAccountBalance.mockResolvedValue(
+        mockFullNeuron.cachedNeuronStake
+      );
+    });
+
     it("should transfer ICPs, claim neuron and get the neuron info", async () => {
       expect(transferICP).not.toBeCalled();
       expect(spyClaimOrRefresh).not.toBeCalled();
@@ -2668,6 +3001,7 @@ describe("neurons-services", () => {
         amount: 2,
         destinationAddress: mockNeuron.fullNeuron?.accountIdentifier,
         sourceAccount: mockMainAccount,
+        retryOnly: false,
       });
       expect(transferICP).toBeCalledTimes(1);
       expect(spyClaimOrRefresh).toBeCalledWith({
@@ -2681,6 +3015,56 @@ describe("neurons-services", () => {
         neuronId: mockNeuron.neuronId,
       });
       expect(spyGetNeuron).toBeCalledTimes(1);
+    });
+
+    it("should reload the neuron after an unknown outcome of the transfer", async () => {
+      vi.mocked(transferICP).mockResolvedValueOnce({
+        success: false,
+        err: "error.transaction_unknown_outcome",
+        unknownOutcome: true,
+      });
+
+      const result = await topUpNeuron({
+        neuron: mockNeuron,
+        amount: 2,
+        sourceAccount: mockMainAccount,
+      });
+
+      expect(result).toEqual({
+        success: false,
+        unknownOutcome: true,
+        alreadySent: undefined,
+      });
+      expect(spyClaimOrRefresh).toBeCalledWith({
+        identity: mockIdentity,
+        neuronId: mockNeuron.neuronId,
+      });
+      expect(spyGetNeuron).toBeCalledWith({
+        certified: true,
+        identity: mockIdentity,
+        neuronId: mockNeuron.neuronId,
+      });
+    });
+
+    it("should report a top-up that was already sent", async () => {
+      vi.mocked(transferICP).mockResolvedValueOnce({
+        success: true,
+        alreadySent: true,
+      });
+
+      const result = await topUpNeuron({
+        neuron: mockNeuron,
+        amount: 2,
+        sourceAccount: mockMainAccount,
+      });
+
+      expect(result).toEqual({
+        success: true,
+        unknownOutcome: undefined,
+        alreadySent: true,
+        stakeRefreshed: true,
+      });
+      expect(spyClaimOrRefresh).toBeCalledTimes(1);
     });
 
     it("should fail if neuron has no account identifier", async () => {
@@ -2717,6 +3101,310 @@ describe("neurons-services", () => {
       expect(transferICP).not.toBeCalled();
       expect(spyClaimOrRefresh).not.toBeCalled();
       expect(spyGetNeuron).not.toBeCalled();
+    });
+
+    describe("when the session is not the neuron controller", () => {
+      const notControlledNeuron: NeuronInfo = {
+        ...mockNeuron,
+        fullNeuron: {
+          ...mockFullNeuron,
+          controller: "aaaaa-aa",
+        },
+      };
+
+      beforeEach(() => {
+        networkEconomicsStore.setParameters({
+          parameters: mockNetworkEconomics,
+          certified: true,
+        });
+        spyQueryAccountBalance.mockResolvedValue(
+          mockFullNeuron.cachedNeuronStake
+        );
+      });
+
+      it("should refuse an amount below the minimum stake", async () => {
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+        expectToastError(
+          replacePlaceholders(
+            en.error.amount_not_enough_top_up_not_controlled_neuron,
+            { $amount: "1.00" }
+          )
+        );
+      });
+
+      it("should count ICP that is on the account but not in the stake", async () => {
+        spyQueryAccountBalance.mockResolvedValue(
+          mockFullNeuron.cachedNeuronStake + 50_000_000n
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(true);
+        expect(transferICP).toBeCalledTimes(1);
+        expect(spyQueryAccountBalance).toBeCalledWith({
+          icpAccountIdentifier: mockFullNeuron.accountIdentifier,
+          identity: new AnonymousIdentity(),
+          certified: false,
+        });
+      });
+
+      it("should show the exact remaining amount", async () => {
+        spyQueryAccountBalance.mockResolvedValue(
+          mockFullNeuron.cachedNeuronStake + 39_990_000n
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.6,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+        expectToastError(
+          replacePlaceholders(
+            en.error.amount_not_enough_top_up_not_controlled_neuron,
+            { $amount: "0.6001" }
+          )
+        );
+      });
+
+      it("should accept a retry of a saved attempt below the minimum", async () => {
+        vi.spyOn(icpAccountsServices, "hasPendingIcpTransfer").mockReturnValue(
+          true
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(true);
+        expect(transferICP).toBeCalledTimes(1);
+        expect(icpAccountsServices.hasPendingIcpTransfer).toBeCalledWith({
+          sourceAccount: mockMainAccount,
+          destinationAddress: mockFullNeuron.accountIdentifier,
+          amount: 0.5,
+        });
+        expect(transferICP).toBeCalledWith(
+          expect.objectContaining({ retryOnly: true })
+        );
+      });
+
+      it("should send nothing if the saved attempt expired", async () => {
+        vi.spyOn(icpAccountsServices, "hasPendingIcpTransfer").mockReturnValue(
+          true
+        );
+        vi.mocked(transferICP).mockResolvedValueOnce({
+          success: false,
+          retryUnavailable: true,
+        });
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(spyClaimOrRefresh).not.toBeCalled();
+        expectToastError(en.error.top_up_neuron_retry_expired);
+      });
+
+      it("should load the minimum stake if it is missing", async () => {
+        networkEconomicsStore.reset();
+        vi.spyOn(
+          networkEconomicsServices,
+          "loadNetworkEconomicsParameters"
+        ).mockImplementation(async () =>
+          networkEconomicsStore.setParameters({
+            parameters: mockNetworkEconomics,
+            certified: true,
+          })
+        );
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(
+          networkEconomicsServices.loadNetworkEconomicsParameters
+        ).toBeCalledTimes(1);
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+        expectToastError(
+          replacePlaceholders(
+            en.error.amount_not_enough_top_up_not_controlled_neuron,
+            { $amount: "1.00" }
+          )
+        );
+      });
+
+      it("should send nothing if the minimum stake cannot be loaded", async () => {
+        networkEconomicsStore.reset();
+        vi.spyOn(
+          networkEconomicsServices,
+          "loadNetworkEconomicsParameters"
+        ).mockResolvedValue(undefined);
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 2,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+        expectToastError(en.error.top_up_neuron_minimum_unknown);
+      });
+
+      it("should use the latest stake of the neuron", async () => {
+        const refreshedStake = mockFullNeuron.cachedNeuronStake + 50_000_000n;
+        spyQueryAccountBalance.mockResolvedValue(refreshedStake);
+        neuronsStore.setNeurons({
+          neurons: [
+            {
+              ...notControlledNeuron,
+              fullNeuron: {
+                ...notControlledNeuron.fullNeuron,
+                cachedNeuronStake: refreshedStake,
+              },
+            },
+          ],
+          certified: true,
+        });
+
+        const { success } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(false);
+        expect(transferICP).not.toBeCalled();
+      });
+
+      it("should accept the minimum stake", async () => {
+        const { success, stakeRefreshed } = await topUpNeuron({
+          neuron: notControlledNeuron,
+          amount: 1,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(true);
+        expect(stakeRefreshed).toBe(true);
+        expect(transferICP).toBeCalledTimes(1);
+        expect(get(toastsStore)).toEqual([]);
+      });
+
+      it("should accept a small amount if the session is the controller", async () => {
+        const { success } = await topUpNeuron({
+          neuron: {
+            ...mockNeuron,
+            fullNeuron: {
+              ...mockFullNeuron,
+              controller: mockIdentity.getPrincipal().toText(),
+            },
+          },
+          amount: 0.5,
+          sourceAccount: mockMainAccount,
+        });
+
+        expect(success).toBe(true);
+        expect(transferICP).toBeCalledTimes(1);
+      });
+    });
+
+    it("should warn if governance refuses the refresh after the transfer", async () => {
+      spyClaimOrRefresh.mockRejectedValueOnce(refreshRefusedError);
+      spyConsoleError.mockReturnValue(undefined);
+      spyQueryAccountBalance.mockResolvedValue(
+        mockNeuron.fullNeuron.cachedNeuronStake + 50_000_000n
+      );
+
+      const result = await topUpNeuron({
+        neuron: mockNeuron,
+        amount: 0.5,
+        sourceAccount: mockMainAccount,
+      });
+
+      expect(result).toEqual({
+        success: true,
+        unknownOutcome: undefined,
+        alreadySent: undefined,
+        stakeRefreshed: false,
+      });
+      expect(transferICP).toBeCalledTimes(1);
+      expect(spyGetNeuron).toBeCalledTimes(1);
+      expect(get(toastsStore)).toMatchObject([
+        {
+          level: "warn",
+          text: replacePlaceholders(en.error.top_up_neuron_refresh_refused, {
+            $amount: "1.00",
+          }),
+        },
+      ]);
+    });
+
+    it("should not warn if the refused refresh has nothing to add to the stake", async () => {
+      vi.mocked(transferICP).mockResolvedValueOnce({
+        success: true,
+        alreadySent: true,
+      });
+      spyClaimOrRefresh.mockRejectedValueOnce(refreshRefusedError);
+      spyConsoleError.mockReturnValue(undefined);
+      spyQueryAccountBalance.mockResolvedValue(
+        mockNeuron.fullNeuron.cachedNeuronStake
+      );
+
+      const { success, stakeRefreshed } = await topUpNeuron({
+        neuron: mockNeuron,
+        amount: 1,
+        sourceAccount: mockMainAccount,
+      });
+
+      expect(success).toBe(true);
+      expect(stakeRefreshed).toBe(true);
+      expect(get(toastsStore)).toEqual([]);
+      expect(spyQueryAccountBalance).toBeCalledWith({
+        icpAccountIdentifier: mockFullNeuron.accountIdentifier,
+        identity: new AnonymousIdentity(),
+        certified: true,
+      });
+    });
+
+    it("should warn if the refresh fails after the transfer", async () => {
+      spyClaimOrRefresh.mockRejectedValueOnce(new Error("network error"));
+      spyConsoleError.mockReturnValue(undefined);
+
+      const { success, stakeRefreshed } = await topUpNeuron({
+        neuron: mockNeuron,
+        amount: 2,
+        sourceAccount: mockMainAccount,
+      });
+
+      expect(success).toBe(true);
+      expect(stakeRefreshed).toBe(false);
+      expect(get(toastsStore)).toMatchObject([
+        {
+          level: "warn",
+          text: en.error.top_up_neuron_refresh_failed,
+        },
+      ]);
     });
   });
 
@@ -2765,6 +3453,27 @@ describe("neurons-services", () => {
           text: "Your neuron's stake was refreshed successfully.",
         },
       ]);
+    });
+
+    it("should not show success if the refresh fails", async () => {
+      const neuron = {
+        ...mockNeuron,
+        neuronId: 32n,
+        fullNeuron: {
+          ...mockNeuron.fullNeuron,
+          cachedNeuronStake: 1_000_000_000n,
+          accountIdentifier: "98347628347623847623847269",
+        },
+      };
+      spyQueryAccountBalance.mockResolvedValue(1_050_000_000n);
+      spyClaimOrRefresh.mockRejectedValueOnce(refreshRefusedError);
+      spyConsoleError.mockReturnValue(undefined);
+
+      await refreshNeuronIfNeeded(neuron);
+
+      expect(spyClaimOrRefresh).toBeCalledTimes(1);
+      expect(spyGetNeuron).toBeCalledTimes(1);
+      expect(get(toastsStore)).toEqual([]);
     });
 
     it("should not refresh the neuron if its account balance does match", async () => {

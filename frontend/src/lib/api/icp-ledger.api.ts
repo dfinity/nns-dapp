@@ -1,4 +1,4 @@
-import { createAgent } from "$lib/api/agent.api";
+import { createAgent, withAcceptedCallErrors } from "$lib/api/agent.api";
 import type { SubAccountArray } from "$lib/canisters/nns-dapp/nns-dapp.types";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
 import { HOST } from "$lib/constants/environment.constants";
@@ -11,6 +11,7 @@ import type { BlockHeight } from "@icp-sdk/canisters/ledger/icp";
 import {
   AccountIdentifier,
   IcpLedgerCanister,
+  IcrcError,
 } from "@icp-sdk/canisters/ledger/icp";
 import type { IcrcAccount } from "@icp-sdk/canisters/ledger/icrc";
 import type { Agent, Identity } from "@icp-sdk/core/agent";
@@ -43,15 +44,17 @@ export const sendICP = async ({
   fee: bigint;
 }): Promise<BlockHeight> => {
   logWithTimestamp(`Sending icp call...`);
-  const { canister } = await ledgerCanister({ identity });
-
-  const response = await canister.transfer({
-    to: AccountIdentifier.fromHex(to),
-    amount,
-    fromSubAccount,
-    memo,
-    createdAt: createdAt ?? nowInBigIntNanoSeconds(),
-    fee,
+  const response = await callLedger({
+    identity,
+    call: (canister) =>
+      canister.transfer({
+        to: AccountIdentifier.fromHex(to),
+        amount,
+        fromSubAccount,
+        memo,
+        createdAt: createdAt ?? nowInBigIntNanoSeconds(),
+        fee,
+      }),
   });
   logWithTimestamp(`Sending icp complete.`);
   return response;
@@ -91,18 +94,20 @@ export const sendIcpIcrc1 = async ({
   createdAt?: bigint;
 }): Promise<BlockHeight> => {
   logWithTimestamp(`Sending ICRC-1 icp call...`);
-  const { canister } = await ledgerCanister({ identity });
-
-  const response = await canister.icrc1Transfer({
-    to: {
-      owner: to.owner,
-      subaccount: toNullable(to.subaccount),
-    },
-    amount: amount.toE8s(),
-    fee,
-    fromSubAccount,
-    icrc1Memo,
-    createdAt: createdAt ?? nowInBigIntNanoSeconds(),
+  const response = await callLedger({
+    identity,
+    call: (canister) =>
+      canister.icrc1Transfer({
+        to: {
+          owner: to.owner,
+          subaccount: toNullable(to.subaccount),
+        },
+        amount: amount.toE8s(),
+        fee,
+        fromSubAccount,
+        icrc1Memo,
+        createdAt: createdAt ?? nowInBigIntNanoSeconds(),
+      }),
   });
   logWithTimestamp(`Sending ICRC-1 icp complete.`);
   return response;
@@ -152,6 +157,21 @@ export const queryAccountBalance = async ({
   logWithTimestamp(`Get account balance complete`);
   return e8sBalance;
 };
+
+// The ledger client maps each `Err` reply of the ledger to an `IcrcError`.
+const callLedger = async <T>({
+  identity,
+  call,
+}: {
+  identity: Identity;
+  call: (canister: IcpLedgerCanister) => Promise<T>;
+}): Promise<T> =>
+  withAcceptedCallErrors({
+    agent: await createAgent({ identity, host: HOST }),
+    isCanisterAnswer: (err) => err instanceof IcrcError,
+    call: (agent) =>
+      call(IcpLedgerCanister.create({ agent, canisterId: LEDGER_CANISTER_ID })),
+  });
 
 export const ledgerCanister = async ({
   identity,

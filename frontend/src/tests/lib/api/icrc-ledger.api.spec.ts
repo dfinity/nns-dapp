@@ -7,6 +7,7 @@ import {
   queryIcrcToken,
 } from "$lib/api/icrc-ledger.api";
 import { CKBTC_LEDGER_CANISTER_ID } from "$lib/constants/ckbtc-canister-ids.constants";
+import { AcceptedCallError } from "$lib/types/api.errors";
 import { mockIdentity } from "$tests/mocks/auth.store.mock";
 import {
   mockQueryTokenResponse,
@@ -15,6 +16,7 @@ import {
 } from "$tests/mocks/sns-projects.mock";
 import {
   IcrcLedgerCanister,
+  IcrcTransferError,
   type IcrcAccount,
 } from "@icp-sdk/canisters/ledger/icrc";
 import { AnonymousIdentity, type HttpAgent } from "@icp-sdk/core/agent";
@@ -63,6 +65,53 @@ describe("icrc-ledger api", () => {
       });
 
       expect(transferSpy).toBeCalled();
+    });
+
+    describe("after the ledger accepted the call", () => {
+      const failAfterTheCall = (err: Error) =>
+        vi
+          .spyOn(IcrcLedgerCanister, "create")
+          .mockImplementation(({ agent }) => {
+            ledgerCanisterMock.transfer.mockImplementation(async () => {
+              await agent.call(CKBTC_LEDGER_CANISTER_ID, {
+                methodName: "icrc1_transfer",
+                arg: new Uint8Array(),
+                effectiveCanisterId: CKBTC_LEDGER_CANISTER_ID,
+              });
+              throw err;
+            });
+            return ledgerCanisterMock;
+          });
+
+      const transfer = () =>
+        icrcTransfer({
+          identity: mockIdentity,
+          to: { owner: mockIdentity.getPrincipal() },
+          amount: 10_000_000n,
+          createdAt: 123_456n,
+          fee: 10_000n,
+          canisterId: CKBTC_LEDGER_CANISTER_ID,
+        });
+
+      it("should mark an error that is not an answer of the ledger", async () => {
+        const decodeError = new Error("Wrong magic number");
+        failAfterTheCall(decodeError);
+
+        const result = transfer();
+
+        await expect(result).rejects.toThrow(AcceptedCallError);
+        await expect(result).rejects.toMatchObject({ cause: decodeError });
+      });
+
+      it("should keep a transfer error of the ledger", async () => {
+        const ledgerError = new IcrcTransferError({
+          errorType: { TooOld: null },
+          msg: "too old",
+        });
+        failAfterTheCall(ledgerError);
+
+        await expect(transfer()).rejects.toBe(ledgerError);
+      });
     });
   });
 

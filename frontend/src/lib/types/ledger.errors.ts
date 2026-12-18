@@ -24,10 +24,5 @@ export class LedgerErrorKey extends Error {
 
 export class LedgerErrorMessage extends Error {}
 
-// TransportError is exposed as a function not an interface from @ledgerhq/errors so we redeclare it
-// Neither is CustomError exposed
-export interface LedgerHQTransportError {
-  name: string;
-  message: string;
-  id: string;
-}
+/** A device error while it signs a read state request, which polls a call that was already sent. */
+export class LedgerReadStateError extends Error {}

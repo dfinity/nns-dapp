@@ -13,7 +13,6 @@
   import { claimNextNeuronIfNeeded } from "$lib/services/sns-neurons-check-balances.services";
   import { syncSnsNeurons } from "$lib/services/sns-neurons.services";
   import { authStore } from "$lib/stores/auth.store";
-  import { ENABLE_APY_PORTFOLIO } from "$lib/stores/feature-flags.store";
   import { i18n } from "$lib/stores/i18n";
   import { snsNeuronsStore } from "$lib/stores/sns-neurons.store";
   import { stakingRewardsStore } from "$lib/stores/staking-rewards.store";
@@ -24,7 +23,8 @@
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
   import { tableNeuronsFromSnsNeurons } from "$lib/utils/neurons-table.utils";
   import { getTotalStakeInUsd } from "$lib/utils/staking.utils";
-  import { IconNeuronsPage, Spinner } from "@dfinity/gix-components";
+  import { isTokenWithoutPrice } from "$lib/utils/token.utils";
+  import { IconNeuronsPage, Spinner } from "$lib/gix";
   import { nonNullish } from "@dfinity/utils";
   import { Principal } from "@icp-sdk/core/principal";
 
@@ -63,9 +63,7 @@
         tickersStore: $tickersStore,
         ledgerCanisterId: summary.ledgerCanisterId,
         topicInfos,
-        stakingRewardsResult: $ENABLE_APY_PORTFOLIO
-          ? $stakingRewardsStore
-          : undefined,
+        stakingRewardsResult: $stakingRewardsStore,
       })
     : [];
 
@@ -75,6 +73,12 @@
     $tickersStore !== "error" &&
     nonNullish(summary) &&
     summary.ledgerCanisterId.toText() in $tickersStore;
+
+  let showUsdValueBanner: boolean;
+  $: showUsdValueBanner = !isTokenWithoutPrice({
+    tickers: $tickersStore,
+    ledgerCanisterId: summary?.ledgerCanisterId.toText(),
+  });
 
   let totalStakeInUsd: number | undefined;
   $: totalStakeInUsd = isTokenPriceKnown
@@ -93,12 +97,14 @@
   {#if loading}
     <Spinner />
   {:else if tableNeurons.length > 0}
-    <UsdValueBanner
-      usdAmount={totalStakeInUsd}
-      hasUnpricedTokens={!isTokenPriceKnown}
-    >
-      <IconNeuronsPage slot="icon" />
-    </UsdValueBanner>
+    {#if showUsdValueBanner}
+      <UsdValueBanner
+        usdAmount={totalStakeInUsd}
+        hasUnpricedTokens={!isTokenPriceKnown}
+      >
+        <IconNeuronsPage slot="icon" />
+      </UsdValueBanner>
+    {/if}
     <NeuronsTable neurons={tableNeurons} />
   {:else if nonNullish(summary)}
     <EmptyMessage

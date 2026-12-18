@@ -1,6 +1,6 @@
+import { abandonedProjectsCanisterId } from "$lib/constants/canister-ids.constants";
 import { isDesktopViewportStore } from "$lib/derived/viewport.derived";
 import Portfolio from "$lib/pages/Portfolio.svelte";
-import { overrideFeatureFlagsStore } from "$lib/stores/feature-flags.store";
 import type { TableProject } from "$lib/types/staking";
 import type { UserToken, UserTokenData } from "$lib/types/tokens-page";
 import type { StakingRewardResult } from "$lib/utils/staking-rewards.utils";
@@ -20,6 +20,7 @@ import { PortfolioPagePo } from "$tests/page-objects/PortfolioPage.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { setIcpPrice } from "$tests/utils/tickers.test-utils";
 import { ICPToken, TokenAmountV2 } from "@dfinity/utils";
+import { Principal } from "@icp-sdk/core/principal";
 import { render } from "@testing-library/svelte";
 
 describe("Portfolio page", () => {
@@ -114,7 +115,6 @@ describe("Portfolio page", () => {
     });
 
     it("should not show ApyCard", async () => {
-      overrideFeatureFlagsStore.setFlag("ENABLE_APY_PORTFOLIO", true);
       const po = renderPage();
 
       expect(await po.getApyFallbackCardPo().isPresent()).toBe(false);
@@ -238,7 +238,7 @@ describe("Portfolio page", () => {
       universeId: principal(3).toText(),
       availableMaturity: 100_000_000n,
       stake: TokenAmountV2.fromUlps({
-        amount: 0n,
+        amount: 2000_000n,
         token: mockToken,
       }),
     };
@@ -279,6 +279,20 @@ describe("Portfolio page", () => {
         );
       });
 
+      it("should display the card when only an abandoned project has a balance", async () => {
+        const abandonedToken = createUserToken({
+          universeId: Principal.fromText(abandonedProjectsCanisterId[0]),
+          balanceInUsd: 2,
+        });
+        const po = renderPage({
+          nonIcpTokens: [abandonedToken],
+          nonIcpTableProjects: [tableProject1],
+        });
+
+        expect(await po.getNoHeldTokensCard().isPresent()).toBe(true);
+        expect(await po.getHeldRestTokensCardPo().isPresent()).toBe(false);
+      });
+
       it("should not display the card when the tokens accounts balance is not zero", async () => {
         const token = createUserToken({
           universeId: principal(1),
@@ -288,6 +302,9 @@ describe("Portfolio page", () => {
 
         expect(await po.getNoHeldTokensCard().isPresent()).toBe(false);
         expect(await po.getHeldRestTokensCardPo().isPresent()).toBe(true);
+        expect(await po.getHeldRestTokensCardPo().hasUnpricedTokensNote()).toBe(
+          false
+        );
         expect(await po.getTotalAssetsCardPo().getPrimaryAmount()).toBe(
           "$2.00"
         );
@@ -409,11 +426,87 @@ describe("Portfolio page", () => {
 
         expect(await tokensCardPo.getInfoRow().isPresent()).toBe(false);
       });
+
+      it("should display tokens without a USD price after the priced tokens and without a USD value", async () => {
+        const unpricedToken = createUserToken({
+          balanceInUsd: undefined,
+          universeId: principal(6),
+          title: "Unpriced",
+          balance: TokenAmountV2.fromUlps({
+            amount: 2160000000n,
+            token: mockToken,
+          }),
+        });
+        const po = renderPage({
+          icpToken: icpToken,
+          nonIcpTokens: [unpricedToken, token2],
+        });
+        const tokensCardPo = po.getHeldRestTokensCardPo();
+        const rows = await tokensCardPo.getRows();
+
+        expect(await tokensCardPo.getHeldTokensTitles()).toEqual([
+          "Token2",
+          "Unpriced",
+        ]);
+        expect(await rows[0].hasHeldTokenBalanceInUsd()).toBe(true);
+        expect(await rows[1].hasHeldTokenBalanceInUsd()).toBe(false);
+        expect(await rows[1].getHeldTokenBalanceInNativeCurrency()).toBe(
+          "21.60 TET"
+        );
+        expect(await tokensCardPo.getAmount()).toBe("$200.00");
+        expect(await tokensCardPo.getUnpricedTokensNote()).toBe(
+          "This total includes only tokens with a USD price."
+        );
+      });
+
+      it("should not display a card total if no token in the card has a USD price", async () => {
+        const unpricedToken = createUserToken({
+          balanceInUsd: undefined,
+          universeId: principal(6),
+          title: "Unpriced",
+          balance: TokenAmountV2.fromUlps({
+            amount: 2160000000n,
+            token: mockToken,
+          }),
+        });
+        const po = renderPage({
+          icpToken: icpToken,
+          nonIcpTokens: [unpricedToken],
+        });
+        const tokensCardPo = po.getHeldRestTokensCardPo();
+
+        expect(await tokensCardPo.getHeldTokensTitles()).toEqual(["Unpriced"]);
+        expect(await tokensCardPo.hasAmount()).toBe(false);
+        expect(await tokensCardPo.hasUnpricedTokensNote()).toBe(false);
+      });
     });
 
     describe("StakedTokensCard", () => {
+      it("should display the stake of a project without a USD price instead of a USD value", async () => {
+        const unpricedProject: TableProject = {
+          ...tableProject1,
+          title: "Unpriced",
+          stakeInUsd: undefined,
+        };
+        const po = renderPage({
+          icpTableProject: icpProject,
+          nonIcpTableProjects: [unpricedProject, tableProject2],
+        });
+        const stakedTokensCardPo = po.getStakedRestTokensCardPo();
+        const rows = await stakedTokensCardPo.getRows();
+
+        expect(await stakedTokensCardPo.getStakedTokensTitle()).toEqual([
+          "Project 2",
+          "Unpriced",
+        ]);
+        expect(await rows[0].hasStakedTokenStakeInUsd()).toBe(true);
+        expect(await rows[1].hasStakedTokenStakeInUsd()).toBe(false);
+        expect(await rows[1].getStakedTokenStakeInNativeCurrency()).toBe(
+          "0.01 TET"
+        );
+      });
+
       it("should display the top staked tokens by staked balance in Usd", async () => {
-        overrideFeatureFlagsStore.setFlag("ENABLE_APY_PORTFOLIO", false);
         const po = renderPage({
           icpTableProject: icpProject,
           nonIcpTableProjects: [tableProject1, tableProject2, tableProject3],
@@ -421,7 +514,6 @@ describe("Portfolio page", () => {
         const stakedTokensCardPo = po.getStakedRestTokensCardPo();
 
         const titles = await stakedTokensCardPo.getStakedTokensTitle();
-        const maturities = await stakedTokensCardPo.getStakedTokensMaturity();
         const stakesInUsd =
           await stakedTokensCardPo.getStakedTokensStakeInUsd();
         const stakesInNativeCurrency =
@@ -432,14 +524,12 @@ describe("Portfolio page", () => {
         expect(titles.length).toBe(3);
         expect(titles).toEqual(["Project 3", "Project 2", "Project 1"]);
 
-        expect(maturities.length).toBe(3);
-        expect(maturities).toEqual(["1.00", "0", "0"]);
         expect(stakesInUsd.length).toBe(3);
         expect(stakesInUsd).toEqual(["$400.00", "$300.00", "$200.00"]);
 
         expect(stakesInNativeCurrency.length).toBe(3);
         expect(stakesInNativeCurrency).toEqual([
-          "0 TET",
+          "0.02 TET",
           "0.01 TET",
           "0.01 TET",
         ]);
@@ -454,7 +544,6 @@ describe("Portfolio page", () => {
             return () => {};
           }
         );
-        overrideFeatureFlagsStore.setFlag("ENABLE_APY_PORTFOLIO", false);
         const po = renderPage({
           icpTableProject: icpProject,
           nonIcpTableProjects: [tableProject2, tableProject3],
@@ -463,7 +552,6 @@ describe("Portfolio page", () => {
         const stakedTokensCardPo = po.getStakedRestTokensCardPo();
 
         const titles = await stakedTokensCardPo.getStakedTokensTitle();
-        const maturities = await stakedTokensCardPo.getStakedTokensMaturity();
         const stakesInUsd =
           await stakedTokensCardPo.getStakedTokensStakeInUsd();
         const stakesInNativeCurrency =
@@ -474,14 +562,11 @@ describe("Portfolio page", () => {
         expect(titles.length).toBe(2);
         expect(titles).toEqual(["Project 3", "Project 2"]);
 
-        expect(maturities.length).toBe(2);
-        expect(maturities).toEqual(["1.00", "0"]);
-
         expect(stakesInUsd.length).toBe(2);
         expect(stakesInUsd).toEqual(["$400.00", "$300.00"]);
 
         expect(stakesInNativeCurrency.length).toBe(2);
-        expect(stakesInNativeCurrency).toEqual(["0 TET", "0.01 TET"]);
+        expect(stakesInNativeCurrency).toEqual(["0.02 TET", "0.01 TET"]);
 
         expect(await stakedTokensCardPo.getInfoRow().isPresent()).toBe(true);
       });
@@ -495,6 +580,24 @@ describe("Portfolio page", () => {
         expect(await po.getTotalAssetsCardPo().getPrimaryAmount()).toBe(
           "$0.00"
         );
+      });
+
+      it("should display the card when only an abandoned project has a stake", async () => {
+        const token = createUserToken({
+          universeId: principal(1),
+          balanceInUsd: 2,
+        });
+        const abandonedProject: TableProject = {
+          ...tableProject1,
+          universeId: abandonedProjectsCanisterId[0],
+        };
+        const po = renderPage({
+          nonIcpTokens: [token],
+          nonIcpTableProjects: [abandonedProject],
+        });
+
+        expect(await po.getNoStakedTokensCardPo().isPresent()).toBe(true);
+        expect(await po.getStakedRestTokensCardPo().isPresent()).toBe(false);
       });
 
       it("should not display the card when the neurons accounts balance is not zero", async () => {
@@ -608,10 +711,6 @@ describe("Portfolio page", () => {
     });
 
     describe("ApyCard", () => {
-      beforeEach(() => {
-        overrideFeatureFlagsStore.setFlag("ENABLE_APY_PORTFOLIO", true);
-      });
-
       it("should show fallback Apy card while data loads", async () => {
         const po = renderPage({
           stakingRewardResult: {
@@ -627,18 +726,6 @@ describe("Portfolio page", () => {
         expect(
           await po.getApyFallbackCardPo().getErrorContent().isPresent()
         ).toBe(false);
-      });
-
-      it("should not show ApyCard if FF is off", async () => {
-        overrideFeatureFlagsStore.setFlag("ENABLE_APY_PORTFOLIO", false);
-        const po = renderPage({
-          stakingRewardResult: {
-            loading: true,
-          },
-        });
-
-        expect(await po.getApyCardPo().isPresent()).toBe(false);
-        expect(await po.getApyFallbackCardPo().isPresent()).toBe(false);
       });
 
       it("should show fallback Apy card with an error when calculation fails", async () => {

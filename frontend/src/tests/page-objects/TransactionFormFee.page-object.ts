@@ -16,4 +16,8 @@ export class TransactionFormFeePo extends BasePageObject {
   getUsdAmountDisplay(): Promise<string> {
     return this.getText("transaction-form-fee-usd-value");
   }
+
+  hasUsdAmountDisplay(): Promise<boolean> {
+    return this.isPresent("transaction-form-fee-usd-value");
+  }
 }

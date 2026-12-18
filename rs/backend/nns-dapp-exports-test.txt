@@ -4,6 +4,7 @@ canister_post_upgrade
 canister_pre_upgrade
 canister_query __long_message_noop
 canister_query get_account
+canister_query get_api_doc
 canister_query get_canisters
 canister_query get_address_book
 canister_query get_histogram
@@ -12,6 +13,7 @@ canister_query get_fav_projects
 canister_query get_stats
 canister_query get_toy_account
 canister_query get_tvl
+canister_query get_usd_exchange_rates
 canister_query http_request
 canister_update <ic-cdk internal> timer_executor
 canister_update add_account

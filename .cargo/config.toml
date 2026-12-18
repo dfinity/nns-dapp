@@ -1,2 +1,8 @@
 [future-incompat-report]
 frequency = "never"
+
+# getrandom 0.4 picks no backend for wasm32-unknown-unknown unless a cfg selects one.
+# Canisters have no system randomness, so use the `unsupported` backend, which returns
+# an error when called. This matches the IC repository. RUSTFLAGS replaces these flags.
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", 'getrandom_backend="unsupported"']

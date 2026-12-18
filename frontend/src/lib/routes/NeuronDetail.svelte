@@ -12,7 +12,7 @@
     loadAccountsBalances,
     loadSnsAccountsBalances,
   } from "$lib/services/accounts-balances.services";
-  import { loadIcpSwapTickers } from "$lib/services/icp-swap.services";
+  import { loadTickers } from "$lib/services/tickers.services";
   import { i18n } from "$lib/stores/i18n";
   import { layoutTitleStore } from "$lib/stores/layout.store";
   import { nonNullish } from "@dfinity/utils";
@@ -22,7 +22,7 @@
   };
   const { neuronId }: Props = $props();
 
-  loadIcpSwapTickers();
+  loadTickers();
 
   layoutTitleStore.set({
     title: $i18n.neuron_detail.title,
