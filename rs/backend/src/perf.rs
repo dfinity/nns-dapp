@@ -77,7 +77,7 @@ impl StableState for PerformanceCounts {
 
     /// Parse performance counts.  On error, return a blank new structure.
     fn decode(bytes: Vec<u8>) -> Result<Self, String> {
-        let (ans,) = Candid::from_bytes(bytes).map(|c| c.0).unwrap_or_default();
+        let (ans,) = Candid::from_bytes(bytes).map_or_default(|c| c.0);
         Ok(ans)
     }
 }
