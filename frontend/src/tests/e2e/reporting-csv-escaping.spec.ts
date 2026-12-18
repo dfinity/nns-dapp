@@ -20,8 +20,9 @@ const PAYLOAD_ACCOUNT_NAME = "-2+3+cmd|' /C calc'!A0";
 // leaves it as it is.
 const SIGNED_NUMBER = /^[+-]\d[\d'.]*$/;
 
-// The wrapper that the export uses for a neuron id.
-const EXCEL_STRING_FORMULA = /^="\d+"$/;
+// The export writes a neuron id as ="123". The parser below reads the quotes
+// as a quoted segment, so the cell becomes =123.
+const EXCEL_STRING_FORMULA = /^=\d+$/;
 
 /**
  * Splits CSV text into rows of unquoted cells, as a spreadsheet does.
