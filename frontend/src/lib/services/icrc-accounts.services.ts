@@ -29,12 +29,20 @@ import type { IcrcTokenMetadata } from "$lib/types/icrc";
 import { isLastCall } from "$lib/utils/env.utils";
 import {
   isCanisterOutOfCyclesError,
+  isUnknownOutcomeError,
   toToastError,
 } from "$lib/utils/error.utils";
 import { isImportedToken } from "$lib/utils/imported-tokens.utils";
 import { ledgerErrorToToastError } from "$lib/utils/sns-ledger.utils";
+import {
+  clearTransferAttempt,
+  startTransferAttempt,
+  toTransferKey,
+  type TransferAttempt,
+} from "$lib/utils/transfer-attempts.utils";
 import { isNullish, nonNullish } from "@dfinity/utils";
 import {
+  IcrcTransferError,
   decodeIcrcAccount,
   encodeIcrcAccount,
   type IcrcLedgerDid,
@@ -167,6 +175,29 @@ const getAccounts = async ({
   ];
 };
 
+/**
+ * Waits for the certified response, because the modals copy the balance after this call.
+ * On failure, keeps the cached accounts and tells the user that they can be out of date.
+ */
+const reloadAccountsAfterUnknownOutcome = async (
+  ledgerCanisterId: Principal
+): Promise<void> => {
+  try {
+    const certified = FORCE_CALL_STRATEGY !== "query";
+    const accounts = await getAccounts({
+      identity: await getAuthenticatedIdentity(),
+      certified,
+      ledgerCanisterId,
+    });
+    icrcAccountsStore.set({
+      ledgerCanisterId,
+      accounts: { accounts, certified },
+    });
+  } catch (err: unknown) {
+    toastsError({ labelKey: "error.accounts_load", err });
+  }
+};
+
 export const loadAccounts = async ({
   handleError,
   ledgerCanisterId,
@@ -279,7 +310,11 @@ export const transferTokens = async ({
   ledgerCanisterId,
 }: IcrcTransferTokensUserParams): Promise<{
   blockIndex: IcrcLedgerDid.BlockIndex | undefined;
+  unknownOutcome?: boolean;
+  alreadySent?: boolean;
 }> => {
+  let attempt: TransferAttempt | undefined;
+
   try {
     if (isNullish(fee)) {
       throw new ApiErrorKey("error.transaction_fee_not_found");
@@ -288,6 +323,16 @@ export const transferTokens = async ({
     const identity: Identity = await getIcrcAccountIdentity(source);
     const to = decodeIcrcAccount(destinationAddress);
 
+    attempt = await startTransferAttempt(
+      toTransferKey({
+        ledgerCanisterId: ledgerCanisterId.toText(),
+        source: source.identifier,
+        destination: encodeIcrcAccount(to),
+        amount: amountUlps,
+        fee,
+      })
+    );
+
     const blockIndex = await icrcTransfer({
       identity,
       to,
@@ -295,19 +340,55 @@ export const transferTokens = async ({
       amount: amountUlps,
       fee,
       canisterId: ledgerCanisterId,
+      createdAt: attempt.createdAt,
     });
+
+    await clearTransferAttempt(attempt);
 
     await loadAccounts({ ledgerCanisterId });
 
     return { blockIndex };
   } catch (err) {
+    // Only a call with the same timestamp, from this tab or another tab, can be the duplicate.
+    if (
+      nonNullish(attempt) &&
+      err instanceof IcrcTransferError &&
+      "Duplicate" in err.errorType
+    ) {
+      await clearTransferAttempt(attempt);
+      await loadAccounts({ ledgerCanisterId });
+
+      return {
+        blockIndex: err.errorType.Duplicate.duplicate_of,
+        alreadySent: true,
+      };
+    }
+
+    const unknownOutcome = isUnknownOutcomeError(err);
+
+    // The ledger rejects the timestamp itself, so the next attempt needs a new one.
+    // After other errors, a call with the same timestamp, for example in another tab, can still execute.
+    if (
+      nonNullish(attempt) &&
+      err instanceof IcrcTransferError &&
+      ("TooOld" in err.errorType || "CreatedInFuture" in err.errorType)
+    ) {
+      await clearTransferAttempt(attempt);
+    }
+
     toastsError(
       ledgerErrorToToastError({
-        fallbackErrorLabelKey: "error.transaction_error",
+        fallbackErrorLabelKey: unknownOutcome
+          ? "error.transaction_unknown_outcome"
+          : "error.transaction_error",
         err,
       })
     );
 
-    return { blockIndex: undefined };
+    if (unknownOutcome) {
+      await reloadAccountsAfterUnknownOutcome(ledgerCanisterId);
+    }
+
+    return { blockIndex: undefined, unknownOutcome };
   }
 };

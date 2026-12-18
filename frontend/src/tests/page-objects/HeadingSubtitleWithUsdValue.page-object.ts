@@ -26,4 +26,12 @@ export class HeadingSubtitleWithUsdValuePo extends BasePageObject {
   getSlotText(): Promise<string> {
     return this.getText("slot");
   }
+
+  hasSlot(): Promise<boolean> {
+    return this.isPresent("slot");
+  }
+
+  hasVerticalDivider(): Promise<boolean> {
+    return this.root.querySelector(".vertical-divider").isPresent();
+  }
 }

@@ -2,6 +2,7 @@ import {
   getImportedTokens,
   setImportedTokens,
 } from "$lib/api/imported-tokens.api";
+import { addAccount } from "$lib/api/nns-dapp.api";
 import {
   AccountNotFoundError,
   TooManyImportedTokensError,
@@ -86,7 +87,18 @@ const saveImportedToken = async ({
   try {
     const identity = await getAuthenticatedIdentity();
     const importedTokens = tokens.map(fromImportedTokenData);
-    await setImportedTokens({ identity, importedTokens });
+    try {
+      await setImportedTokens({ identity, importedTokens });
+    } catch (err) {
+      if (!(err instanceof AccountNotFoundError)) {
+        throw err;
+      }
+      // The app creates the account of a new user after the sign-in, in
+      // parallel (see `getOrCreateAccount`). A user can save tokens before
+      // that call is done. `addAccount` does nothing if the account exists.
+      await addAccount(identity);
+      await setImportedTokens({ identity, importedTokens });
+    }
   } catch (err) {
     return { err: err as Error };
   }

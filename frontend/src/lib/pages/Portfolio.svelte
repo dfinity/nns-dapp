@@ -11,7 +11,7 @@
   import TotalAssetsCard from "$lib/components/portfolio/TotalAssetsCard.svelte";
   import { authSignedInStore } from "$lib/derived/auth.derived";
   import { isDesktopViewportStore } from "$lib/derived/viewport.derived";
-  import { ENABLE_APY_PORTFOLIO } from "$lib/stores/feature-flags.store";
+  import { tickersStore } from "$lib/stores/tickers.store";
   import type { TableProject } from "$lib/types/staking";
   import type { UserToken } from "$lib/types/tokens-page";
   import {
@@ -25,7 +25,10 @@
     type StakingRewardResult,
   } from "$lib/utils/staking-rewards.utils";
   import { getTotalStakeInUsd } from "$lib/utils/staking.utils";
-  import { getTotalBalanceInUsd } from "$lib/utils/token.utils";
+  import {
+    arePricesLoaded,
+    getTotalBalanceInUsd,
+  } from "$lib/utils/token.utils";
   import { isUserTokenData } from "$lib/utils/user-token.utils";
   import { TokenAmountV2, isNullish, nonNullish } from "@dfinity/utils";
 
@@ -89,6 +92,20 @@
   // - 'empty': Shows empty state when user has no tokens
   type TokensCardType = "empty" | "skeleton" | "full";
 
+  const topHeldNonIcpTokens = $derived(
+    getTopHeldTokens({
+      userTokens: nonIcpTokens,
+    })
+  );
+  const topStakedNonIcpTokens = $derived(
+    getTopStakedTokens({
+      projects: nonIcpTableProjects,
+    })
+  );
+
+  const hasNonIcpTokensWithBalance = $derived(topHeldNonIcpTokens.length > 0);
+  const hasNonIcpStake = $derived(topStakedNonIcpTokens.length > 0);
+
   const areHeldTokensLoading = $derived(
     nonIcpTokens.some((token) => token.balance === "loading")
   );
@@ -97,9 +114,9 @@
       ? "empty"
       : areHeldTokensLoading
         ? "skeleton"
-        : nonIcpTokensBalanceInUsd === 0
-          ? "empty"
-          : "full"
+        : hasNonIcpTokensWithBalance
+          ? "full"
+          : "empty"
   );
 
   const areStakedTokensLoading = $derived(
@@ -110,9 +127,9 @@
       ? "empty"
       : areStakedTokensLoading
         ? "skeleton"
-        : nonIcpStakedInUsd === 0
-          ? "empty"
-          : "full"
+        : hasNonIcpStake
+          ? "full"
+          : "empty"
   );
 
   // Global loading state that tracks if either held or staked tokens are loading
@@ -124,25 +141,16 @@
   const icpHeldToken = $derived(
     nonNullish(icpToken) && isUserTokenData(icpToken) ? icpToken : undefined
   );
-  const topHeldNonIcpTokens = $derived(
-    getTopHeldTokens({
-      userTokens: nonIcpTokens,
-    })
-  );
 
-  const topStakedNonIcpTokens = $derived(
-    getTopStakedTokens({
-      projects: nonIcpTableProjects,
-    })
-  );
-
+  // The cards sort the tokens by USD value, so they need the prices.
   const hasNonIcpBalance = $derived(
-    nonIcpTokensBalanceInUsd + nonIcpStakedInUsd > 0
+    arePricesLoaded($tickersStore) &&
+      (hasNonIcpTokensWithBalance || hasNonIcpStake)
   );
 </script>
 
 <main data-tid="portfolio-page-component">
-  <div class="top" class:apy-card={$ENABLE_APY_PORTFOLIO}>
+  <div class="top apy-card">
     {#if !$authSignedInStore}
       <LoginCard />
       <StartStakingCard />
@@ -151,10 +159,10 @@
         usdAmount={totalAssetsUsdAmount}
         hasUnpricedTokens={hasUnpricedTokensOrStake}
         isLoading={isSomethingLoading}
-        isFullWidth={!$ENABLE_APY_PORTFOLIO}
+        isFullWidth={false}
       />
 
-      {#if $ENABLE_APY_PORTFOLIO && $isDesktopViewportStore && nonNullish(totalAssetsUsdAmount)}
+      {#if $isDesktopViewportStore && nonNullish(totalAssetsUsdAmount)}
         {#if isStakingRewardDataReady(stakingRewardResult)}
           <ApyCard
             icpOnlyMaturityBalance={stakingRewardResult.icpOnly.maturityBalance}
@@ -168,7 +176,7 @@
       {/if}
     {/if}
 
-    {#if $ENABLE_APY_PORTFOLIO && !$isDesktopViewportStore && $authSignedInStore && nonNullish(totalAssetsUsdAmount) && nonNullish(stakingRewardResult)}
+    {#if !$isDesktopViewportStore && $authSignedInStore && nonNullish(totalAssetsUsdAmount) && nonNullish(stakingRewardResult)}
       {#if isStakingRewardDataReady(stakingRewardResult)}
         <ApyCard
           icpOnlyMaturityBalance={stakingRewardResult.icpOnly.maturityBalance}
@@ -225,6 +233,7 @@
         <HeldTokensCard
           topHeldTokens={topHeldNonIcpTokens}
           usdAmount={nonIcpTokensBalanceInUsd}
+          hasUnpricedTokens={hasUnpricedNonIcpTokens}
           numberOfTopStakedTokens={topStakedNonIcpTokens.length}
         />
       {/if}
@@ -240,6 +249,7 @@
         <StakedTokensCard
           topStakedTokens={topStakedNonIcpTokens}
           usdAmount={nonIcpStakedInUsd}
+          hasUnpricedTokens={hasUnpricedNonIcpStake}
           numberOfTopHeldTokens={topHeldNonIcpTokens.length}
           hasApyCalculationErrored={isStakingRewardDataError(
             stakingRewardResult
@@ -252,7 +262,7 @@
 </main>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/media";
+  @use "../gix/styles/mixins/media";
 
   main {
     display: flex;

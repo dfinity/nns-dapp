@@ -9,27 +9,26 @@
   import { isBalancePrivacyOptionStore } from "$lib/derived/balance-privacy-active.derived";
   import { isDesktopViewportStore } from "$lib/derived/viewport.derived";
   import { i18n } from "$lib/stores/i18n";
+  import { tickersStore } from "$lib/stores/tickers.store";
   import type { UserTokenData } from "$lib/types/tokens-page";
   import { formatNumber } from "$lib/utils/format.utils";
   import { buildAccountsUrl } from "$lib/utils/navigation.utils";
   import { shouldShowInfoRow } from "$lib/utils/portfolio.utils";
-  import { formatTokenV2 } from "$lib/utils/token.utils";
-  import {
-    IconAccountsPage,
-    IconHeldTokens,
-    IconRight,
-  } from "@dfinity/gix-components";
+  import { arePricesLoaded, formatTokenV2 } from "$lib/utils/token.utils";
+  import { IconAccountsPage, IconHeldTokens, IconRight } from "$lib/gix";
   import { nonNullish, TokenAmountV2 } from "@dfinity/utils";
 
   type Props = {
     topHeldTokens: UserTokenData[];
     usdAmount: number;
+    hasUnpricedTokens?: boolean;
     numberOfTopStakedTokens: number;
     icpOnlyTable?: boolean;
   };
   const {
     topHeldTokens,
     usdAmount,
+    hasUnpricedTokens = false,
     numberOfTopStakedTokens,
     icpOnlyTable = false,
   }: Props = $props();
@@ -51,6 +50,11 @@
     })
   );
   const showLinkRow = $derived(numberOfTopHeldTokens >= 3);
+
+  const showUsdColumn = $derived(
+    topHeldTokens.some(({ balanceInUsd }) => nonNullish(balanceInUsd)) ||
+      !arePricesLoaded($tickersStore)
+  );
 </script>
 
 {#snippet tableHeader({
@@ -67,18 +71,23 @@
       <span class="justify-end" role="columnheader"
         >{$i18n.portfolio.held_tokens_card_list_second_column}</span
       >
-      <span class="tablet-up justify-end" role="columnheader"
-        >{$i18n.portfolio.held_tokens_card_list_third_column}</span
-      >
+      {#if showUsdColumn}
+        <span class="tablet-up justify-end" role="columnheader"
+          >{$i18n.portfolio.held_tokens_card_list_third_column}</span
+        >
+      {/if}
     </div>
   </div>
 {/snippet}
 
 {#snippet row({ token }: { token: UserTokenData | undefined })}
   {#if nonNullish(token)}
+    {@const showUsdValue =
+      nonNullish(token.balanceInUsd) || !arePricesLoaded($tickersStore)}
     <a
       href={token.rowHref}
       class="row"
+      class:without-usd-value={!showUsdValue}
       data-tid="held-token-card-row"
       role="row"
     >
@@ -103,21 +112,23 @@
           {token.balance.token.symbol}
         </span>
       </div>
-      <div
-        class="balance-usd"
-        data-tid="balance-in-usd"
-        role="cell"
-        aria-label={`${token.title} USD: ${
-          $isBalancePrivacyOptionStore
-            ? $i18n.portfolio.hidden_balance_label
-            : (token?.balanceInUsd ?? 0)
-        }`}
-      >
-        $<PrivacyAwareAmount
-          value={formatNumber(token?.balanceInUsd ?? 0)}
-          length={3}
-        />
-      </div>
+      {#if showUsdValue}
+        <div
+          class="balance-usd"
+          data-tid="balance-in-usd"
+          role="cell"
+          aria-label={`${token.title} USD: ${
+            $isBalancePrivacyOptionStore
+              ? $i18n.portfolio.hidden_balance_label
+              : (token?.balanceInUsd ?? 0)
+          }`}
+        >
+          $<PrivacyAwareAmount
+            value={formatNumber(token?.balanceInUsd ?? 0)}
+            length={3}
+          />
+        </div>
+      {/if}
     </a>
   {/if}
 {/snippet}
@@ -162,6 +173,7 @@
     <TokensCardHeader
       {href}
       {usdAmount}
+      {hasUnpricedTokens}
       title={icpOnlyTable
         ? $i18n.portfolio.held_icp_card_title
         : $i18n.portfolio.held_tokens_card_title}
@@ -173,7 +185,7 @@
         <IconHeldTokens />
       {/snippet}
     </TokensCardHeader>
-    <div class="body" role="table">
+    <div class="body" class:without-usd-column={!showUsdColumn} role="table">
       {#if icpOnlyTable}
         {@render tableHeader({
           title: $i18n.portfolio.held_tokens_card_subtitle_icp,
@@ -212,7 +224,7 @@
 </Card>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/media";
+  @use "../../gix/styles/mixins/media";
 
   .header {
     font-family: CircularXX;
@@ -296,6 +308,34 @@
 
     .balance-usd {
       grid-area: usd;
+    }
+
+    &.without-usd-value {
+      grid-template-areas: "info balance";
+      @include media.min-width(medium) {
+        grid-template-areas: "info balance usd";
+      }
+
+      .balance-native {
+        font-size: var(--font-size-standard);
+        color: var(--text-color);
+      }
+    }
+  }
+
+  // Without any USD value in the card, the balance is the last column.
+  .body.without-usd-column {
+    .columnheaders,
+    .row {
+      @include media.min-width(medium) {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .row {
+      @include media.min-width(medium) {
+        grid-template-areas: "info balance";
+      }
     }
   }
 

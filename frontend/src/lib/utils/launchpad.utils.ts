@@ -2,15 +2,14 @@ import CreateSnsProposalCard from "$lib/components/launchpad/CreateSnsProposalCa
 import OngoingProjectCard from "$lib/components/launchpad/OngoingProjectCard.svelte";
 import UpcomingProjectCard from "$lib/components/launchpad/UpcomingProjectCard.svelte";
 import { abandonedProjectsCanisterId } from "$lib/constants/canister-ids.constants";
+import { LAUNCHPAD_SNS_PROJECTS_ORDER } from "$lib/constants/sns-launchpad-order.constants";
 import type { SnsFullProject } from "$lib/derived/sns/sns-projects.derived";
 import type { ComponentWithProps } from "$lib/types/svelte";
-import type { TickersStoreData } from "$lib/types/tickers";
 import { compareProposalInfoByDeadlineTimestampSeconds } from "$lib/utils/portfolio.utils";
 import {
   comparesByDecentralizationSaleOpenTimestampDesc,
   filterProjectsStatus,
   snsProjectIcpInTreasuryPercentage,
-  snsProjectMarketCap,
   snsProjectWeeklyProposalActivity,
 } from "$lib/utils/projects.utils";
 import {
@@ -18,7 +17,6 @@ import {
   createDescendingComparator,
   mergeComparators,
 } from "$lib/utils/sort.utils";
-import { TokenAmountV2 } from "@dfinity/utils";
 import type { ProposalInfo } from "@icp-sdk/canisters/nns";
 import { SnsSwapLifecycle } from "@icp-sdk/canisters/sns";
 import type { Component } from "svelte";
@@ -83,64 +81,27 @@ export const compareSnsProjectsUndefinedProposalActivityLast =
       snsProjectWeeklyProposalActivity(project) === undefined
   );
 
-export const compareSnsProjectsUndefinedMarketCapLast = ({
-  snsTotalSupplyTokenAmountStore,
-  tickersStore,
-}: {
-  snsTotalSupplyTokenAmountStore: Record<string, TokenAmountV2>;
-  tickersStore: TickersStoreData;
-}) =>
-  createAscendingComparator(
-    (project: SnsFullProject) =>
-      snsProjectMarketCap({
-        sns: project,
-        snsTotalSupplyTokenAmountStore,
-        tickersStore,
-      }) === undefined
-  );
-
 export const compareSnsProjectsByProposalActivity = createDescendingComparator(
   (project: SnsFullProject) => snsProjectWeeklyProposalActivity(project)
 );
 
-export const compareSnsProjectsByMarketCap = ({
-  snsTotalSupplyTokenAmountStore,
-  tickersStore,
-}: {
-  snsTotalSupplyTokenAmountStore: Record<string, TokenAmountV2>;
-  tickersStore: TickersStoreData;
-}) =>
-  createDescendingComparator(
-    (project: SnsFullProject) =>
-      snsProjectMarketCap({
-        sns: project,
-        snsTotalSupplyTokenAmountStore,
-        tickersStore,
-      }) ?? 0n
-  );
+// Projects that are not in LAUNCHPAD_SNS_PROJECTS_ORDER come last.
+export const compareSnsProjectsByLaunchpadOrder = createAscendingComparator(
+  ({ rootCanisterId }: SnsFullProject) => {
+    const index = LAUNCHPAD_SNS_PROJECTS_ORDER.indexOf(rootCanisterId.toText());
+    return index === -1 ? LAUNCHPAD_SNS_PROJECTS_ORDER.length : index;
+  }
+);
+
 export const compareSnsProjectsByIcpTreasury = createDescendingComparator(
   (project: SnsFullProject) => snsProjectIcpInTreasuryPercentage(project)
 );
 
-export const compareLaunchpadSnsProjects = ({
-  snsTotalSupplyTokenAmountStore,
-  tickersStore,
-}: {
-  snsTotalSupplyTokenAmountStore: Record<string, TokenAmountV2>;
-  tickersStore: TickersStoreData;
-}) =>
-  mergeComparators([
-    compareSnsProjectsAbandonedLast,
-    compareSnsProjectsUndefinedProposalActivityLast,
-    compareSnsProjectsUndefinedIcpTreasuryLast,
-    compareSnsProjectsUndefinedMarketCapLast({
-      snsTotalSupplyTokenAmountStore,
-      tickersStore,
-    }),
-    compareSnsProjectsByMarketCap({
-      snsTotalSupplyTokenAmountStore,
-      tickersStore,
-    }),
-    compareSnsProjectsByProposalActivity,
-    compareSnsProjectsByIcpTreasury,
-  ]);
+export const compareLaunchpadSnsProjects = mergeComparators([
+  compareSnsProjectsAbandonedLast,
+  compareSnsProjectsByLaunchpadOrder,
+  compareSnsProjectsUndefinedProposalActivityLast,
+  compareSnsProjectsUndefinedIcpTreasuryLast,
+  compareSnsProjectsByProposalActivity,
+  compareSnsProjectsByIcpTreasury,
+]);

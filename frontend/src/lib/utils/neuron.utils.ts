@@ -23,6 +23,13 @@ import {
 } from "$lib/constants/neurons.constants";
 import { DEPRECATED_TOPICS } from "$lib/constants/proposals.constants";
 import type { IcpAccountsStoreData } from "$lib/derived/icp-accounts.derived";
+import type { WizardStep } from "$lib/gix";
+import {
+  IconDissolving,
+  IconHistoryToggleOff,
+  IconLockClosed,
+  IconLockOpen,
+} from "$lib/gix";
 import type { NeuronsStore } from "$lib/stores/neurons.store";
 import type { VoteRegistrationStoreData } from "$lib/stores/vote-registration.store";
 import type { Account } from "$lib/types/account";
@@ -47,13 +54,6 @@ import {
 } from "$lib/utils/sort.utils";
 import { formatTokenE8s, numberToUlps } from "$lib/utils/token.utils";
 import { isDefined } from "$lib/utils/utils";
-import type { WizardStep } from "@dfinity/gix-components";
-import {
-  IconDissolving,
-  IconHistoryToggleOff,
-  IconLockClosed,
-  IconLockOpen,
-} from "@dfinity/gix-components";
 import {
   ICPToken,
   TokenAmountV2,
@@ -63,11 +63,13 @@ import {
   secondsToDuration,
 } from "@dfinity/utils";
 import {
+  GovernanceError,
   NeuronState,
   NeuronType,
   NeuronVisibility,
   ProposalStatus,
   Topic,
+  UnrecognizedTypeError,
   Vote,
   ineligibleNeurons,
   votedNeurons,
@@ -1236,6 +1238,78 @@ export const validTopUpAmount = ({
   const amountUlps = numberToUlps({ amount, token: ICPToken });
   const neuronStakeUlps = neuron.fullNeuron?.cachedNeuronStake ?? 0n;
   return amountUlps + neuronStakeUlps >= MIN_NEURON_STAKE;
+};
+
+/**
+ * Governance refuses a refresh by a caller that is not the neuron controller
+ * if the neuron account holds less than the minimum stake above the cached
+ * stake. The app refreshes with the session identity, so a top-up of a
+ * neuron that the session does not control must bring the account to at
+ * least the minimum stake above the cached stake. ICP that is already on the
+ * account but not yet in the stake counts. Returns undefined if any amount
+ * refreshes the stake.
+ */
+export const minimumTopUpForRefreshE8s = ({
+  neuron,
+  identity,
+  neuronMinimumStakeE8s,
+  neuronAccountBalanceE8s,
+}: {
+  neuron: NeuronInfo;
+  identity: Identity | undefined | null;
+  neuronMinimumStakeE8s: bigint | undefined;
+  neuronAccountBalanceE8s?: bigint;
+}): bigint | undefined => {
+  if (isNullish(neuronMinimumStakeE8s) || isNullish(neuron.fullNeuron)) {
+    return undefined;
+  }
+  if (isIdentityController({ neuron, identity })) {
+    return undefined;
+  }
+  const { cachedNeuronStake } = neuron.fullNeuron;
+  // Negative if the balance is below the stake: the top-up must also cover
+  // that difference.
+  const unrefreshedE8s = nonNullish(neuronAccountBalanceE8s)
+    ? neuronAccountBalanceE8s - cachedNeuronStake
+    : 0n;
+  return unrefreshedE8s >= neuronMinimumStakeE8s
+    ? undefined
+    : neuronMinimumStakeE8s - unrefreshedE8s;
+};
+
+// `ErrorType::PreconditionFailed` in the NNS governance canister.
+const PRECONDITION_FAILED_ERROR_TYPE = 11;
+const REFRESH_REFUSED_REGEX =
+  /Only the controller can refresh neuron \d+ unless[^"]*?minimum stake \((\d+) e8s\)/;
+
+/**
+ * If governance refused a refresh because the caller is not the neuron
+ * controller and the neuron account holds less than the minimum stake above
+ * the cached stake, returns the minimum stake from the governance message.
+ * Returns undefined for any other error.
+ *
+ * ic-js reports this answer of `claim_or_refresh` as an
+ * `UnrecognizedTypeError` with the governance response as JSON in the message.
+ */
+export const getRefreshRefusedMinimumStakeE8s = (
+  err: unknown
+): bigint | undefined => {
+  let message: string | undefined;
+  if (err instanceof GovernanceError) {
+    message =
+      err.detail.error_type === PRECONDITION_FAILED_ERROR_TYPE
+        ? err.detail.error_message
+        : undefined;
+  } else if (
+    err instanceof UnrecognizedTypeError &&
+    new RegExp(`"error_type":\\s*${PRECONDITION_FAILED_ERROR_TYPE}\\b`).test(
+      err.message
+    )
+  ) {
+    message = err.message;
+  }
+  const minimumStake = message?.match(REFRESH_REFUSED_REGEX)?.[1];
+  return isNullish(minimumStake) ? undefined : BigInt(minimumStake);
 };
 
 export const neuronAge = ({ ageSeconds }: NeuronInfo): bigint =>

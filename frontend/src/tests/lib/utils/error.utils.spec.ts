@@ -1,4 +1,5 @@
-import { LedgerErrorKey } from "$lib/types/ledger.errors";
+import { AcceptedCallError } from "$lib/types/api.errors";
+import { LedgerErrorKey, LedgerReadStateError } from "$lib/types/ledger.errors";
 
 import {
   AccountNotFoundError,
@@ -10,19 +11,36 @@ import { NotEnoughAmountError } from "$lib/types/common.errors";
 import {
   errorToString,
   isCanisterOutOfCyclesError,
+  isMethodNotFoundError,
   isMethodNotSupportedError,
   isPayloadSizeError,
+  isUnknownOutcomeError,
   toToastError,
 } from "$lib/utils/error.utils";
 import en from "$tests/mocks/i18n.mock";
 import { UnsupportedMethodError } from "@icp-sdk/canisters/sns";
 import {
   AgentError,
+  CborDecodeErrorCode,
+  CertificateVerificationErrorCode,
   CertifiedRejectErrorCode,
   ErrorKindEnum,
+  Expiry,
+  HttpErrorCode,
+  HttpFetchErrorCode,
+  IngressExpiryInvalidErrorCode,
+  InputError,
+  InvalidReadStateRequestErrorCode,
+  ProtocolError,
+  RejectError,
   ReplicaRejectCode,
   requestIdOf,
+  RequestStatusDoneNoReplyErrorCode,
+  TimeoutWaitingForResponseErrorCode,
+  TransportError,
+  TrustError,
   UncertifiedRejectErrorCode,
+  UnknownError,
 } from "@icp-sdk/core/agent";
 
 class TestError extends Error {
@@ -218,6 +236,121 @@ describe("error-utils", () => {
     });
   });
 
+  describe("isUnknownOutcomeError", () => {
+    const httpError = (status: number) =>
+      ProtocolError.fromCode(new HttpErrorCode(status, "status", [], "body"));
+
+    it("should return true if the agent has no definite answer", () => {
+      expect(
+        isUnknownOutcomeError(
+          TransportError.fromCode(new HttpFetchErrorCode(new Error("fetch")))
+        )
+      ).toBe(true);
+      expect(
+        isUnknownOutcomeError(
+          ProtocolError.fromCode(
+            new TimeoutWaitingForResponseErrorCode("timeout")
+          )
+        )
+      ).toBe(true);
+      expect(
+        isUnknownOutcomeError(
+          TrustError.fromCode(new CertificateVerificationErrorCode("invalid"))
+        )
+      ).toBe(true);
+      expect(
+        isUnknownOutcomeError(
+          UnknownError.fromCode(
+            new RequestStatusDoneNoReplyErrorCode(requestIdOf({}))
+          )
+        )
+      ).toBe(true);
+    });
+
+    it("should return true for an HTTP error", () => {
+      expect(isUnknownOutcomeError(httpError(429))).toBe(true);
+      expect(isUnknownOutcomeError(httpError(503))).toBe(true);
+    });
+
+    it("should return false for a reject", () => {
+      expect(
+        isUnknownOutcomeError(
+          RejectError.fromCode(
+            new CertifiedRejectErrorCode(
+              requestIdOf({}),
+              ReplicaRejectCode.CanisterError,
+              "There was an error",
+              "IC0503"
+            )
+          )
+        )
+      ).toBe(false);
+    });
+
+    it("should return false for invalid agent options", () => {
+      expect(
+        isUnknownOutcomeError(
+          InputError.fromCode(new IngressExpiryInvalidErrorCode("expiry", 5))
+        )
+      ).toBe(false);
+    });
+
+    it("should return true for an expiry error from a request", () => {
+      const code = new IngressExpiryInvalidErrorCode("expiry", 5);
+      code.requestContext = {
+        requestId: requestIdOf({}),
+        senderPubKey: new Uint8Array(),
+        senderSignature: new Uint8Array(),
+        ingressExpiry: Expiry.fromDeltaInMilliseconds(60_000),
+      };
+
+      expect(isUnknownOutcomeError(InputError.fromCode(code))).toBe(true);
+    });
+
+    it("should return true for an error after the IC accepted the call", () => {
+      expect(
+        isUnknownOutcomeError(new AcceptedCallError(new Error("decode")))
+      ).toBe(true);
+    });
+
+    it("should return true for a device error on a read state request", () => {
+      expect(isUnknownOutcomeError(new LedgerReadStateError())).toBe(true);
+    });
+
+    it("should return false for a device error on a call", () => {
+      expect(
+        isUnknownOutcomeError(
+          new LedgerErrorKey({
+            message: "error__ledger.user_rejected_transaction",
+          })
+        )
+      ).toBe(false);
+    });
+
+    it("should return true for an invalid read state request", () => {
+      expect(
+        isUnknownOutcomeError(
+          InputError.fromCode(new InvalidReadStateRequestErrorCode({}))
+        )
+      ).toBe(true);
+    });
+
+    it("should return true if the agent cannot decode a response", () => {
+      expect(
+        isUnknownOutcomeError(
+          InputError.fromCode(
+            new CborDecodeErrorCode(new Error("cbor"), new Uint8Array([0xff]))
+          )
+        )
+      ).toBe(true);
+    });
+
+    it("should return false for an error outside the agent", () => {
+      expect(isUnknownOutcomeError(new Error("test"))).toBe(false);
+      expect(isUnknownOutcomeError(undefined)).toBe(false);
+    });
+  });
+
   describe("isCanisterOutOfCycles", () => {
     it("should return true for query error with IC0 codes", () => {
       let queryErrorCode = new UncertifiedRejectErrorCode(
@@ -288,6 +421,49 @@ describe("error-utils", () => {
       expect(isCanisterOutOfCyclesError(123)).toBe(false);
       expect(isCanisterOutOfCyclesError({})).toBe(false);
       expect(isCanisterOutOfCyclesError({ type: "unknown" })).toBe(false);
+    });
+  });
+
+  describe("isMethodNotFoundError", () => {
+    const rejectError = (rejectErrorCode: string | undefined) =>
+      new AgentError(
+        new UncertifiedRejectErrorCode(
+          requestIdOf({}),
+          ReplicaRejectCode.CanisterError,
+          "Canister has no query method 'list_topics'",
+          rejectErrorCode,
+          []
+        ),
+        ErrorKindEnum.Unknown
+      );
+
+    it("should return true for a query error with the IC0536 code", () => {
+      expect(isMethodNotFoundError(rejectError("IC0536"))).toBe(true);
+    });
+
+    it("should return true for an update error with the IC0536 code", () => {
+      const updateError = new AgentError(
+        new CertifiedRejectErrorCode(
+          requestIdOf({}),
+          ReplicaRejectCode.CanisterError,
+          "Canister has no update method 'list_topics'",
+          "IC0536"
+        ),
+        ErrorKindEnum.Unknown
+      );
+
+      expect(isMethodNotFoundError(updateError)).toBe(true);
+    });
+
+    it("should return false for other reject codes", () => {
+      expect(isMethodNotFoundError(rejectError("IC0503"))).toBe(false);
+      expect(isMethodNotFoundError(rejectError(undefined))).toBe(false);
+    });
+
+    it("should return false for other errors", () => {
+      expect(isMethodNotFoundError(new Error("Failed to fetch"))).toBe(false);
+      expect(isMethodNotFoundError("string error")).toBe(false);
+      expect(isMethodNotFoundError(undefined)).toBe(false);
     });
   });
 });

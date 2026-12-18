@@ -26,25 +26,50 @@ That is why we are providing a `./config.sh` script that generate the above envi
 
 ## Local
 
-To run the dapp against canisters deployed locally on a simulated IC network, use the steps below:
+The local network runs on [icp-cli](https://github.com/dfinity/icp-cli). The
+network launcher starts PocketIC with the NNS, the SNS, Internet Identity, the
+ICP ledger, the SNS aggregator and an nns-dapp release. See [`icp.yaml`](./icp.yaml).
 
-- Run `scripts/setup` to install necessary tools.
-- Clone the [snsdemo](https://github.com/dfinity/snsdemo/) repository. We'll use it to set up the test environment.
-- In the `snsdemo` repo, run:
-  - `bin/dfx-sns-demo-install` (to install necessary tools)
-  - `ulimit -n 65536` (increase the limit for the current shell session to avoid "Too many open files" OS errors)
-  - `bin/dfx-snapshot-stock-make --snapshot $HOME/my-snapshot.tar.xz` (to create a snapshot with a test environment)
-- Go back to the `nns-dapp` repo
-- Run `scripts/dfx-snapshot-start --snapshot $HOME/my-snapshot.tar.xz` (this will keep running so switch to another terminal window)
+To run the dapp against the local network, use the steps below:
+
+- Run `scripts/setup` to install necessary tools. It installs `icp` in `$HOME/.local/bin`.
+- Run `scripts/icp-network-start`. It starts the network in the background and
+  makes your icp identity a controller of the nns-dapp and the SNS aggregator.
+  If icp has only the anonymous identity, the script creates the identity
+  `nns-dapp-local`, because the nns-dapp rejects anonymous callers on some
+  methods.
 - Run `DFX_NETWORK=local ./config.sh` to populate the `./frontend/.env` file.
 - In the `./frontend/` folder, first run `npm ci` and then `npm run dev` to serve the application.
 
 With this setup, you can work on the frontend code without building the
-nns-dapp canister. If you want to change the back-end code, you can deploy it
-with `dfx deploy nns-dapp` and it replace the provided canister.
+nns-dapp canister. If you want to change the back-end code, build the wasm and
+install it:
 
-Once you have a running replica with NNS installed and a fixed
-`./frontend/.env` file, don't have to take all the steps every time.
+```bash
+./scripts/docker-build --network local
+scripts/icp-network-start --nns_dapp_wasm nns-dapp.wasm.gz --sns_aggregator_wasm sns_aggregator.wasm.gz
+```
+
+The network keeps its state while it runs. `icp network stop` discards it. The
+next `scripts/icp-network-start` begins from a clean state.
+
+The local network has four SNS projects, two with a committed swap and two
+with an open swap, see [`mocks/sns`](./mocks/sns/README.md). It has no ckBTC,
+ckETH or ckUSDC tokens. A ckRED test token exists for the import token tests,
+see [`mocks/ckred`](./mocks/ckred/README.md). A mock exchange rate canister
+gives the backend an ICP price of 9 USD, for the USD values and the total value
+locked. The backend reads the price one second after its installation, and then
+every five minutes. On a fresh network without `--nns_dapp_wasm`, the nns-dapp
+of the launcher reads it before the mock exists, so the price is missing for up
+to five minutes. The ICP ledger funds the test account that the "Get ICP" menu
+uses.
+
+To create one more SNS project, for example with an open swap:
+
+```bash
+scripts/icp-sns-create --name "Echo Alot" --symbol ECH --logo mocks/sns/delta.png
+scripts/icp-sns-aggregator-wait
+```
 
 ## Testnet
 
@@ -72,7 +97,9 @@ e.g. replace `<testnet_name>` with `small11`
 
 ## Requirements
 
-The `dfx` version installed locally should match the one defined in [`dfx.json`](https://github.com/dfinity/nns-dapp/blob/main/dfx.json). If not, you will have to either upgrade or manually change the version in the local file. In such case, please do not commit the change!
+The `icp` version installed locally should match `ICP_CLI_VERSION` in [`config.json`](./config.json). `scripts/install-icp-cli` installs that version.
+
+The release scripts still use `dfx`. Its version should match the one defined in [`dfx.json`](https://github.com/dfinity/nns-dapp/blob/main/dfx.json). If not, you will have to either upgrade or manually change the version in the local file. In such case, please do not commit the change!
 
 [`canister_ids.json`]: https://github.com/dfinity/nns-dapp/blob/testnets/testnets/canister_ids.json
 [`package.json`]: https://github.com/dfinity/nns-dapp/blob/main/frontend/package.json
@@ -238,29 +265,3 @@ e.g.
 ./bin/bitcoin-cli -conf=$(pwd)/bitcoin.conf getnewaddress
 ./bin/bitcoin-cli -conf=$(pwd)/bitcoin.conf generatetoaddress 100 "bcrt1qtq30nuztv40nkncckn70n09tlype96snkxzhmt"
 ```
-
-## NPM Link
-
-From time to time you will have a task that requires changes on gix-components. For those tasks you can follow the steps below to link gix-components to nns-dapp so you can test your changes faster.
-
-1. Run `npm run package -- --watch` from gix-components, this will also watch for changes and rebuild the package
-2. Run `npm link <gix-component-path>` from nns-dapp/frontend to link the gix-components package
-3. Run `npx nodemon --delay 2 --watch ../../gix-components/dist --ext js,ts,svelte --exec 'npm run dev''` from nns-dapp/frontend to watch for changes and rebuild nns-dapp
-4. Accept installation of nodemon when prompted by npm
-
-```
-Need to install the following packages:
-  nodemon@3.1.4
-Ok to proceed? (y)
-```
-
-5. Make your changes and test. You will see that nns-dapp restarts due to changes in gix-components. Althought there is a delay of 2 seconds to wait for all the changes to be complete you might see multiple lines of `[nodemon] restarting due to changes...`, that is okay.
-
-```
-[nodemon] restarting due to changes...
-[nodemon] starting `npm run dev`
-```
-
-6. Once you are done run `npm unlink gix-components` from nns-dapp/frontend to unlink the gix-components package
-
-The steps above are specifically for gix-components, but the process is the same for other local packages that nns-dapp depends on.

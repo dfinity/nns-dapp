@@ -16,7 +16,6 @@ import type {
 } from "$lib/types/sns";
 import type { SnsSummaryWrapper } from "$lib/types/sns-summary-wrapper";
 import type { StoreData } from "$lib/types/store";
-import type { TickersStoreData } from "$lib/types/tickers";
 import { nowInSeconds } from "$lib/utils/date.utils";
 import type { I18nSubstitutions } from "$lib/utils/i18n.utils";
 import { getCommitmentE8s } from "$lib/utils/sns.utils";
@@ -27,7 +26,6 @@ import {
   fromNullable,
   isNullish,
   nonNullish,
-  TokenAmountV2,
   type TokenAmount,
 } from "@dfinity/utils";
 import { SnsSwapLifecycle, type SnsSwapDid } from "@icp-sdk/canisters/sns";
@@ -508,39 +506,4 @@ export const snsProjectIcpInTreasuryPercentage = (
   if (originalAmount === 0) return 0;
 
   return currentAmount / originalAmount;
-};
-
-/**
- * Calculates the fully diluted valuation of the SNS project.
- * FDV is calculated as:
- * total supply of the SNS token * token price of the token in USD
- */
-export const snsProjectMarketCap = ({
-  sns,
-  snsTotalSupplyTokenAmountStore,
-  tickersStore,
-}: {
-  sns: SnsFullProject;
-  snsTotalSupplyTokenAmountStore: Record<string, TokenAmountV2>;
-  tickersStore: TickersStoreData;
-}): number | undefined => {
-  const {
-    rootCanisterId,
-    summary: { ledgerCanisterId },
-  } = sns;
-  const totalSupplyE8s =
-    snsTotalSupplyTokenAmountStore[rootCanisterId.toText()]?.toE8s();
-  const totalSupply = nonNullish(totalSupplyE8s)
-    ? Number(totalSupplyE8s) / 100_000_000
-    : undefined;
-  const tokenPriceUsd =
-    nonNullish(ledgerCanisterId) &&
-    nonNullish(tickersStore) &&
-    tickersStore !== "error"
-      ? tickersStore[ledgerCanisterId.toText()]
-      : undefined;
-
-  if (isNullish(totalSupply) || isNullish(tokenPriceUsd)) return undefined;
-
-  return totalSupply * tokenPriceUsd;
 };

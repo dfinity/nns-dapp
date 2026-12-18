@@ -1,6 +1,8 @@
 import * as ledgerApi from "$lib/api/icrc-ledger.api";
 import { AppPath } from "$lib/constants/routes.constants";
+import { toastsStore } from "$lib/gix";
 import IcrcTokenTransactionModal from "$lib/modals/accounts/IcrcTokenTransactionModal.svelte";
+import * as icrcAccountsServices from "$lib/services/icrc-accounts.services";
 import { icrcAccountsStore } from "$lib/stores/icrc-accounts.store";
 import { page } from "$mocks/$app/stores";
 import {
@@ -9,14 +11,17 @@ import {
   resetIdentity,
 } from "$tests/mocks/auth.store.mock";
 import { mockCkETHToken } from "$tests/mocks/cketh-accounts.mock";
+import en from "$tests/mocks/i18n.mock";
 import { mockIcrcMainAccount } from "$tests/mocks/icrc-accounts.mock";
 import { renderModal } from "$tests/mocks/modal.mock";
 import { principal } from "$tests/mocks/sns-projects.mock";
 import { IcrcTokenTransactionModalPo } from "$tests/page-objects/IcrcTokenTransactionModal.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
-import { TokenAmountV2 } from "@dfinity/utils";
+import { nonNullish, TokenAmountV2 } from "@dfinity/utils";
 import { encodeIcrcAccount } from "@icp-sdk/canisters/ledger/icrc";
+import { HttpFetchErrorCode, TransportError } from "@icp-sdk/core/agent";
+import { get } from "svelte/store";
 
 vi.mock("$lib/api/icrc-ledger.api");
 
@@ -50,7 +55,13 @@ describe("IcrcTokenTransactionModal", () => {
     });
   };
 
-  const renderModalComponent = async () => {
+  const renderModalComponent = async ({
+    reloadSourceAccount,
+    nnsClose,
+  }: {
+    reloadSourceAccount?: () => void;
+    nnsClose?: () => void;
+  } = {}) => {
     const { container } = await renderModal({
       component: IcrcTokenTransactionModal,
       props: {
@@ -58,7 +69,9 @@ describe("IcrcTokenTransactionModal", () => {
         universeId: ledgerCanisterId,
         token,
         transactionFee,
+        reloadSourceAccount,
       },
+      events: { ...(nonNullish(nnsClose) && { nnsClose }) },
     });
 
     await runResolvedPromises();
@@ -164,6 +177,73 @@ describe("IcrcTokenTransactionModal", () => {
       amount: BigInt(amount) * 10n ** 18n,
       to: toAccount,
       fee: token.fee,
+      createdAt: expect.any(BigInt),
+    });
+  });
+
+  it("should tell the user if the transaction was already sent", async () => {
+    vi.spyOn(icrcAccountsServices, "transferTokens").mockResolvedValue({
+      blockIndex: 10n,
+      alreadySent: true,
+    });
+    setupAccount();
+
+    const nnsClose = vi.fn();
+    const po = await renderModalComponent({ nnsClose });
+
+    await po.transferToAddress({
+      destinationAddress: encodeIcrcAccount({ owner: principal(2) }),
+      amount: 10,
+    });
+    await runResolvedPromises();
+
+    expect(nnsClose).toHaveBeenCalledTimes(1);
+    expect(get(toastsStore)).toMatchObject([
+      {
+        level: "success",
+        text: en.accounts.transaction_already_sent,
+      },
+    ]);
+  });
+
+  describe("when the transfer fails", () => {
+    const transfer = async (err: unknown) => {
+      vi.spyOn(console, "error").mockReturnValue();
+      vi.spyOn(ledgerApi, "icrcTransfer").mockRejectedValue(err);
+      setupAccount();
+
+      const reloadSourceAccount = vi.fn();
+      const nnsClose = vi.fn();
+      const po = await renderModalComponent({ reloadSourceAccount, nnsClose });
+
+      await po.transferToAddress({
+        destinationAddress: encodeIcrcAccount({ owner: principal(2) }),
+        amount: 10,
+      });
+      await runResolvedPromises();
+
+      return { reloadSourceAccount, nnsClose };
+    };
+
+    it("should reload the account and close if the outcome is unknown", async () => {
+      const { reloadSourceAccount, nnsClose } = await transfer(
+        TransportError.fromCode(new HttpFetchErrorCode(new Error("fetch")))
+      );
+
+      expect(reloadSourceAccount).toHaveBeenCalledTimes(1);
+      expect(nnsClose).toHaveBeenCalledTimes(1);
+      expect(get(toastsStore)).not.toMatchObject(
+        expect.arrayContaining([expect.objectContaining({ level: "success" })])
+      );
+    });
+
+    it("should stay open after a definite failure", async () => {
+      const { reloadSourceAccount, nnsClose } = await transfer(
+        new Error("test")
+      );
+
+      expect(reloadSourceAccount).not.toHaveBeenCalled();
+      expect(nnsClose).not.toHaveBeenCalled();
     });
   });
 

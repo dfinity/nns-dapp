@@ -1,6 +1,5 @@
 import * as accountsApi from "$lib/api/accounts.api";
 import * as icpLedgerApi from "$lib/api/icp-ledger.api";
-import * as icpSwapApi from "$lib/api/icp-swap.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
 import * as nnsDappApi from "$lib/api/nns-dapp.api";
 import {
@@ -8,12 +7,11 @@ import {
   OWN_CANISTER_ID_TEXT,
 } from "$lib/constants/canister-ids.constants";
 import { CKBTC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckbtc-canister-ids.constants";
-import { CKUSDC_UNIVERSE_CANISTER_ID } from "$lib/constants/ckusdc-canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
 import { NNS_TOKEN_DATA } from "$lib/constants/tokens.constants";
 import { pageStore } from "$lib/derived/page.derived";
 import Accounts from "$lib/routes/Accounts.svelte";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { page } from "$mocks/$app/stores";
 import { mockIdentity, resetIdentity } from "$tests/mocks/auth.store.mock";
 import {
@@ -23,8 +21,8 @@ import {
   mockMainAccount,
   mockSubAccount,
 } from "$tests/mocks/icp-accounts.store.mock";
-import { mockIcpSwapTicker } from "$tests/mocks/icp-swap.mock";
 import { mockToken } from "$tests/mocks/sns-projects.mock";
+import { mockIcpUsdExchangeRate } from "$tests/mocks/usd-exchange-rates.mock";
 import { AccountsPo } from "$tests/page-objects/Accounts.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { setAccountsForTesting } from "$tests/utils/accounts.test-utils";
@@ -52,13 +50,6 @@ describe("Accounts", () => {
   let mainAccountBalance = mainAccountBalanceDefault;
   const hardwareWalletBalanceDefault = 220000000n;
   let hardwareWalletBalance = hardwareWalletBalanceDefault;
-  const tickers = [
-    {
-      ...mockIcpSwapTicker,
-      base_id: CKUSDC_UNIVERSE_CANISTER_ID.toText(),
-      last_price: "10.00",
-    },
-  ];
 
   const renderComponent = async () => {
     const { container } = render(Accounts);
@@ -101,7 +92,9 @@ describe("Accounts", () => {
       return mockAccountDetails;
     });
 
-    vi.spyOn(icpSwapApi, "queryIcpSwapTickers").mockResolvedValue(tickers);
+    vi.spyOn(nnsDappApi, "queryUsdExchangeRates").mockResolvedValue([
+      mockIcpUsdExchangeRate(10),
+    ]);
 
     // Reset to default value
     page.mock({
@@ -363,6 +356,7 @@ describe("Accounts", () => {
         );
         expect(icpLedgerApi.sendICP).toHaveBeenCalledTimes(1);
         expect(icpLedgerApi.sendICP).toHaveBeenCalledWith({
+          createdAt: expect.any(BigInt),
           identity: mockIdentity,
           to: destinationAddress,
           amount: TokenAmount.fromNumber({ amount, token: ICPToken }).toE8s(),
@@ -411,6 +405,7 @@ describe("Accounts", () => {
         );
         expect(icpLedgerApi.sendICP).toHaveBeenCalledTimes(1);
         expect(icpLedgerApi.sendICP).toHaveBeenCalledWith({
+          createdAt: expect.any(BigInt),
           identity: mockIdentity,
           to: destinationAddress,
           amount: TokenAmount.fromNumber({ amount, token: ICPToken }).toE8s(),
@@ -419,20 +414,19 @@ describe("Accounts", () => {
         });
       });
 
-      it("should load ICP Swap tickers", async () => {
-        expect(get(icpSwapTickersStore)).toBeUndefined();
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(0);
+      it("should load tickers", async () => {
+        expect(get(tickersStore)).toBeUndefined();
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(0);
 
         const po = await renderComponent();
 
         const expectedTickersStore = {
-          [CKUSDC_UNIVERSE_CANISTER_ID.toText()]: 1,
           [LEDGER_CANISTER_ID.toText()]: 10,
         };
 
-        expect(get(icpSwapTickersStore)).toEqual(expectedTickersStore);
+        expect(get(tickersStore)).toEqual(expectedTickersStore);
 
-        expect(icpSwapApi.queryIcpSwapTickers).toBeCalledTimes(1);
+        expect(nnsDappApi.queryUsdExchangeRates).toBeCalledTimes(1);
 
         const tablePo = po.getNnsAccountsPo().getTokensTablePo();
         const rowsPos = await tablePo.getRows();

@@ -1,5 +1,6 @@
 import * as api from "$lib/api/sns.api";
 import { WATCH_SALE_STATE_EVERY_MILLISECONDS } from "$lib/constants/sns.constants";
+import { toastsStore } from "$lib/gix";
 import * as services from "$lib/services/sns.services";
 import { snsDerivedStateStore } from "$lib/stores/sns-derived-state.store";
 import { snsLifecycleStore } from "$lib/stores/sns-lifecycle.store";
@@ -13,12 +14,11 @@ import {
   mockSnsSwapCommitment,
   principal,
 } from "$tests/mocks/sns-projects.mock";
-import { setSnsProjects } from "$tests/utils/sns.test-utils";
+import { setImportedSnses, setSnsProjects } from "$tests/utils/sns.test-utils";
 import {
   advanceTime,
   runResolvedPromises,
 } from "$tests/utils/timers.test-utils";
-import { toastsStore } from "@dfinity/gix-components";
 import { AccountIdentifier } from "@icp-sdk/canisters/ledger/icp";
 import type { SnsSwapDid } from "@icp-sdk/canisters/sns";
 import { SnsSwapLifecycle } from "@icp-sdk/canisters/sns";
@@ -51,6 +51,21 @@ describe("sns-services", () => {
   });
 
   describe("loadSnsSwapCommitments", () => {
+    it("should not load the commitment of an imported SNS", async () => {
+      setSnsProjects([{ rootCanisterId: rootCanisterId1 }]);
+      setImportedSnses([rootCanisterId2]);
+      const spy = vi
+        .spyOn(api, "querySnsSwapCommitment")
+        .mockResolvedValue(mockSnsSwapCommitment(rootCanisterId1));
+
+      await loadSnsSwapCommitments();
+
+      expect(spy).toBeCalledTimes(2);
+      expect(spy).not.toBeCalledWith(
+        expect.objectContaining({ rootCanisterId: rootCanisterId2.toText() })
+      );
+    });
+
     it("should call api to get commitments and load them in store", async () => {
       setSnsProjects([
         { rootCanisterId: rootCanisterId1 },

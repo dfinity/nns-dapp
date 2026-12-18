@@ -84,7 +84,13 @@
     "amount_not_valid": "Sorry, the amount is not valid",
     "amount_not_enough_stake_neuron": "Sorry, the amount is too small. You need to stake a minimum of 1 ICP.",
     "amount_not_enough_top_up_neuron": "Sorry, the amount is too small. The amount plus the current stake need to be at least 1 ICP",
+    "amount_not_enough_top_up_not_controlled_neuron": "The amount is too small. Your Internet Identity is not the controller of this neuron, so a top-up must be at least $amount ICP to increase the stake.",
+    "top_up_neuron_refresh_refused": "The ICP was sent to the neuron account, but the stake did not increase. Your Internet Identity is not the controller of this neuron, so the stake increases only when the account holds at least $amount ICP more than the stake. Top up more ICP to increase the stake.",
+    "top_up_neuron_minimum_unknown": "The minimum stake of the network could not be loaded, so the top-up was not sent. Try again later.",
+    "top_up_neuron_retry_expired": "The earlier top-up can no longer be repeated, so nothing was sent. Check the neuron stake before you top up again.",
+    "top_up_neuron_refresh_failed": "The ICP was sent to the neuron account, but the stake could not be updated. Reload the page to try again.",
     "transaction_error": "Sorry, there was an error trying to execute the transaction.",
+    "transaction_unknown_outcome": "We could not confirm this transaction, and it may have gone through. Check your balance and transactions before you send again.",
     "transaction_too_old": "Transaction is too old, could not be completed. Make sure your computer’s clock is set correctly, and try again.",
     "transaction_created_in_future": "Transaction was created in the future, could not be completed. Make sure your computer’s clock is set correctly, and try again.",
     "transaction_invalid_memo_icp": "The memo field should be a numeric value no longer than 64 bits. Please check the memo and try again.",
@@ -164,6 +170,7 @@
     "privacy_mode_show": "Show Balance",
     "project_page": "Project Page",
     "address_book": "Address Book",
+    "hotkeys": "Hotkeys",
     "search": "Search"
   },
   "address_book": {
@@ -194,7 +201,44 @@
     "check_address_book_link": "Check out the address book!",
     "select_address_placeholder": "Select an address"
   },
+  "hotkeys": {
+    "description": "See the hotkeys of all your NNS and SNS neurons in one place.",
+    "hotkey": "Hotkey",
+    "projects": "Projects",
+    "neurons": "Neurons",
+    "empty_title": "No Hotkeys",
+    "empty_description": "To vote with your neurons from another dapp, add the principal id that you have in the other dapp as a hotkey.",
+    "manage_on_all_neurons": "Manage hotkeys on all neurons",
+    "load_error_title": "Some Neurons Did Not Load",
+    "load_error_description": "The list of hotkeys can be incomplete. Try again to load the missing neurons.",
+    "retry": "Try Again",
+    "replace": "Replace",
+    "remove": "Remove",
+    "replace_aria_label": "Replace the hotkey $principal",
+    "remove_aria_label": "Remove the hotkey $principal",
+    "replace_title": "Replace Hotkey",
+    "remove_title": "Remove Hotkey",
+    "current_hotkey": "Current hotkey",
+    "new_hotkey": "New hotkey",
+    "new_hotkey_placeholder": "Principal of the new hotkey",
+    "same_hotkey_error": "The new hotkey must be different from the current hotkey.",
+    "anonymous_hotkey_error": "The anonymous principal cannot be a hotkey.",
+    "own_hotkey_error": "Your own principal cannot be a hotkey.",
+    "new_hotkey_warning": "A hotkey can vote, follow, and make proposals with your neurons. If a proposal is rejected, the fee comes from the neuron. Add only the principal of a dapp that you use. Do not add a principal that another person gave you.",
+    "neurons_to_change": "Neurons to change",
+    "selected_neurons": "$selected of $total",
+    "cannot_change": "You cannot change the hotkeys of this neuron here.",
+    "replace_on_neurons": "Replace on $count Neuron",
+    "replace_on_neurons_plural": "Replace on $count Neurons",
+    "remove_from_neurons": "Remove from $count Neuron",
+    "remove_from_neurons_plural": "Remove from $count Neurons",
+    "changing": "Changing the hotkey on your neurons...",
+    "result_success": "The hotkey changed on the neuron.",
+    "result_success_plural": "The hotkey changed on all $count neurons.",
+    "result_partial": "The hotkey changed on $success of $total. It failed on:"
+  },
   "alfred": {
+    "dialog_label": "Quick search",
     "no_results": "No results found",
     "home_title": "Home",
     "home_description": "View your investment portfolio",
@@ -212,6 +256,8 @@
     "address_book_description": "Manage your saved wallet addresses",
     "canisters_title": "Canisters",
     "canisters_description": "Manage your canisters",
+    "hotkeys_title": "Hotkeys",
+    "hotkeys_description": "Manage the hotkeys on all your neurons",
     "settings_title": "Settings",
     "settings_description": "Adjust your preferences",
     "principalId_title": "Copy principal ID",
@@ -239,7 +285,9 @@
     "build_icrc_account_principal_placeholder": "Enter principal",
     "build_icrc_account_subaccount_label": "Subaccount",
     "build_icrc_account_subaccount_placeholder": "Number, hex (0x...), or 64-char hex",
-    "build_icrc_account_subaccount_error": "Invalid subaccount. Use a number, a 0x-prefixed hex, or a 64-char hex string."
+    "build_icrc_account_subaccount_error": "Invalid subaccount. Use a number, a 0x-prefixed hex, or a 64-char hex string.",
+    "import_sns_title": "Import SNS",
+    "import_sns_description": "Add an SNS that the NNS dapp does not list, with its root canister ID."
   },
   "header": {
     "menu": "Open menu to access navigation options",
@@ -352,6 +400,7 @@
     "confirm_and_send": "Confirm and Send",
     "account_identifier": "Account Identifier",
     "transaction_success": "Transaction completed.",
+    "transaction_already_sent": "This transaction already went through, so we did not send it again. To send the same amount again, repeat the transaction.",
     "rename": "Rename",
     "rename_linked_account": "Rename Linked Account",
     "rename_new_name_placeholder": "New Name",
@@ -387,7 +436,7 @@
     "transaction_time": "Transaction Time",
     "transaction_time_seconds": "Seconds",
     "token_price_error": "USD prices are temporarily unavailable.",
-    "unpriced_tokens_warning": "Value may be inaccurate as some prices could not be fetched.",
+    "unpriced_tokens_warning": "This total includes only tokens with a USD price.",
     "token_price_source": "Token prices are given in USD and based on data provided by $fiatProvider."
   },
   "neuron_types": {
@@ -397,7 +446,6 @@
   "staking": {
     "title": "Stake and earn voting rewards",
     "text": "Earn voting rewards by staking your tokens in neurons. Neurons allow you to participate in governance of the Internet Computer, and DAOs deployed on the Internet Computer.",
-    "nervous_systems": "Nervous Systems",
     "nervous_systems_nns": "Staked ICP",
     "nervous_systems_nns_subtitle": "Native utility token of the Internet Computer",
     "nervous_systems_sns": "Staked SNS Tokens",
@@ -980,8 +1028,6 @@
     "ongoing_funded_of_min": "Funded of Min",
     "ongoing_min_icp": "Min, ICP",
     "ongoing_cap_icp": "Cap, ICP",
-    "project_card_fully_diluted_valuation": "FDV",
-    "project_card_fully_diluted_valuation_tooltip": "Fully Diluted Valuation, which is computed as the total token supply times the token price (price taken from $fiatProvider).",
     "project_card_my_participation": "My Participation",
     "project_card_proposal_activity": "Proposal Activity",
     "upcoming_tag_upcoming": "Upcoming",
@@ -1153,6 +1199,9 @@
     "name_too_short": "Address name is too short. Minimum length is $minLength characters (after trimming spaces).",
     "name_too_long": "Address name is too long. Maximum length is $maxLength characters.",
     "duplicate_name": "An address with the name \"$name\" already exists."
+  },
+  "error__imported_sns": {
+    "load": "The imported SNS $rootCanisterId failed to load."
   },
   "error__sns": {
     "undefined_project": "The requested project is invalid or throws an error.",
@@ -1335,7 +1384,6 @@
   },
   "tokens": {
     "token_name": "Token Name",
-    "projects_header": "Projects",
     "projects_header_icp": "ICP Tokens",
     "projects_header_icp_subtitle": "Native utility token of the Internet Computer",
     "projects_header_ck": "Chain-key Tokens",
@@ -1385,6 +1433,29 @@
     "maximum_reached_tooltip": "You've already imported the maximum number of $max tokens. You need to remove another token before you can import more.",
     "doc_link_label": "How to find ICRC token ledger",
     "remove_imported": "Remove from imported"
+  },
+  "import_sns": {
+    "description": "Use this to test an SNS that the NNS dapp does not list. The list of imported SNSes stays in this browser.",
+    "root_canister_id_label": "Root canister ID",
+    "root_canister_id_placeholder": "Enter the root canister ID",
+    "check": "Check",
+    "checking": "Checking the SNS...",
+    "import": "Import",
+    "importing": "Importing the SNS...",
+    "back": "Back",
+    "warning": "The NNS dapp does not verify imported SNSes. Import only an SNS that you trust.",
+    "imported_list_title": "Imported SNSes",
+    "remove": "Remove $name",
+    "imported": "Imported",
+    "error_invalid_id": "Enter a valid canister ID.",
+    "error_already_imported": "You already imported this SNS.",
+    "error_already_listed": "The NNS dapp already lists this SNS.",
+    "error_limit": "You can import up to $max SNSes. Remove an SNS first.",
+    "error_missing_canisters": "This canister is not an SNS root canister. It does not list the governance, ledger, index and swap canisters.",
+    "error_controllers": "The SNS canisters do not have the controllers of an SNS.",
+    "error_minting_account": "The minting account of the ledger is not the governance canister.",
+    "error_governance_mode": "The governance canister is not in Normal mode.",
+    "error_load": "The NNS dapp could not load this SNS."
   },
   "portfolio": {
     "login_title": "Session expired",

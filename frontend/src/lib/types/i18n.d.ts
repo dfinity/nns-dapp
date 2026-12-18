@@ -88,7 +88,13 @@ interface I18nError {
   amount_not_valid: string;
   amount_not_enough_stake_neuron: string;
   amount_not_enough_top_up_neuron: string;
+  amount_not_enough_top_up_not_controlled_neuron: string;
+  top_up_neuron_refresh_refused: string;
+  top_up_neuron_minimum_unknown: string;
+  top_up_neuron_retry_expired: string;
+  top_up_neuron_refresh_failed: string;
   transaction_error: string;
+  transaction_unknown_outcome: string;
   transaction_too_old: string;
   transaction_created_in_future: string;
   transaction_invalid_memo_icp: string;
@@ -170,6 +176,7 @@ interface I18nNavigation {
   privacy_mode_show: string;
   project_page: string;
   address_book: string;
+  hotkeys: string;
   search: string;
 }
 
@@ -202,7 +209,45 @@ interface I18nAddress_book {
   select_address_placeholder: string;
 }
 
+interface I18nHotkeys {
+  description: string;
+  hotkey: string;
+  projects: string;
+  neurons: string;
+  empty_title: string;
+  empty_description: string;
+  manage_on_all_neurons: string;
+  load_error_title: string;
+  load_error_description: string;
+  retry: string;
+  replace: string;
+  remove: string;
+  replace_aria_label: string;
+  remove_aria_label: string;
+  replace_title: string;
+  remove_title: string;
+  current_hotkey: string;
+  new_hotkey: string;
+  new_hotkey_placeholder: string;
+  same_hotkey_error: string;
+  anonymous_hotkey_error: string;
+  own_hotkey_error: string;
+  new_hotkey_warning: string;
+  neurons_to_change: string;
+  selected_neurons: string;
+  cannot_change: string;
+  replace_on_neurons: string;
+  replace_on_neurons_plural: string;
+  remove_from_neurons: string;
+  remove_from_neurons_plural: string;
+  changing: string;
+  result_success: string;
+  result_success_plural: string;
+  result_partial: string;
+}
+
 interface I18nAlfred {
+  dialog_label: string;
   no_results: string;
   home_title: string;
   home_description: string;
@@ -220,6 +265,8 @@ interface I18nAlfred {
   address_book_description: string;
   canisters_title: string;
   canisters_description: string;
+  hotkeys_title: string;
+  hotkeys_description: string;
   settings_title: string;
   settings_description: string;
   principalId_title: string;
@@ -248,6 +295,8 @@ interface I18nAlfred {
   build_icrc_account_subaccount_label: string;
   build_icrc_account_subaccount_placeholder: string;
   build_icrc_account_subaccount_error: string;
+  import_sns_title: string;
+  import_sns_description: string;
 }
 
 interface I18nHeader {
@@ -364,6 +413,7 @@ interface I18nAccounts {
   confirm_and_send: string;
   account_identifier: string;
   transaction_success: string;
+  transaction_already_sent: string;
   rename: string;
   rename_linked_account: string;
   rename_new_name_placeholder: string;
@@ -411,7 +461,6 @@ interface I18nNeuron_types {
 interface I18nStaking {
   title: string;
   text: string;
-  nervous_systems: string;
   nervous_systems_nns: string;
   nervous_systems_nns_subtitle: string;
   nervous_systems_sns: string;
@@ -1017,8 +1066,6 @@ interface I18nLaunchpad_cards {
   ongoing_funded_of_min: string;
   ongoing_min_icp: string;
   ongoing_cap_icp: string;
-  project_card_fully_diluted_valuation: string;
-  project_card_fully_diluted_valuation_tooltip: string;
   project_card_my_participation: string;
   project_card_proposal_activity: string;
   upcoming_tag_upcoming: string;
@@ -1203,6 +1250,10 @@ interface I18nError__address_book {
   name_too_short: string;
   name_too_long: string;
   duplicate_name: string;
+}
+
+interface I18nError__imported_sns {
+  load: string;
 }
 
 interface I18nError__sns {
@@ -1406,7 +1457,6 @@ interface I18nSync {
 
 interface I18nTokens {
   token_name: string;
-  projects_header: string;
   projects_header_icp: string;
   projects_header_icp_subtitle: string;
   projects_header_ck: string;
@@ -1457,6 +1507,30 @@ interface I18nImport_token {
   maximum_reached_tooltip: string;
   doc_link_label: string;
   remove_imported: string;
+}
+
+interface I18nImport_sns {
+  description: string;
+  root_canister_id_label: string;
+  root_canister_id_placeholder: string;
+  check: string;
+  checking: string;
+  import: string;
+  importing: string;
+  back: string;
+  warning: string;
+  imported_list_title: string;
+  remove: string;
+  imported: string;
+  error_invalid_id: string;
+  error_already_imported: string;
+  error_already_listed: string;
+  error_limit: string;
+  error_missing_canisters: string;
+  error_controllers: string;
+  error_minting_account: string;
+  error_governance_mode: string;
+  error_load: string;
 }
 
 interface I18nPortfolio {
@@ -1631,6 +1705,7 @@ interface I18n {
   warning: I18nWarning;
   navigation: I18nNavigation;
   address_book: I18nAddress_book;
+  hotkeys: I18nHotkeys;
   alfred: I18nAlfred;
   header: I18nHeader;
   reporting: I18nReporting;
@@ -1674,6 +1749,7 @@ interface I18n {
   error__imported_tokens: I18nError__imported_tokens;
   error__fav_projects: I18nError__fav_projects;
   error__address_book: I18nError__address_book;
+  error__imported_sns: I18nError__imported_sns;
   error__sns: I18nError__sns;
   auth_accounts: I18nAuth_accounts;
   auth_report: I18nAuth_report;
@@ -1696,6 +1772,7 @@ interface I18n {
   sync: I18nSync;
   tokens: I18nTokens;
   import_token: I18nImport_token;
+  import_sns: I18nImport_sns;
   portfolio: I18nPortfolio;
   highlight: I18nHighlight;
   neuron_state: I18nNeuron_state;

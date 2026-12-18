@@ -38,14 +38,14 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 31473381681860,
-              "amount_e8s": 391738398249,
+              "amount_e8s": 151738418249,
               "account": {
                 "owner": "elxqo-raaaa-aaaaq-aacba-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792637176
+              "timestamp_seconds": 1797474749
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -63,14 +63,14 @@
               },
               "ledger_canister_id": "emww2-4yaaa-aaaaq-aacbq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792637176
+              "timestamp_seconds": 1797474749
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 67796582691125465,
-            "timestamp_seconds": 1792637176
+            "governance_total_potential_voting_power": 68130937263695280,
+            "timestamp_seconds": 1797474749
           },
-          "last_ledger_block_timestamp": 1792618822,
+          "last_ledger_block_timestamp": 1797407707,
           "num_recently_executed_proposals": 1,
           "num_recently_submitted_proposals": 1,
           "genesis_timestamp_seconds": 1702635311
@@ -79,11 +79,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792577716,
-      "end_timestamp_seconds": 1792577711,
-      "total_available_e8s_equivalent": 308570137152261,
+      "actual_timestamp_seconds": 1797416119,
+      "end_timestamp_seconds": 1797416111,
+      "total_available_e8s_equivalent": 258727090367347,
       "distributed_e8s_equivalent": 0,
-      "round": 1041,
+      "round": 1097,
       "settled_proposals": []
     },
     "parameters": {
@@ -1629,7 +1629,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 104917050022368998,
+    "icrc1_total_supply": 105085322119372888,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -3180,14 +3180,14 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 22452512222436,
-              "amount_e8s": 572862561,
+              "amount_e8s": 1356948112,
               "account": {
                 "owner": "eqsml-lyaaa-aaaaq-aacdq-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792637076
+              "timestamp_seconds": 1797474749
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -3205,27 +3205,27 @@
               },
               "ledger_canister_id": "f54if-eqaaa-aaaaq-aacea-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792637076
+              "timestamp_seconds": 1797474749
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 55700611270156,
-            "timestamp_seconds": 1792637076
+            "governance_total_potential_voting_power": 55724690717663,
+            "timestamp_seconds": 1797474749
           },
-          "last_ledger_block_timestamp": 1792636184,
-          "num_recently_executed_proposals": 19,
-          "num_recently_submitted_proposals": 19,
+          "last_ledger_block_timestamp": 1797460185,
+          "num_recently_executed_proposals": 0,
+          "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1702903688
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792586896,
-      "end_timestamp_seconds": 1792586888,
-      "total_available_e8s_equivalent": 66313861552,
+      "actual_timestamp_seconds": 1797425289,
+      "end_timestamp_seconds": 1797425288,
+      "total_available_e8s_equivalent": 375772061905,
       "distributed_e8s_equivalent": 0,
-      "round": 1038,
+      "round": 1094,
       "settled_proposals": []
     },
     "parameters": {
@@ -3975,7 +3975,7 @@
       ]
     ],
     "icrc1_fee": [10000],
-    "icrc1_total_supply": 100922064781720,
+    "icrc1_total_supply": 100915902559917,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 500000000,
@@ -4727,7 +4727,9 @@
         "es4di-raaaa-aaaad-qmk3a-cai",
         "ev5f4-4yaaa-aaaad-qmk3q-cai",
         "fytbs-tqaaa-aaaad-qmk4a-cai",
-        "vuy7a-iaaaa-aaaay-aaduq-cai"
+        "vuy7a-iaaaa-aaaay-aaduq-cai",
+        "pxtkg-giaaa-aaaal-ajjzq-cai",
+        "v7b6c-niaaa-aaaac-bgiiq-cai"
       ],
       "archives": ["h4f44-ayaaa-aaaaq-aacjq-cai"]
     },
@@ -4744,19 +4746,19 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 3000000000000,
-              "amount_e8s": 740162431013,
+              "amount_e8s": 729510258926,
               "account": {
                 "owner": "fi3zi-fyaaa-aaaaq-aachq-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792636946
+              "timestamp_seconds": 1797474869
             },
             {
               "name": "TOKEN_SNS_TOKEN",
               "original_amount_e8s": 0,
-              "amount_e8s": 165121692639,
+              "amount_e8s": 165294705923,
               "account": {
                 "owner": "fi3zi-fyaaa-aaaaq-aachq-cai",
                 "subaccount": {
@@ -4769,16 +4771,16 @@
               },
               "ledger_canister_id": "hvgxa-wqaaa-aaaaq-aacia-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792636946
+              "timestamp_seconds": 1797474869
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 825671897927,
-            "timestamp_seconds": 1792636946
+            "governance_total_potential_voting_power": 782864679393,
+            "timestamp_seconds": 1797474869
           },
-          "last_ledger_block_timestamp": 1792635897,
+          "last_ledger_block_timestamp": 1797474194,
           "num_recently_executed_proposals": 80,
-          "num_recently_submitted_proposals": 83,
+          "num_recently_submitted_proposals": 82,
           "genesis_timestamp_seconds": 1705799268
         }
       }
@@ -5518,6 +5520,34 @@
               "target_method_name": "set_personality"
             }
           }
+        },
+        {
+          "id": 6151,
+          "name": "Sneed Lock: DAO admin",
+          "description": "Runs a Sneed Lock admin action (settings, fees, fee recipient, admin list, support payouts to recorded owners, ICRC-3 log maintenance) by proposal. validate_dao_admin renders exactly what will happen. Canister pqsms-lqaaa-aaaal-ajjza-cai.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "pqsms-lqaaa-aaaal-ajjza-cai",
+              "target_canister_id": "pqsms-lqaaa-aaaal-ajjza-cai",
+              "validator_method_name": "validate_dao_admin",
+              "target_method_name": "dao_admin"
+            }
+          }
+        },
+        {
+          "id": 7000,
+          "name": "Sneed Hub frontend: commit proposed batch",
+          "description": "Publishes a frontend release: commits the asset batch that a Prepare principal proposed on the Sneed Hub frontend asset canister, after the validator checks that batch id and evidence match the proposed batch. Canister pxtkg-giaaa-aaaal-ajjzq-cai.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "DappCanisterManagement",
+              "validator_canister_id": "pxtkg-giaaa-aaaal-ajjzq-cai",
+              "target_canister_id": "pxtkg-giaaa-aaaal-ajjzq-cai",
+              "validator_method_name": "validate_commit_proposed_batch",
+              "target_method_name": "commit_proposed_batch"
+            }
+          }
         }
       ]
     },
@@ -5673,7 +5703,7 @@
       ]
     ],
     "icrc1_fee": [1000],
-    "icrc1_total_supply": 993045545837,
+    "icrc1_total_supply": 992837397553,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -5837,7 +5867,22 @@
           "is_critical": false,
           "name": "Dapp canister management",
           "description": "Proposals to upgrade the registered dapp canisters and dapp upgrades via built-in or custom logic and updates to frontend assets.",
-          "custom_functions": []
+          "custom_functions": [
+            {
+              "id": 7000,
+              "name": "Sneed Hub frontend: commit proposed batch",
+              "description": "Publishes a frontend release: commits the asset batch that a Prepare principal proposed on the Sneed Hub frontend asset canister, after the validator checks that batch id and evidence match the proposed batch. Canister pxtkg-giaaa-aaaal-ajjzq-cai.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "DappCanisterManagement",
+                  "validator_canister_id": "pxtkg-giaaa-aaaal-ajjzq-cai",
+                  "target_canister_id": "pxtkg-giaaa-aaaal-ajjzq-cai",
+                  "validator_method_name": "validate_commit_proposed_batch",
+                  "target_method_name": "commit_proposed_batch"
+                }
+              }
+            }
+          ]
         },
         {
           "extension_operations": [],
@@ -6342,6 +6387,20 @@
                   "target_method_name": "set_canister_ids"
                 }
               }
+            },
+            {
+              "id": 6151,
+              "name": "Sneed Lock: DAO admin",
+              "description": "Runs a Sneed Lock admin action (settings, fees, fee recipient, admin list, support payouts to recorded owners, ICRC-3 log maintenance) by proposal. validate_dao_admin renders exactly what will happen. Canister pqsms-lqaaa-aaaal-ajjza-cai.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "pqsms-lqaaa-aaaal-ajjza-cai",
+                  "target_canister_id": "pqsms-lqaaa-aaaal-ajjza-cai",
+                  "validator_method_name": "validate_dao_admin",
+                  "target_method_name": "dao_admin"
+                }
+              }
             }
           ]
         }
@@ -6395,7 +6454,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792636417
+              "timestamp_seconds": 1797474139
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -6413,27 +6472,27 @@
               },
               "ledger_canister_id": "hhaaz-2aaaa-aaaaq-aacla-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792636417
+              "timestamp_seconds": 1797474139
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 12017744043237011,
-            "timestamp_seconds": 1792636417
+            "governance_total_potential_voting_power": 11976466090602276,
+            "timestamp_seconds": 1797474139
           },
-          "last_ledger_block_timestamp": 1792580718,
+          "last_ledger_block_timestamp": 1797409059,
           "num_recently_executed_proposals": 0,
-          "num_recently_submitted_proposals": 0,
+          "num_recently_submitted_proposals": 1,
           "genesis_timestamp_seconds": 1708958305
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792593506,
-      "end_timestamp_seconds": 1792593505,
-      "total_available_e8s_equivalent": 28539164996353,
+      "actual_timestamp_seconds": 1797431909,
+      "end_timestamp_seconds": 1797431905,
+      "total_available_e8s_equivalent": 4542849991438,
       "distributed_e8s_equivalent": 0,
-      "round": 968,
+      "round": 1024,
       "settled_proposals": []
     },
     "parameters": {
@@ -9455,7 +9514,7 @@
       ]
     ],
     "icrc1_fee": [1000000],
-    "icrc1_total_supply": 18317714964103743,
+    "icrc1_total_supply": 18318379944604167,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -12485,7 +12544,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792634297
+              "timestamp_seconds": 1797471869
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -12503,27 +12562,27 @@
               },
               "ledger_canister_id": "gemj7-oyaaa-aaaaq-aacnq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792634297
+              "timestamp_seconds": 1797471869
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 59712480724900527,
-            "timestamp_seconds": 1792634297
+            "governance_total_potential_voting_power": 60241057183567816,
+            "timestamp_seconds": 1797471869
           },
-          "last_ledger_block_timestamp": 1792635572,
+          "last_ledger_block_timestamp": 1797442960,
           "num_recently_executed_proposals": 0,
-          "num_recently_submitted_proposals": 0,
+          "num_recently_submitted_proposals": 1,
           "genesis_timestamp_seconds": 1709209147
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792585156,
-      "end_timestamp_seconds": 1792585147,
-      "total_available_e8s_equivalent": 221480501558870,
+      "actual_timestamp_seconds": 1797423549,
+      "end_timestamp_seconds": 1797423547,
+      "total_available_e8s_equivalent": 21482726816855,
       "distributed_e8s_equivalent": 0,
-      "round": 965,
+      "round": 1021,
       "settled_proposals": []
     },
     "parameters": {
@@ -13194,7 +13253,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 26274597579902273,
+    "icrc1_total_supply": 26358397463388340,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 500000000,
@@ -13864,7 +13923,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792634956
+              "timestamp_seconds": 1797472819
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -13882,14 +13941,14 @@
               },
               "ledger_canister_id": "ddsp7-7iaaa-aaaaq-aacqq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792634956
+              "timestamp_seconds": 1797472819
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 8588599244503644,
-            "timestamp_seconds": 1792634956
+            "governance_total_potential_voting_power": 7909860580457040,
+            "timestamp_seconds": 1797472819
           },
-          "last_ledger_block_timestamp": 1792604871,
+          "last_ledger_block_timestamp": 1796962241,
           "num_recently_executed_proposals": 0,
           "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1710522988
@@ -13898,11 +13957,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792602996,
-      "end_timestamp_seconds": 1792602988,
-      "total_available_e8s_equivalent": 96960483218396,
+      "actual_timestamp_seconds": 1797441389,
+      "end_timestamp_seconds": 1797441388,
+      "total_available_e8s_equivalent": 112431355188695,
       "distributed_e8s_equivalent": 0,
-      "round": 950,
+      "round": 1006,
       "settled_proposals": []
     },
     "parameters": {
@@ -14923,7 +14982,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 10090568794128928,
+    "icrc1_total_supply": 10090612151309724,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -15940,14 +15999,24 @@
         "lxeb6-dyaaa-aaaap-an2ga-cai",
         "ejwdq-iyaaa-aaaap-an47q-cai",
         "dpjyw-raaaa-aaaar-qbxlq-cai",
-        "ny3i7-miaaa-aaaap-an5mq-cai"
+        "ny3i7-miaaa-aaaap-an5mq-cai",
+        "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+        "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+        "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+        "wlv43-byaaa-aaaaj-qsjxa-cai",
+        "wmu2p-maaaa-aaaaj-qsjxq-cai",
+        "urjuh-7iaaa-aaaaj-qsjya-cai",
+        "uwist-sqaaa-aaaaj-qsjyq-cai",
+        "acjs3-cyaaa-aaaas-qg7da-cai",
+        "ghcje-dyaaa-aaaas-qg7va-cai",
+        "mpld4-maaaa-aaaas-qhepa-cai"
       ],
       "archives": ["apf7i-uiaaa-aaaaq-aac2q-cai"]
     },
     "meta": {
       "url": "https://panda.fans",
       "name": "ICPanda",
-      "description": "An on-chain Builder DAO for digital sovereignty. Minds: https://anda.ai | Markets: https://tokenlist.ing | Personal control: https://dmsg.net",
+      "description": "An on-chain Builder DAO for digital sovereignty. Minds: https://anda.ai | Markets: https://tokenlist.ing | Private Collaboration: https://dmsg.net",
       "logo": "/v1/sns/root/d7wvo-iiaaa-aaaaq-aacsq-cai/logo.png"
     },
     "metrics": {
@@ -15957,14 +16026,14 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 1328107981470,
-              "amount_e8s": 6395691469,
+              "amount_e8s": 395681469,
               "account": {
                 "owner": "dwv6s-6aaaa-aaaaq-aacta-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792635587
+              "timestamp_seconds": 1797473129
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -15982,78 +16051,36 @@
               },
               "ledger_canister_id": "druyg-tyaaa-aaaaq-aactq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792635587
+              "timestamp_seconds": 1797473129
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 123144469623732184,
-            "timestamp_seconds": 1792635587
+            "governance_total_potential_voting_power": 128401963834064391,
+            "timestamp_seconds": 1797473129
           },
-          "last_ledger_block_timestamp": 1792635572,
-          "num_recently_executed_proposals": 79,
-          "num_recently_submitted_proposals": 79,
+          "last_ledger_block_timestamp": 1797473701,
+          "num_recently_executed_proposals": 138,
+          "num_recently_submitted_proposals": 138,
           "genesis_timestamp_seconds": 1710783210
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792604017,
-      "end_timestamp_seconds": 1792604010,
-      "total_available_e8s_equivalent": 11875927268092,
-      "distributed_e8s_equivalent": 11875927267917,
-      "round": 947,
+      "actual_timestamp_seconds": 1797442419,
+      "end_timestamp_seconds": 1797442410,
+      "total_available_e8s_equivalent": 11984349975984,
+      "distributed_e8s_equivalent": 11984349975823,
+      "round": 1003,
       "settled_proposals": [
         {
-          "id": 542
+          "id": 684
         },
         {
-          "id": 543
+          "id": 686
         },
         {
-          "id": 544
-        },
-        {
-          "id": 545
-        },
-        {
-          "id": 546
-        },
-        {
-          "id": 547
-        },
-        {
-          "id": 548
-        },
-        {
-          "id": 549
-        },
-        {
-          "id": 550
-        },
-        {
-          "id": 551
-        },
-        {
-          "id": 552
-        },
-        {
-          "id": 553
-        },
-        {
-          "id": 554
-        },
-        {
-          "id": 555
-        },
-        {
-          "id": 556
-        },
-        {
-          "id": 557
-        },
-        {
-          "id": 558
+          "id": 687
         }
       ]
     },
@@ -17045,6 +17072,692 @@
               "target_method_name": "transferPosition"
             }
           }
+        },
+        {
+          "id": 3000,
+          "name": "commit_proposed_batch on dmsg_connect",
+          "description": "Commit a proposed asset batch whose evidence hash was approved, publishing the reviewed dMsg Connect files and response headers.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+              "target_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+              "validator_method_name": "validate_commit_proposed_batch",
+              "target_method_name": "commit_proposed_batch"
+            }
+          }
+        },
+        {
+          "id": 3001,
+          "name": "grant_permission on dmsg_connect",
+          "description": "Grant Prepare, Commit or ManagePermissions to a principal. Keep routine publishers on Prepare; SNS governance needs Commit and ManagePermissions for governed publication and permission changes.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+              "target_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+              "validator_method_name": "validate_grant_permission",
+              "target_method_name": "grant_permission"
+            }
+          }
+        },
+        {
+          "id": 3002,
+          "name": "revoke_permission on dmsg_connect",
+          "description": "Revoke a principal from Prepare, Commit or ManagePermissions, including removing direct asset publication rights from former deployers.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+              "target_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+              "validator_method_name": "validate_revoke_permission",
+              "target_method_name": "revoke_permission"
+            }
+          }
+        },
+        {
+          "id": 3003,
+          "name": "admin_add_user_home on dmsg_handle",
+          "description": "Append a user home to handle ownership and authorization routing. The home must share the deployment environment and issuer namespace and name this handle canister.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "validator_method_name": "validate_admin_add_user_home",
+              "target_method_name": "admin_add_user_home"
+            }
+          }
+        },
+        {
+          "id": 3004,
+          "name": "admin_set_registration_homes on dmsg_handle",
+          "description": "Replace the advertised user homes accepting new accounts with a subset of the registered homes. An empty list removes all registration homes from discovery.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "validator_method_name": "validate_admin_set_registration_homes",
+              "target_method_name": "admin_set_registration_homes"
+            }
+          }
+        },
+        {
+          "id": 3005,
+          "name": "admin_set_revenue on dmsg_handle",
+          "description": "Set the ICRC account receiving new handle registration fees. Operations already started retain their original payee.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "validator_method_name": "validate_admin_set_revenue",
+              "target_method_name": "admin_set_revenue"
+            }
+          }
+        },
+        {
+          "id": 3006,
+          "name": "update_ledger_fee on dmsg_handle",
+          "description": "Update the PANDA ledger fee used for new handle registration charges. Existing charge operations retain their recorded transfer parameters.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+              "validator_method_name": "validate_update_ledger_fee",
+              "target_method_name": "update_ledger_fee"
+            }
+          }
+        },
+        {
+          "id": 3007,
+          "name": "admin_set_account_limits on dmsg_user",
+          "description": "Set the account capacity and daily new-account quota while retaining existing accounts.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+              "target_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+              "validator_method_name": "validate_admin_set_account_limits",
+              "target_method_name": "admin_set_account_limits"
+            }
+          }
+        },
+        {
+          "id": 3008,
+          "name": "admin_set_admission_key on dmsg_user",
+          "description": "Set or clear the Ed25519 public key that verifies new-account admission tickets. Clearing the key permits authenticated callers to register within the account quotas.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+              "target_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+              "validator_method_name": "validate_admin_set_admission_key",
+              "target_method_name": "admin_set_admission_key"
+            }
+          }
+        },
+        {
+          "id": 3009,
+          "name": "admin_add_user_home on dmsg_cose",
+          "description": "Append a user home allowed to authorize content-root recovery derivations, using the configured environment and issuer namespace.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+              "target_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+              "validator_method_name": "validate_admin_add_user_home",
+              "target_method_name": "admin_add_user_home"
+            }
+          }
+        },
+        {
+          "id": 3010,
+          "name": "admin_set_daily_budget on dmsg_cose",
+          "description": "Set the global daily limits on recovery derivations and their cycles budget. Usage already recorded for the current day is retained.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+              "target_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+              "validator_method_name": "validate_admin_set_daily_budget",
+              "target_method_name": "admin_set_daily_budget"
+            }
+          }
+        },
+        {
+          "id": 3011,
+          "name": "initialize_keys on dmsg_cose",
+          "description": "Initialize the content-root vetKD public key and verify its configured fingerprint. The deployment key name, derivation domain and expected fingerprint remain fixed.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+              "target_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+              "validator_method_name": "validate_initialize_keys",
+              "target_method_name": "initialize_keys"
+            }
+          }
+        },
+        {
+          "id": 3012,
+          "name": "admin_add_user_home on dmsg_directory",
+          "description": "Append a user home allowed to publish certified PrincipalDocuments for accounts allocated by that home.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+              "target_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+              "validator_method_name": "validate_admin_add_user_home",
+              "target_method_name": "admin_add_user_home"
+            }
+          }
+        },
+        {
+          "id": 3013,
+          "name": "admin_set_custom_domains on dmsg_directory",
+          "description": "Replace the custom domains advertised by the directory while retaining the host of the fixed principal origin.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+              "target_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+              "validator_method_name": "validate_admin_set_custom_domains",
+              "target_method_name": "admin_set_custom_domains"
+            }
+          }
+        },
+        {
+          "id": 3014,
+          "name": "admin_add_user_home on dmsg_payment",
+          "description": "Append a user home allowed to authorize paid-message escrow operations for its accounts.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_admin_add_user_home",
+              "target_method_name": "admin_add_user_home"
+            }
+          }
+        },
+        {
+          "id": 3015,
+          "name": "admin_set_limits on dmsg_payment",
+          "description": "Replace the paid-message admission, escrow capacity and ledger-call limits. Existing escrows and recovery operations remain available.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_admin_set_limits",
+              "target_method_name": "admin_set_limits"
+            }
+          }
+        },
+        {
+          "id": 3016,
+          "name": "admin_set_revenue on dmsg_payment",
+          "description": "Set the platform fee account used by new paid-message orders. Existing escrows and prepared transfers retain their original destination.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_admin_set_revenue",
+              "target_method_name": "admin_set_revenue"
+            }
+          }
+        },
+        {
+          "id": 3017,
+          "name": "rotate_receipt_signer on dmsg_payment",
+          "description": "Register a new receipt-signing epoch with its Ed25519 public key and validity interval for paid-message delivery receipts.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_rotate_receipt_signer",
+              "target_method_name": "rotate_receipt_signer"
+            }
+          }
+        },
+        {
+          "id": 3018,
+          "name": "revoke_receipt_signer on dmsg_payment",
+          "description": "Revoke a receipt-signing epoch and disable new paid-message orders. The revoked key cannot authorize new receipt finalizations; reopening orders requires a separate action.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_revoke_receipt_signer",
+              "target_method_name": "revoke_receipt_signer"
+            }
+          }
+        },
+        {
+          "id": 3019,
+          "name": "set_orders_enabled on dmsg_payment",
+          "description": "Enable or disable new paid-message orders. Existing escrow settlement, reconciliation and refunds remain available.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_set_orders_enabled",
+              "target_method_name": "set_orders_enabled"
+            }
+          }
+        },
+        {
+          "id": 3020,
+          "name": "set_ledger_fee on dmsg_payment",
+          "description": "Update the network fee for new paid-message transfer parameters within the configured maximum fee.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_set_ledger_fee",
+              "target_method_name": "set_ledger_fee"
+            }
+          }
+        },
+        {
+          "id": 3021,
+          "name": "schedule_fee_policy on dmsg_payment",
+          "description": "Schedule a versioned platform fee policy with its rate, minimum fee and effective time. Existing orders retain their quoted fee policy.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+              "validator_method_name": "validate_schedule_fee_policy",
+              "target_method_name": "schedule_fee_policy"
+            }
+          }
+        },
+        {
+          "id": 3022,
+          "name": "configure_panda_service on membership",
+          "description": "Configure the user-home to commerce routes, claim capacity and PANDA application, qualification, authorization and product-call quotas.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+              "target_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+              "validator_method_name": "validate_configure_panda_service",
+              "target_method_name": "configure_panda_service"
+            }
+          }
+        },
+        {
+          "id": 3023,
+          "name": "schedule_panda_rate on membership",
+          "description": "Announce a versioned PANDA-per-USD conversion rate for the specified products. After the first rate, the effective time must satisfy the 15-day notice period at execution.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+              "target_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+              "validator_method_name": "validate_schedule_panda_rate",
+              "target_method_name": "schedule_panda_rate"
+            }
+          }
+        },
+        {
+          "id": 3024,
+          "name": "set_admission_pause on membership",
+          "description": "Pause or resume new PANDA membership applications while existing claims continue qualification refresh and reconciliation.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+              "target_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+              "validator_method_name": "validate_set_admission_pause",
+              "target_method_name": "set_admission_pause"
+            }
+          }
+        },
+        {
+          "id": 3025,
+          "name": "admin_add_user_home on dmsg_commerce",
+          "description": "Append a user home served by commerce. The home must name this commerce canister; product beneficiary-authority registrations are maintained separately.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_admin_add_user_home",
+              "target_method_name": "admin_add_user_home"
+            }
+          }
+        },
+        {
+          "id": 3026,
+          "name": "admin_set_limits on dmsg_commerce",
+          "description": "Replace commerce admission, subject and order capacity, authorization, refresh and external-call limits.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_admin_set_limits",
+              "target_method_name": "admin_set_limits"
+            }
+          }
+        },
+        {
+          "id": 3027,
+          "name": "register_integration_app on dmsg_commerce",
+          "description": "Register or update an application with its allowed origins, products, capabilities and action schema, preserving immutable identity and authority fields.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_register_integration_app",
+              "target_method_name": "register_integration_app"
+            }
+          }
+        },
+        {
+          "id": 3028,
+          "name": "register_integration_product on dmsg_commerce",
+          "description": "Register or update a product with its quote and beneficiary authorities, adapter, merchant account, settlement ledgers, terms and pause state, subject to version and immutability checks.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_register_integration_product",
+              "target_method_name": "register_integration_product"
+            }
+          }
+        },
+        {
+          "id": 3029,
+          "name": "register_settlement_asset on dmsg_commerce",
+          "description": "Register a supported settlement asset or update its network fee, fee ceiling and enabled state. Existing assets retain the latest separately published price.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_register_settlement_asset",
+              "target_method_name": "register_settlement_asset"
+            }
+          }
+        },
+        {
+          "id": 3030,
+          "name": "verify_settlement_asset on dmsg_commerce",
+          "description": "Verify a settlement ledger against its live decimals, fee, supported standards and a sample transfer block before allowing it to fund cash checkouts.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_verify_settlement_asset",
+              "target_method_name": "verify_settlement_asset"
+            }
+          }
+        },
+        {
+          "id": 3031,
+          "name": "publish_settlement_price on dmsg_commerce",
+          "description": "Publish a settlement asset reference price and validity window. Cash checkouts require a current price within the permitted stablecoin price range.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_publish_settlement_price",
+              "target_method_name": "publish_settlement_price"
+            }
+          }
+        },
+        {
+          "id": 3032,
+          "name": "set_settlement_price_authority on dmsg_commerce",
+          "description": "Assign the principal allowed to publish settlement reference prices in addition to canister administrators.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_set_settlement_price_authority",
+              "target_method_name": "set_settlement_price_authority"
+            }
+          }
+        },
+        {
+          "id": 3033,
+          "name": "schedule_policy on dmsg_commerce",
+          "description": "Schedule a versioned subscription catalog with plan prices, resource limits, execution weights and storage products. Limits-only increases may take effect immediately under the existing policy checks.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_schedule_policy",
+              "target_method_name": "schedule_policy"
+            }
+          }
+        },
+        {
+          "id": 3034,
+          "name": "set_admission_pause on dmsg_commerce",
+          "description": "Pause or resume new cash checkouts. Reconciliation, refunds, existing entitlement maintenance and PANDA membership continue.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_set_admission_pause",
+              "target_method_name": "set_admission_pause"
+            }
+          }
+        },
+        {
+          "id": 3035,
+          "name": "set_app_store_config on dmsg_commerce",
+          "description": "Configure the App Store application identity, environment, trusted verifier principals and product-to-plan or storage mappings.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_set_app_store_config",
+              "target_method_name": "set_app_store_config"
+            }
+          }
+        },
+        {
+          "id": 3036,
+          "name": "admin_add_user_home on dmsg_wallet_hub",
+          "description": "Append a user home whose accounts may authorize multisig wallet activation and creation.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "validator_method_name": "validate_admin_add_user_home",
+              "target_method_name": "admin_add_user_home"
+            }
+          }
+        },
+        {
+          "id": 3037,
+          "name": "admin_register_version on dmsg_wallet_hub",
+          "description": "Register the staged wallet Wasm by its hash and release notes as the next version for new wallets. Existing wallets upgrade only after their members accept that exact version and hash.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "validator_method_name": "validate_admin_register_version",
+              "target_method_name": "admin_register_version"
+            }
+          }
+        },
+        {
+          "id": 3038,
+          "name": "admin_retire_version on dmsg_wallet_hub",
+          "description": "Retire a registered wallet version from selection for new wallets. Existing wallets may still accept an upgrade to a retained retired version.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "validator_method_name": "validate_admin_retire_version",
+              "target_method_name": "admin_retire_version"
+            }
+          }
+        },
+        {
+          "id": 3039,
+          "name": "admin_remove_version on dmsg_wallet_hub",
+          "description": "Remove a retired wallet version and its module bytes only when no unexpired quote or unfinished activation still references it.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "validator_method_name": "validate_admin_remove_version",
+              "target_method_name": "admin_remove_version"
+            }
+          }
+        },
+        {
+          "id": 3040,
+          "name": "admin_set_pricing on dmsg_wallet_hub",
+          "description": "Set wallet activation pricing, cycles allocation, per-plan wallet quotas and the new-activation pause switch.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "validator_method_name": "validate_admin_set_pricing",
+              "target_method_name": "admin_set_pricing"
+            }
+          }
+        },
+        {
+          "id": 3041,
+          "name": "admin_set_revenue on dmsg_wallet_hub",
+          "description": "Set the account receiving wallet activation revenue, subject to the hub revenue-account checks.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "validator_method_name": "validate_admin_set_revenue",
+              "target_method_name": "admin_set_revenue"
+            }
+          }
+        },
+        {
+          "id": 3042,
+          "name": "admin_set_uploader on dmsg_wallet_hub",
+          "description": "Set or clear the additional principal allowed to stage wallet Wasm chunks. Registering a staged module as an approved version remains a governance operation.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+              "validator_method_name": "validate_admin_set_uploader",
+              "target_method_name": "admin_set_uploader"
+            }
+          }
+        },
+        {
+          "id": 3043,
+          "name": "admin_set_limits on dmsg_auth",
+          "description": "Set the maximum identity count, daily registration budget, per-minute interactive request and renewal budgets, and pending-challenge capacity. All budgets must be positive and pending challenges must be between 1 and 100,000. Existing identities and sessions are retained.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "ApplicationBusinessLogic",
+              "validator_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+              "target_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+              "validator_method_name": "validate_admin_set_limits",
+              "target_method_name": "admin_set_limits"
+            }
+          }
+        },
+        {
+          "id": 3044,
+          "name": "admin_set_admission_key on dmsg_auth",
+          "description": "Set or clear the Ed25519 public key used to verify registration admission tickets. Setting a key requires new registrations to present a valid ticket bound to this canister and caller; clearing it disables that ticket requirement while retaining service budgets. This does not grant account or device authority.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+              "target_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+              "validator_method_name": "validate_admin_set_admission_key",
+              "target_method_name": "admin_set_admission_key"
+            }
+          }
+        },
+        {
+          "id": 3045,
+          "name": "admin_set_android_signers on dmsg_auth",
+          "description": "Replace the Android WebAuthn signing-certificate SHA-256 allowlist. An empty list disables new Android WebAuthn authentication; existing sessions are not revoked.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+              "target_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+              "validator_method_name": "validate_admin_set_android_signers",
+              "target_method_name": "admin_set_android_signers"
+            }
+          }
+        },
+        {
+          "id": 3046,
+          "name": "set_google_play_config on dmsg_commerce",
+          "description": "Configure the Google Play application identity, environment, test-purchase acceptance, trusted verifier principals and product-to-plan or storage mappings.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_set_google_play_config",
+              "target_method_name": "set_google_play_config"
+            }
+          }
+        },
+        {
+          "id": 3047,
+          "name": "set_promo_config on dmsg_commerce",
+          "description": "Set the issuance switch and verifier principals for promotional and compensation membership grants.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_set_promo_config",
+              "target_method_name": "set_promo_config"
+            }
+          }
+        },
+        {
+          "id": 3048,
+          "name": "set_stripe_config on dmsg_commerce",
+          "description": "Configure the Stripe environment, test-mode acceptance, trusted verifier principals and Stripe Price-to-plan or storage mappings.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+              "validator_method_name": "validate_set_stripe_config",
+              "target_method_name": "set_stripe_config"
+            }
+          }
         }
       ]
     },
@@ -17368,7 +18081,7 @@
       ]
     ],
     "icrc1_fee": [10000],
-    "icrc1_total_supply": 108442060866697328,
+    "icrc1_total_supply": 109433717797472721,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 1000000000,
@@ -18284,6 +18997,272 @@
                   "target_method_name": "transferPosition"
                 }
               }
+            },
+            {
+              "id": 3000,
+              "name": "commit_proposed_batch on dmsg_connect",
+              "description": "Commit a proposed asset batch whose evidence hash was approved, publishing the reviewed dMsg Connect files and response headers.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+                  "target_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+                  "validator_method_name": "validate_commit_proposed_batch",
+                  "target_method_name": "commit_proposed_batch"
+                }
+              }
+            },
+            {
+              "id": 3004,
+              "name": "admin_set_registration_homes on dmsg_handle",
+              "description": "Replace the advertised user homes accepting new accounts with a subset of the registered homes. An empty list removes all registration homes from discovery.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "validator_method_name": "validate_admin_set_registration_homes",
+                  "target_method_name": "admin_set_registration_homes"
+                }
+              }
+            },
+            {
+              "id": 3006,
+              "name": "update_ledger_fee on dmsg_handle",
+              "description": "Update the PANDA ledger fee used for new handle registration charges. Existing charge operations retain their recorded transfer parameters.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "validator_method_name": "validate_update_ledger_fee",
+                  "target_method_name": "update_ledger_fee"
+                }
+              }
+            },
+            {
+              "id": 3007,
+              "name": "admin_set_account_limits on dmsg_user",
+              "description": "Set the account capacity and daily new-account quota while retaining existing accounts.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+                  "target_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+                  "validator_method_name": "validate_admin_set_account_limits",
+                  "target_method_name": "admin_set_account_limits"
+                }
+              }
+            },
+            {
+              "id": 3010,
+              "name": "admin_set_daily_budget on dmsg_cose",
+              "description": "Set the global daily limits on recovery derivations and their cycles budget. Usage already recorded for the current day is retained.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+                  "target_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+                  "validator_method_name": "validate_admin_set_daily_budget",
+                  "target_method_name": "admin_set_daily_budget"
+                }
+              }
+            },
+            {
+              "id": 3015,
+              "name": "admin_set_limits on dmsg_payment",
+              "description": "Replace the paid-message admission, escrow capacity and ledger-call limits. Existing escrows and recovery operations remain available.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_admin_set_limits",
+                  "target_method_name": "admin_set_limits"
+                }
+              }
+            },
+            {
+              "id": 3018,
+              "name": "revoke_receipt_signer on dmsg_payment",
+              "description": "Revoke a receipt-signing epoch and disable new paid-message orders. The revoked key cannot authorize new receipt finalizations; reopening orders requires a separate action.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_revoke_receipt_signer",
+                  "target_method_name": "revoke_receipt_signer"
+                }
+              }
+            },
+            {
+              "id": 3019,
+              "name": "set_orders_enabled on dmsg_payment",
+              "description": "Enable or disable new paid-message orders. Existing escrow settlement, reconciliation and refunds remain available.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_set_orders_enabled",
+                  "target_method_name": "set_orders_enabled"
+                }
+              }
+            },
+            {
+              "id": 3020,
+              "name": "set_ledger_fee on dmsg_payment",
+              "description": "Update the network fee for new paid-message transfer parameters within the configured maximum fee.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_set_ledger_fee",
+                  "target_method_name": "set_ledger_fee"
+                }
+              }
+            },
+            {
+              "id": 3021,
+              "name": "schedule_fee_policy on dmsg_payment",
+              "description": "Schedule a versioned platform fee policy with its rate, minimum fee and effective time. Existing orders retain their quoted fee policy.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_schedule_fee_policy",
+                  "target_method_name": "schedule_fee_policy"
+                }
+              }
+            },
+            {
+              "id": 3023,
+              "name": "schedule_panda_rate on membership",
+              "description": "Announce a versioned PANDA-per-USD conversion rate for the specified products. After the first rate, the effective time must satisfy the 15-day notice period at execution.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+                  "target_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+                  "validator_method_name": "validate_schedule_panda_rate",
+                  "target_method_name": "schedule_panda_rate"
+                }
+              }
+            },
+            {
+              "id": 3024,
+              "name": "set_admission_pause on membership",
+              "description": "Pause or resume new PANDA membership applications while existing claims continue qualification refresh and reconciliation.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+                  "target_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+                  "validator_method_name": "validate_set_admission_pause",
+                  "target_method_name": "set_admission_pause"
+                }
+              }
+            },
+            {
+              "id": 3026,
+              "name": "admin_set_limits on dmsg_commerce",
+              "description": "Replace commerce admission, subject and order capacity, authorization, refresh and external-call limits.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_admin_set_limits",
+                  "target_method_name": "admin_set_limits"
+                }
+              }
+            },
+            {
+              "id": 3030,
+              "name": "verify_settlement_asset on dmsg_commerce",
+              "description": "Verify a settlement ledger against its live decimals, fee, supported standards and a sample transfer block before allowing it to fund cash checkouts.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_verify_settlement_asset",
+                  "target_method_name": "verify_settlement_asset"
+                }
+              }
+            },
+            {
+              "id": 3031,
+              "name": "publish_settlement_price on dmsg_commerce",
+              "description": "Publish a settlement asset reference price and validity window. Cash checkouts require a current price within the permitted stablecoin price range.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_publish_settlement_price",
+                  "target_method_name": "publish_settlement_price"
+                }
+              }
+            },
+            {
+              "id": 3033,
+              "name": "schedule_policy on dmsg_commerce",
+              "description": "Schedule a versioned subscription catalog with plan prices, resource limits, execution weights and storage products. Limits-only increases may take effect immediately under the existing policy checks.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_schedule_policy",
+                  "target_method_name": "schedule_policy"
+                }
+              }
+            },
+            {
+              "id": 3034,
+              "name": "set_admission_pause on dmsg_commerce",
+              "description": "Pause or resume new cash checkouts. Reconciliation, refunds, existing entitlement maintenance and PANDA membership continue.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_set_admission_pause",
+                  "target_method_name": "set_admission_pause"
+                }
+              }
+            },
+            {
+              "id": 3040,
+              "name": "admin_set_pricing on dmsg_wallet_hub",
+              "description": "Set wallet activation pricing, cycles allocation, per-plan wallet quotas and the new-activation pause switch.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "validator_method_name": "validate_admin_set_pricing",
+                  "target_method_name": "admin_set_pricing"
+                }
+              }
+            },
+            {
+              "id": 3043,
+              "name": "admin_set_limits on dmsg_auth",
+              "description": "Set the maximum identity count, daily registration budget, per-minute interactive request and renewal budgets, and pending-challenge capacity. All budgets must be positive and pending challenges must be between 1 and 100,000. Existing identities and sessions are retained.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "ApplicationBusinessLogic",
+                  "validator_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+                  "target_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+                  "validator_method_name": "validate_admin_set_limits",
+                  "target_method_name": "admin_set_limits"
+                }
+              }
             }
           ]
         },
@@ -18639,6 +19618,426 @@
                   "target_method_name": "admin_legacy_seal"
                 }
               }
+            },
+            {
+              "id": 3001,
+              "name": "grant_permission on dmsg_connect",
+              "description": "Grant Prepare, Commit or ManagePermissions to a principal. Keep routine publishers on Prepare; SNS governance needs Commit and ManagePermissions for governed publication and permission changes.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+                  "target_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+                  "validator_method_name": "validate_grant_permission",
+                  "target_method_name": "grant_permission"
+                }
+              }
+            },
+            {
+              "id": 3002,
+              "name": "revoke_permission on dmsg_connect",
+              "description": "Revoke a principal from Prepare, Commit or ManagePermissions, including removing direct asset publication rights from former deployers.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+                  "target_canister_id": "acjs3-cyaaa-aaaas-qg7da-cai",
+                  "validator_method_name": "validate_revoke_permission",
+                  "target_method_name": "revoke_permission"
+                }
+              }
+            },
+            {
+              "id": 3003,
+              "name": "admin_add_user_home on dmsg_handle",
+              "description": "Append a user home to handle ownership and authorization routing. The home must share the deployment environment and issuer namespace and name this handle canister.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "validator_method_name": "validate_admin_add_user_home",
+                  "target_method_name": "admin_add_user_home"
+                }
+              }
+            },
+            {
+              "id": 3005,
+              "name": "admin_set_revenue on dmsg_handle",
+              "description": "Set the ICRC account receiving new handle registration fees. Operations already started retain their original payee.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "target_canister_id": "wfxrt-2iaaa-aaaaj-qsjwa-cai",
+                  "validator_method_name": "validate_admin_set_revenue",
+                  "target_method_name": "admin_set_revenue"
+                }
+              }
+            },
+            {
+              "id": 3008,
+              "name": "admin_set_admission_key on dmsg_user",
+              "description": "Set or clear the Ed25519 public key that verifies new-account admission tickets. Clearing the key permits authenticated callers to register within the account quotas.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+                  "target_canister_id": "wqqa6-3aaaa-aaaaj-qsjvq-cai",
+                  "validator_method_name": "validate_admin_set_admission_key",
+                  "target_method_name": "admin_set_admission_key"
+                }
+              }
+            },
+            {
+              "id": 3009,
+              "name": "admin_add_user_home on dmsg_cose",
+              "description": "Append a user home allowed to authorize content-root recovery derivations, using the configured environment and issuer namespace.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+                  "target_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+                  "validator_method_name": "validate_admin_add_user_home",
+                  "target_method_name": "admin_add_user_home"
+                }
+              }
+            },
+            {
+              "id": 3011,
+              "name": "initialize_keys on dmsg_cose",
+              "description": "Initialize the content-root vetKD public key and verify its configured fingerprint. The deployment key name, derivation domain and expected fingerprint remain fixed.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+                  "target_canister_id": "wcwxh-xqaaa-aaaaj-qsjwq-cai",
+                  "validator_method_name": "validate_initialize_keys",
+                  "target_method_name": "initialize_keys"
+                }
+              }
+            },
+            {
+              "id": 3012,
+              "name": "admin_add_user_home on dmsg_directory",
+              "description": "Append a user home allowed to publish certified PrincipalDocuments for accounts allocated by that home.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+                  "target_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+                  "validator_method_name": "validate_admin_add_user_home",
+                  "target_method_name": "admin_add_user_home"
+                }
+              }
+            },
+            {
+              "id": 3013,
+              "name": "admin_set_custom_domains on dmsg_directory",
+              "description": "Replace the custom domains advertised by the directory while retaining the host of the fixed principal origin.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+                  "target_canister_id": "wlv43-byaaa-aaaaj-qsjxa-cai",
+                  "validator_method_name": "validate_admin_set_custom_domains",
+                  "target_method_name": "admin_set_custom_domains"
+                }
+              }
+            },
+            {
+              "id": 3014,
+              "name": "admin_add_user_home on dmsg_payment",
+              "description": "Append a user home allowed to authorize paid-message escrow operations for its accounts.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_admin_add_user_home",
+                  "target_method_name": "admin_add_user_home"
+                }
+              }
+            },
+            {
+              "id": 3016,
+              "name": "admin_set_revenue on dmsg_payment",
+              "description": "Set the platform fee account used by new paid-message orders. Existing escrows and prepared transfers retain their original destination.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_admin_set_revenue",
+                  "target_method_name": "admin_set_revenue"
+                }
+              }
+            },
+            {
+              "id": 3017,
+              "name": "rotate_receipt_signer on dmsg_payment",
+              "description": "Register a new receipt-signing epoch with its Ed25519 public key and validity interval for paid-message delivery receipts.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "target_canister_id": "urjuh-7iaaa-aaaaj-qsjya-cai",
+                  "validator_method_name": "validate_rotate_receipt_signer",
+                  "target_method_name": "rotate_receipt_signer"
+                }
+              }
+            },
+            {
+              "id": 3022,
+              "name": "configure_panda_service on membership",
+              "description": "Configure the user-home to commerce routes, claim capacity and PANDA application, qualification, authorization and product-call quotas.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+                  "target_canister_id": "wmu2p-maaaa-aaaaj-qsjxq-cai",
+                  "validator_method_name": "validate_configure_panda_service",
+                  "target_method_name": "configure_panda_service"
+                }
+              }
+            },
+            {
+              "id": 3025,
+              "name": "admin_add_user_home on dmsg_commerce",
+              "description": "Append a user home served by commerce. The home must name this commerce canister; product beneficiary-authority registrations are maintained separately.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_admin_add_user_home",
+                  "target_method_name": "admin_add_user_home"
+                }
+              }
+            },
+            {
+              "id": 3027,
+              "name": "register_integration_app on dmsg_commerce",
+              "description": "Register or update an application with its allowed origins, products, capabilities and action schema, preserving immutable identity and authority fields.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_register_integration_app",
+                  "target_method_name": "register_integration_app"
+                }
+              }
+            },
+            {
+              "id": 3028,
+              "name": "register_integration_product on dmsg_commerce",
+              "description": "Register or update a product with its quote and beneficiary authorities, adapter, merchant account, settlement ledgers, terms and pause state, subject to version and immutability checks.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_register_integration_product",
+                  "target_method_name": "register_integration_product"
+                }
+              }
+            },
+            {
+              "id": 3029,
+              "name": "register_settlement_asset on dmsg_commerce",
+              "description": "Register a supported settlement asset or update its network fee, fee ceiling and enabled state. Existing assets retain the latest separately published price.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_register_settlement_asset",
+                  "target_method_name": "register_settlement_asset"
+                }
+              }
+            },
+            {
+              "id": 3032,
+              "name": "set_settlement_price_authority on dmsg_commerce",
+              "description": "Assign the principal allowed to publish settlement reference prices in addition to canister administrators.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_set_settlement_price_authority",
+                  "target_method_name": "set_settlement_price_authority"
+                }
+              }
+            },
+            {
+              "id": 3035,
+              "name": "set_app_store_config on dmsg_commerce",
+              "description": "Configure the App Store application identity, environment, trusted verifier principals and product-to-plan or storage mappings.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_set_app_store_config",
+                  "target_method_name": "set_app_store_config"
+                }
+              }
+            },
+            {
+              "id": 3036,
+              "name": "admin_add_user_home on dmsg_wallet_hub",
+              "description": "Append a user home whose accounts may authorize multisig wallet activation and creation.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "validator_method_name": "validate_admin_add_user_home",
+                  "target_method_name": "admin_add_user_home"
+                }
+              }
+            },
+            {
+              "id": 3037,
+              "name": "admin_register_version on dmsg_wallet_hub",
+              "description": "Register the staged wallet Wasm by its hash and release notes as the next version for new wallets. Existing wallets upgrade only after their members accept that exact version and hash.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "validator_method_name": "validate_admin_register_version",
+                  "target_method_name": "admin_register_version"
+                }
+              }
+            },
+            {
+              "id": 3038,
+              "name": "admin_retire_version on dmsg_wallet_hub",
+              "description": "Retire a registered wallet version from selection for new wallets. Existing wallets may still accept an upgrade to a retained retired version.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "validator_method_name": "validate_admin_retire_version",
+                  "target_method_name": "admin_retire_version"
+                }
+              }
+            },
+            {
+              "id": 3039,
+              "name": "admin_remove_version on dmsg_wallet_hub",
+              "description": "Remove a retired wallet version and its module bytes only when no unexpired quote or unfinished activation still references it.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "validator_method_name": "validate_admin_remove_version",
+                  "target_method_name": "admin_remove_version"
+                }
+              }
+            },
+            {
+              "id": 3041,
+              "name": "admin_set_revenue on dmsg_wallet_hub",
+              "description": "Set the account receiving wallet activation revenue, subject to the hub revenue-account checks.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "validator_method_name": "validate_admin_set_revenue",
+                  "target_method_name": "admin_set_revenue"
+                }
+              }
+            },
+            {
+              "id": 3042,
+              "name": "admin_set_uploader on dmsg_wallet_hub",
+              "description": "Set or clear the additional principal allowed to stage wallet Wasm chunks. Registering a staged module as an approved version remains a governance operation.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "target_canister_id": "ghcje-dyaaa-aaaas-qg7va-cai",
+                  "validator_method_name": "validate_admin_set_uploader",
+                  "target_method_name": "admin_set_uploader"
+                }
+              }
+            },
+            {
+              "id": 3044,
+              "name": "admin_set_admission_key on dmsg_auth",
+              "description": "Set or clear the Ed25519 public key used to verify registration admission tickets. Setting a key requires new registrations to present a valid ticket bound to this canister and caller; clearing it disables that ticket requirement while retaining service budgets. This does not grant account or device authority.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+                  "target_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+                  "validator_method_name": "validate_admin_set_admission_key",
+                  "target_method_name": "admin_set_admission_key"
+                }
+              }
+            },
+            {
+              "id": 3045,
+              "name": "admin_set_android_signers on dmsg_auth",
+              "description": "Replace the Android WebAuthn signing-certificate SHA-256 allowlist. An empty list disables new Android WebAuthn authentication; existing sessions are not revoked.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+                  "target_canister_id": "mpld4-maaaa-aaaas-qhepa-cai",
+                  "validator_method_name": "validate_admin_set_android_signers",
+                  "target_method_name": "admin_set_android_signers"
+                }
+              }
+            },
+            {
+              "id": 3046,
+              "name": "set_google_play_config on dmsg_commerce",
+              "description": "Configure the Google Play application identity, environment, test-purchase acceptance, trusted verifier principals and product-to-plan or storage mappings.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_set_google_play_config",
+                  "target_method_name": "set_google_play_config"
+                }
+              }
+            },
+            {
+              "id": 3047,
+              "name": "set_promo_config on dmsg_commerce",
+              "description": "Set the issuance switch and verifier principals for promotional and compensation membership grants.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_set_promo_config",
+                  "target_method_name": "set_promo_config"
+                }
+              }
+            },
+            {
+              "id": 3048,
+              "name": "set_stripe_config on dmsg_commerce",
+              "description": "Configure the Stripe environment, test-mode acceptance, trusted verifier principals and Stripe Price-to-plan or storage mappings.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "target_canister_id": "uwist-sqaaa-aaaaj-qsjyq-cai",
+                  "validator_method_name": "validate_set_stripe_config",
+                  "target_method_name": "set_stripe_config"
+                }
+              }
             }
           ]
         }
@@ -18694,7 +20093,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792635056
+              "timestamp_seconds": 1797472345
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -18712,27 +20111,27 @@
               },
               "ledger_canister_id": "ca6gz-lqaaa-aaaaq-aacwa-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792635056
+              "timestamp_seconds": 1797472345
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 56312500037776257,
-            "timestamp_seconds": 1792635056
+            "governance_total_potential_voting_power": 57831177475943911,
+            "timestamp_seconds": 1797472345
           },
-          "last_ledger_block_timestamp": 1792635322,
-          "num_recently_executed_proposals": 17,
-          "num_recently_submitted_proposals": 17,
+          "last_ledger_block_timestamp": 1797473681,
+          "num_recently_executed_proposals": 25,
+          "num_recently_submitted_proposals": 33,
           "genesis_timestamp_seconds": 1711034480
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792596086,
-      "end_timestamp_seconds": 1792596080,
-      "total_available_e8s_equivalent": 3936558414098,
+      "actual_timestamp_seconds": 1797434485,
+      "end_timestamp_seconds": 1797434480,
+      "total_available_e8s_equivalent": 7954024725250,
       "distributed_e8s_equivalent": 0,
-      "round": 944,
+      "round": 1000,
       "settled_proposals": []
     },
     "parameters": {
@@ -19837,7 +21236,7 @@
       ]
     ],
     "icrc1_fee": [1000000],
-    "icrc1_total_supply": 95855198141890651,
+    "icrc1_total_supply": 96842310095024971,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -20954,7 +22353,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792636533
+              "timestamp_seconds": 1797474139
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -20972,14 +22371,14 @@
               },
               "ledger_canister_id": "atbfz-diaaa-aaaaq-aacyq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792636533
+              "timestamp_seconds": 1797474139
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 35138553927650302,
-            "timestamp_seconds": 1792636533
+            "governance_total_potential_voting_power": 35426133257246837,
+            "timestamp_seconds": 1797474139
           },
-          "last_ledger_block_timestamp": 1792583826,
+          "last_ledger_block_timestamp": 1796968407,
           "num_recently_executed_proposals": 0,
           "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1711451121
@@ -20988,11 +22387,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792580723,
-      "end_timestamp_seconds": 1792580721,
-      "total_available_e8s_equivalent": 117593158226414,
+      "actual_timestamp_seconds": 1797419129,
+      "end_timestamp_seconds": 1797419121,
+      "total_available_e8s_equivalent": 132102785701313,
       "distributed_e8s_equivalent": 0,
-      "round": 939,
+      "round": 995,
       "settled_proposals": []
     },
     "parameters": {
@@ -21708,7 +23107,7 @@
       ]
     ],
     "icrc1_fee": [1000000],
-    "icrc1_total_supply": 94636452325751475,
+    "icrc1_total_supply": 94636455834268268,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -22433,7 +23832,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792634126
+              "timestamp_seconds": 1797471399
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -22451,27 +23850,27 @@
               },
               "ledger_canister_id": "bliq2-niaaa-aaaaq-aac4q-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792634126
+              "timestamp_seconds": 1797471399
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 84455064870028207,
-            "timestamp_seconds": 1792634126
+            "governance_total_potential_voting_power": 84664381200545833,
+            "timestamp_seconds": 1797471399
           },
-          "last_ledger_block_timestamp": 1792606908,
-          "num_recently_executed_proposals": 2,
-          "num_recently_submitted_proposals": 3,
+          "last_ledger_block_timestamp": 1797237849,
+          "num_recently_executed_proposals": 0,
+          "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1712478412
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792571216,
-      "end_timestamp_seconds": 1792571212,
-      "total_available_e8s_equivalent": 325726855268190,
+      "actual_timestamp_seconds": 1797409619,
+      "end_timestamp_seconds": 1797409612,
+      "total_available_e8s_equivalent": 806516693969879,
       "distributed_e8s_equivalent": 0,
-      "round": 927,
+      "round": 983,
       "settled_proposals": []
     },
     "parameters": {
@@ -23207,7 +24606,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 104528589725724057,
+    "icrc1_total_supply": 104529183362386700,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,

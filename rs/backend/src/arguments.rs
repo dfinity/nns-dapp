@@ -30,10 +30,9 @@ pub struct CanisterArguments {
 /// `II_DERIVATION_ORIGIN` is the exception: the canister serves it as the body
 /// of `/.well-known/ii-derivation-origin`, and serves the service
 /// discoverability files only if it is set.
-const URL_ARGUMENT_NAMES: [&str; 7] = [
+const URL_ARGUMENT_NAMES: [&str; 6] = [
     "API_HOST",
     "HOST",
-    "ICP_SWAP_URL",
     "IDENTITY_SERVICE_URL",
     "II_DERIVATION_ORIGIN",
     "SNS_AGGREGATOR_URL",

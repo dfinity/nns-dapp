@@ -5,9 +5,13 @@ import {
   HardwareWalletAttachError,
   SubAccountLimitExceededError,
 } from "$lib/canisters/nns-dapp/nns-dapp.errors";
-import { ApiErrorKey } from "$lib/types/api.errors";
+import { AcceptedCallError, ApiErrorKey } from "$lib/types/api.errors";
 import { NotEnoughAmountError } from "$lib/types/common.errors";
-import { LedgerErrorKey, LedgerErrorMessage } from "$lib/types/ledger.errors";
+import {
+  LedgerErrorKey,
+  LedgerErrorMessage,
+  LedgerReadStateError,
+} from "$lib/types/ledger.errors";
 import {
   CannotBeMerged,
   InvalidAmountError,
@@ -38,7 +42,11 @@ import {
 } from "@icp-sdk/canisters/sns";
 import {
   AgentError,
+  CborDecodeErrorCode,
   CertifiedRejectErrorCode,
+  ErrorKindEnum,
+  IngressExpiryInvalidErrorCode,
+  InvalidReadStateRequestErrorCode,
   UncertifiedRejectErrorCode,
 } from "@icp-sdk/core/agent";
 
@@ -220,12 +228,35 @@ export const isPayloadSizeError = (err: unknown): boolean => {
   return false;
 };
 
+/**
+ * True if the agent stopped without a definite answer from the IC.
+ * The canister may have executed the call, so a retry can repeat its effect.
+ */
+export const isUnknownOutcomeError = (err: unknown): boolean =>
+  err instanceof AcceptedCallError ||
+  err instanceof LedgerReadStateError ||
+  (err instanceof AgentError &&
+    ([
+      ErrorKindEnum.Protocol,
+      ErrorKindEnum.Transport,
+      ErrorKindEnum.Trust,
+      ErrorKindEnum.Unknown,
+    ].includes(err.kind) ||
+      // The agent decodes only responses, so the call can be already submitted.
+      err.hasCode(CborDecodeErrorCode) ||
+      // The agent adds the request context to an expiry error from `/call` and
+      // from the `/read_state` poll, so the call can be already submitted.
+      // Without it, the error comes from the agent options.
+      (err.hasCode(IngressExpiryInvalidErrorCode) &&
+        nonNullish(err.code.requestContext)) ||
+      // The agent creates read state requests only to poll a submitted call.
+      err.hasCode(InvalidReadStateRequestErrorCode)));
+
 export const isMethodNotSupportedError = (err: unknown): boolean =>
   err instanceof UnsupportedMethodError;
 
-// TOOD: Rename the function for generic errors
-export const isCanisterOutOfCyclesError = (error: unknown): boolean => {
-  if (!(error instanceof AgentError)) return false;
+const getRejectErrorCode = (error: unknown): string | undefined => {
+  if (!(error instanceof AgentError)) return undefined;
 
   const { code } = error;
 
@@ -233,12 +264,23 @@ export const isCanisterOutOfCyclesError = (error: unknown): boolean => {
     !(code instanceof UncertifiedRejectErrorCode) &&
     !(code instanceof CertifiedRejectErrorCode)
   )
-    return false;
+    return undefined;
 
-  const { rejectErrorCode } = code;
+  return code.rejectErrorCode;
+};
+
+// TOOD: Rename the function for generic errors
+export const isCanisterOutOfCyclesError = (error: unknown): boolean => {
+  const rejectErrorCode = getRejectErrorCode(error);
 
   if (isNullish(rejectErrorCode)) return false;
 
   const errorPrefix = "IC0";
   return rejectErrorCode.startsWith(errorPrefix);
 };
+
+/**
+ * The IC rejects a call to a method that the canister does not have with `IC0536`.
+ */
+export const isMethodNotFoundError = (error: unknown): boolean =>
+  getRejectErrorCode(error) === "IC0536";

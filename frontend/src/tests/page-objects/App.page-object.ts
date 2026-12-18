@@ -7,7 +7,9 @@ import { BusyScreenPo } from "$tests/page-objects/BusyScreen.page-object";
 import type { ButtonPo } from "$tests/page-objects/Button.page-object";
 import { CanisterDetailPo } from "$tests/page-objects/CanisterDetail.page-object";
 import { CanistersPo } from "$tests/page-objects/Canisters.page-object";
+import { ChangeHotkeyModalPo } from "$tests/page-objects/ChangeHotkeyModal.page-object";
 import { ConfirmationModalPo } from "$tests/page-objects/ConfirmationModal.page-object";
+import { HotkeysPo } from "$tests/page-objects/Hotkeys.page-object";
 import { Launchpad2Po } from "$tests/page-objects/Launchpad2.page-object";
 import { MenuItemsPo } from "$tests/page-objects/MenuItems.page-object";
 import { NeuronDetailPo } from "$tests/page-objects/NeuronDetail.page-object";
@@ -24,7 +26,7 @@ import { ToastsPo } from "$tests/page-objects/Toasts.page-object";
 import { TokensRoutePo } from "$tests/page-objects/TokensRoute.page-object";
 import { WalletPo } from "$tests/page-objects/Wallet.page-object";
 import { BasePageObject } from "$tests/page-objects/base.page-object";
-import { isNullish } from "@dfinity/utils";
+import { isNullish, nonNullish } from "@dfinity/utils";
 import { expect } from "@playwright/test";
 
 export class AppPo extends BasePageObject {
@@ -104,6 +106,14 @@ export class AppPo extends BasePageObject {
     return ConfirmationModalPo.under(this.root);
   }
 
+  getHotkeysPo(): HotkeysPo {
+    return HotkeysPo.under(this.root);
+  }
+
+  getChangeHotkeyModalPo(): ChangeHotkeyModalPo {
+    return ChangeHotkeyModalPo.under(this.root);
+  }
+
   getMenuItemsPo(): MenuItemsPo {
     return MenuItemsPo.under(this.root);
   }
@@ -155,9 +165,8 @@ export class AppPo extends BasePageObject {
   }
 
   async goToAddressBook(): Promise<void> {
-    await this.goBackAllTheWay();
-    await this.openMenu();
-    await this.getMenuItemsPo().clickAddressBook();
+    await this.getAccountMenuPo().openMenu();
+    await this.getAccountMenuPo().clickAddressBook();
     // Menu closes automatically.
     await this.getBackdropPo().waitForAbsent();
   }
@@ -228,6 +237,14 @@ export class AppPo extends BasePageObject {
     await this.getBackdropPo().waitForAbsent();
   }
 
+  async goToHotkeys(): Promise<void> {
+    await this.getAccountMenuPo().openMenu();
+    await this.getAccountMenuPo().getLinkToHotkeysPo().click();
+    // Menu closes automatically.
+    await this.getBackdropPo().waitForAbsent();
+    await this.getHotkeysPo().waitFor();
+  }
+
   async goToCanisters(): Promise<void> {
     await this.getAccountMenuPo().openMenu();
     await this.getAccountMenuPo().clickCanisters();
@@ -278,7 +295,8 @@ export class AppPo extends BasePageObject {
     }
 
     await this.getButton("back").click();
-    currentView.waitForAbsent();
+    await currentView.waitForAbsent();
+    await this.waitForNextView();
   }
 
   // Can be called regardless of whether a back button is present.
@@ -293,6 +311,23 @@ export class AppPo extends BasePageObject {
 
       await this.getButton("back").click();
       await currentView.waitForAbsent();
+      await this.waitForNextView();
+    }
+  }
+
+  // After a navigation, the next page is not rendered at once. Waits for
+  // either a top-level page, which has the menu button, or the next view
+  // with a back button.
+  private async waitForNextView(): Promise<void> {
+    const menuToggle = this.getButton("menu-toggle");
+    for (let attempt = 0; attempt < 50; attempt++) {
+      if (await menuToggle.root.isVisible()) {
+        return;
+      }
+      if (nonNullish(await this.getCurrentViewWithBackButtonPo())) {
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 

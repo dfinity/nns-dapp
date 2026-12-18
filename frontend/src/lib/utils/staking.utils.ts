@@ -29,7 +29,7 @@ import {
 import {
   FailedTokenAmount,
   UnavailableTokenAmount,
-  getUsdValue,
+  getUsdValueFromTickers,
 } from "$lib/utils/token.utils";
 import { getLedgerCanisterIdFromUniverse } from "$lib/utils/universe.utils";
 import {
@@ -219,15 +219,12 @@ export const getTableProjects = ({
             : buildNeuronsUrl({ universe: universe.canisterId });
         const universeId = universe.canisterId;
         const ledgerCanisterId = getLedgerCanisterIdFromUniverse(universe);
-        const tokenPrice =
-          isNullish(tickersStore) || tickersStore === "error"
-            ? undefined
-            : tickersStore[ledgerCanisterId.toText()];
         const stakeInUsd =
           stake instanceof TokenAmountV2
-            ? getUsdValue({
+            ? getUsdValueFromTickers({
                 amount: stake,
-                tokenPrice,
+                ledgerCanisterId: ledgerCanisterId.toText(),
+                tickers: tickersStore,
               })
             : undefined;
         const apy = isStakingRewardDataReady(stakingRewardsResult)
@@ -274,6 +271,13 @@ export const compareByStakeInUsd = createDescendingComparator(
   (project: TableProject) => getUsdStake(project)
 );
 
+// Keeps projects with a stake but without a USD price above projects without
+// a stake.
+const compareByHasStake = createDescendingComparator(
+  ({ stake }: TableProject) =>
+    stake instanceof TokenAmountV2 && stake.toUlps() > 0n
+);
+
 const compareByApyCurrent = createDescendingComparator(
   (project: TableProject) => project.apy?.cur ?? 0
 );
@@ -298,6 +302,7 @@ export const compareByStake = (universeOrder: string[]) =>
   mergeComparators([
     compareIcpFirst,
     compareByStakeInUsd,
+    compareByHasStake,
     compareNonFailedTokenAmountFirst,
     compareByUniverseOrder(universeOrder),
   ]);
@@ -329,6 +334,7 @@ export const sortTableProjects = (
       compareIcpFirst,
       compareNonFailedTokenAmountFirst,
       compareByStakeInUsd,
+      compareByHasStake,
       compareByUniverseOrder(universeOrder),
     ])
   );

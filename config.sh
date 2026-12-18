@@ -45,9 +45,9 @@ first_not_null() {
 local_deployment_data="$(
   set -euo pipefail
   : "Try to find the nns-dapp canister ID:"
-  : "- may be set by dfx as an env var"
+  : "- may be set as an env var"
   : "- may be deployed locally"
-  LOCALLY_DEPLOYED_NNS_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id nns-dapp 2>/dev/null || true)"
+  LOCALLY_DEPLOYED_NNS_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" nns-dapp 2>/dev/null || true)"
   test -n "${OWN_CANISTER_ID:-}" || OWN_CANISTER_ID="$LOCALLY_DEPLOYED_NNS_CANISTER_ID"
   export OWN_CANISTER_ID
   test -n "${OWN_CANISTER_ID:-}" || unset OWN_CANISTER_ID
@@ -57,16 +57,11 @@ local_deployment_data="$(
   IDENTITY_SERVICE_URL="$(dfx-canister-url --network "$DFX_NETWORK" internet_identity)"
   export IDENTITY_SERVICE_URL
 
-  : "Try to find the icp-swap URL"
-  : "- may be deployed locally"
-  ICP_SWAP_URL="$(dfx-canister-url --network "$DFX_NETWORK" icp-swap)"
-  export ICP_SWAP_URL
-
   : "Get the SNS wasm canister ID, if it exists"
   : "- may be set as an env var"
   : "Note: If you want to use a wasm canister deployed by someone else, add the canister ID to the remote section in dfx.json:"
   : "      dfx.json -> canisters -> nns-sns-wasm -> remote -> id -> your DFX_NETWORK -> THE_WASM_CANISTER_ID"
-  LOCALLY_DEPLOYED_WASM_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id nns-sns-wasm 2>/dev/null || echo "NO_SNS_WASM_CANISTER_SPECIFIED")"
+  LOCALLY_DEPLOYED_WASM_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" nns-sns-wasm 2>/dev/null || echo "NO_SNS_WASM_CANISTER_SPECIFIED")"
   test -n "${WASM_CANISTER_ID:-}" || WASM_CANISTER_ID="$LOCALLY_DEPLOYED_WASM_CANISTER_ID"
   export WASM_CANISTER_ID
 
@@ -76,49 +71,49 @@ local_deployment_data="$(
   export SNS_AGGREGATOR_URL
 
   : "Try to find the ckBTC canister IDs"
-  CKBTC_LEDGER_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id ckbtc_ledger 2>/dev/null || true)"
+  CKBTC_LEDGER_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" ckbtc_ledger 2>/dev/null || true)"
   export CKBTC_LEDGER_CANISTER_ID
   test -n "${CKBTC_LEDGER_CANISTER_ID:-}" || unset CKBTC_LEDGER_CANISTER_ID
-  CKBTC_INDEX_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id ckbtc_index 2>/dev/null || true)"
+  CKBTC_INDEX_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" ckbtc_index 2>/dev/null || true)"
   export CKBTC_INDEX_CANISTER_ID
   test -n "${CKBTC_INDEX_CANISTER_ID:-}" || unset CKBTC_INDEX_CANISTER_ID
-  CKBTC_MINTER_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id ckbtc_minter 2>/dev/null || true)"
+  CKBTC_MINTER_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" ckbtc_minter 2>/dev/null || true)"
   export CKBTC_MINTER_CANISTER_ID
   test -n "${CKBTC_MINTER_CANISTER_ID:-}" || unset CKBTC_MINTER_CANISTER_ID
 
   : "Try to find the ckETH canister IDs"
-  CKETH_LEDGER_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id cketh_ledger 2>/dev/null || true)"
+  CKETH_LEDGER_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" cketh_ledger 2>/dev/null || true)"
   export CKETH_LEDGER_CANISTER_ID
   test -n "${CKETH_LEDGER_CANISTER_ID:-}" || unset CKETH_LEDGER_CANISTER_ID
-  CKETH_INDEX_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id cketh_index 2>/dev/null || true)"
+  CKETH_INDEX_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" cketh_index 2>/dev/null || true)"
   export CKETH_INDEX_CANISTER_ID
   test -n "${CKETH_INDEX_CANISTER_ID:-}" || unset CKETH_INDEX_CANISTER_ID
 
   : "Try to find the ckUSDC canister IDs"
-  CKUSDC_LEDGER_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id ckusdc_ledger 2>/dev/null || true)"
+  CKUSDC_LEDGER_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" ckusdc_ledger 2>/dev/null || true)"
   export CKUSDC_LEDGER_CANISTER_ID
   test -n "${CKUSDC_LEDGER_CANISTER_ID:-}" || unset CKUSDC_LEDGER_CANISTER_ID
-  CKUSDC_INDEX_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id ckusdc_index 2>/dev/null || true)"
+  CKUSDC_INDEX_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" ckusdc_index 2>/dev/null || true)"
   export CKUSDC_INDEX_CANISTER_ID
   test -n "${CKUSDC_INDEX_CANISTER_ID:-}" || unset CKUSDC_INDEX_CANISTER_ID
 
   : "Get the governance canister ID - it should be defined"
-  GOVERNANCE_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id nns-governance)"
+  GOVERNANCE_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" nns-governance)"
   export GOVERNANCE_CANISTER_ID
 
   : "Get the ledger canister ID -it should be defined"
-  LEDGER_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id nns-ledger)"
+  LEDGER_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" nns-ledger)"
   export LEDGER_CANISTER_ID
   : "Try to find the NNS Index canister ID"
-  INDEX_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id nns-index 2>/dev/null || true)"
+  INDEX_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" nns-index 2>/dev/null || true)"
   export INDEX_CANISTER_ID
 
   : "Get the minter canister ID - it should be defined"
-  CYCLES_MINTING_CANISTER_ID="$(dfx canister id --network "$DFX_NETWORK" nns-cycles-minting)"
+  CYCLES_MINTING_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" nns-cycles-minting)"
   export CYCLES_MINTING_CANISTER_ID
 
   : "Try to find the TVL canister ID"
-  TVL_CANISTER_ID="$(dfx canister --network "$DFX_NETWORK" id tvl 2>/dev/null || true)"
+  TVL_CANISTER_ID="$(canister-id --network "$DFX_NETWORK" tvl 2>/dev/null || true)"
   if [[ -z "${TVL_CANISTER_ID:-}" ]]; then
     # The TVL is now served by the nns-dapp canister.
     # We still pass the canister ID as a separate variable to allow the app
@@ -148,7 +143,6 @@ local_deployment_data="$(
   jq -n '{
     OWN_CANISTER_ID: env.OWN_CANISTER_ID,
     IDENTITY_SERVICE_URL: env.IDENTITY_SERVICE_URL,
-    ICP_SWAP_URL: env.ICP_SWAP_URL,
     SNS_AGGREGATOR_URL: env.SNS_AGGREGATOR_URL,
     LEDGER_CANISTER_ID: env.LEDGER_CANISTER_ID,
     INDEX_CANISTER_ID: env.INDEX_CANISTER_ID,
@@ -198,7 +192,6 @@ fetchRootKey=$(echo "$json" | jq -r ".FETCH_ROOT_KEY")
 featureFlags=$(echo "$json" | jq -r ".FEATURE_FLAGS" | jq tostring)
 host=$(echo "$json" | jq -r ".HOST")
 identityServiceUrl=$(echo "$json" | jq -r ".IDENTITY_SERVICE_URL")
-icpSwapUrl=$(echo "$json" | jq -r ".ICP_SWAP_URL")
 aggregatorCanisterUrl=$(echo "$json" | jq -r '.SNS_AGGREGATOR_URL // ""')
 ckbtcLedgerCanisterId=$(echo "$json" | jq -r '.CKBTC_LEDGER_CANISTER_ID // ""')
 ckbtcMinterCanisterId=$(echo "$json" | jq -r '.CKBTC_MINTER_CANISTER_ID // ""')
@@ -221,7 +214,6 @@ VITE_FETCH_ROOT_KEY=$fetchRootKey
 VITE_FEATURE_FLAGS=$featureFlags
 VITE_HOST=$host
 VITE_IDENTITY_SERVICE_URL=$identityServiceUrl
-VITE_ICP_SWAP_URL=$icpSwapUrl
 VITE_PLAUSIBLE_DOMAIN=$plausibleDomain
 VITE_AGGREGATOR_CANISTER_URL=${aggregatorCanisterUrl:-}
 VITE_CKBTC_LEDGER_CANISTER_ID=${ckbtcLedgerCanisterId:-}
@@ -251,9 +243,6 @@ EOF
 
 IDENTITY_SERVICE_URL="$identityServiceUrl"
 export IDENTITY_SERVICE_URL
-
-ICP_SWAP_URL="$icpSwapUrl"
-export ICP_SWAP_URL
 
 SNS_AGGREGATOR_URL="${aggregatorCanisterUrl:-}"
 export SNS_AGGREGATOR_URL

@@ -2,6 +2,7 @@ import * as governanceApi from "$lib/api/sns-governance.api";
 import * as api from "$lib/api/sns.api";
 import { HOTKEY_PERMISSIONS } from "$lib/constants/sns-neurons.constants";
 import { snsTokenSymbolSelectedStore } from "$lib/derived/sns/sns-token-symbol-selected.store";
+import { toastsStore } from "$lib/gix";
 import { loadSnsAccounts } from "$lib/services/sns-accounts.services";
 import * as services from "$lib/services/sns-neurons.services";
 import {
@@ -37,7 +38,7 @@ import {
 } from "$tests/mocks/sns-neurons.mock";
 import { mockSnsToken, mockTokenStore } from "$tests/mocks/sns-projects.mock";
 import { setSnsProjects } from "$tests/utils/sns.test-utils";
-import { toastsStore } from "@dfinity/gix-components";
+import { runResolvedPromises } from "$tests/utils/timers.test-utils";
 import {
   arrayOfNumberToUint8Array,
   fromDefinedNullable,
@@ -116,6 +117,183 @@ describe("sns-neurons-services", () => {
       const store = get(snsNeuronsStore);
       expect(store[mockPrincipal.toText()]?.neurons).toHaveLength(1);
       expect(spyQuery).toBeCalled();
+    });
+
+    it("should make only the update call with the update strategy", async () => {
+      const spyQuery = vi
+        .spyOn(governanceApi, "querySnsNeurons")
+        .mockResolvedValue([neuron]);
+
+      await syncSnsNeurons(mockPrincipal, { strategy: "update" });
+
+      expect(spyQuery).toHaveBeenCalledTimes(1);
+      expect(spyQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ certified: true })
+      );
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [neuron],
+        certified: true,
+      });
+    });
+
+    it("should not replace the neurons with the response of an older load", async () => {
+      const olderNeuron = { ...neuron, id: [{ id: Uint8Array.from([9, 9]) }] };
+      let resolveOlderLoad: (neurons: SnsGovernanceDid.Neuron[]) => void;
+      vi.spyOn(governanceApi, "querySnsNeurons")
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveOlderLoad = resolve;
+            })
+        )
+        .mockResolvedValue([neuron]);
+
+      const olderLoad = syncSnsNeurons(mockPrincipal, { strategy: "update" });
+      await syncSnsNeurons(mockPrincipal, { strategy: "update" });
+      resolveOlderLoad([olderNeuron as SnsGovernanceDid.Neuron]);
+      await olderLoad;
+
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [neuron],
+        certified: true,
+      });
+    });
+
+    it("should not replace the neurons of a later load that failed", async () => {
+      vi.spyOn(console, "error").mockReturnValue(undefined);
+      const olderNeuron = { ...neuron, id: [{ id: Uint8Array.from([9, 9]) }] };
+      let resolveOlderLoad: (neurons: SnsGovernanceDid.Neuron[]) => void;
+      vi.spyOn(governanceApi, "querySnsNeurons")
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveOlderLoad = resolve;
+            })
+        )
+        .mockRejectedValueOnce(new Error("Test error"));
+
+      const olderLoad = syncSnsNeurons(mockPrincipal, { strategy: "update" });
+      await syncSnsNeurons(mockPrincipal, { strategy: "update" });
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toBeUndefined();
+
+      resolveOlderLoad([olderNeuron as SnsGovernanceDid.Neuron]);
+      await olderLoad;
+
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toBeUndefined();
+    });
+
+    it("should keep a pending certified load when a later query-only load ends", async () => {
+      const queryNeuron = { ...neuron, id: [{ id: Uint8Array.from([9, 9]) }] };
+      let resolveCertified: (neurons: SnsGovernanceDid.Neuron[]) => void;
+      vi.spyOn(governanceApi, "querySnsNeurons").mockImplementation(
+        ({ certified }) =>
+          certified
+            ? new Promise((resolve) => {
+                resolveCertified = resolve;
+              })
+            : Promise.resolve([queryNeuron as SnsGovernanceDid.Neuron])
+      );
+
+      const certifiedLoad = syncSnsNeurons(mockPrincipal, {
+        strategy: "update",
+      });
+      await loadSnsNeurons({ rootCanisterId: mockPrincipal, certified: false });
+      resolveCertified([neuron]);
+      await certifiedLoad;
+
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [neuron],
+        certified: true,
+      });
+    });
+
+    it("should write an older query-only load before a later load writes the store", async () => {
+      const queryNeuron = { ...neuron, id: [{ id: Uint8Array.from([9, 9]) }] };
+      let resolveCertified: (neurons: SnsGovernanceDid.Neuron[]) => void;
+      let resolveQuery: (neurons: SnsGovernanceDid.Neuron[]) => void;
+      vi.spyOn(governanceApi, "querySnsNeurons").mockImplementation(
+        ({ certified }) =>
+          new Promise((resolve) => {
+            if (certified) {
+              resolveCertified = resolve;
+            } else {
+              resolveQuery = resolve;
+            }
+          })
+      );
+
+      const queryLoad = loadSnsNeurons({
+        rootCanisterId: mockPrincipal,
+        certified: false,
+      });
+      const certifiedLoad = syncSnsNeurons(mockPrincipal, {
+        strategy: "update",
+      });
+      await runResolvedPromises();
+      resolveQuery([queryNeuron as SnsGovernanceDid.Neuron]);
+      await queryLoad;
+
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [queryNeuron],
+        certified: false,
+      });
+
+      resolveCertified([neuron]);
+      await certifiedLoad;
+
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [neuron],
+        certified: true,
+      });
+    });
+
+    it("should write a certified load over the query response of a later load", async () => {
+      const laterQueryNeuron = {
+        ...neuron,
+        id: [{ id: Uint8Array.from([9, 9]) }],
+      } as SnsGovernanceDid.Neuron;
+      const certifiedResponses: Array<
+        (neurons: SnsGovernanceDid.Neuron[]) => void
+      > = [];
+      vi.spyOn(governanceApi, "querySnsNeurons").mockImplementation(
+        ({ certified }) =>
+          certified
+            ? new Promise((resolve) => certifiedResponses.push(resolve))
+            : Promise.resolve([laterQueryNeuron])
+      );
+
+      const olderLoad = syncSnsNeurons(mockPrincipal, { strategy: "update" });
+      await runResolvedPromises();
+      syncSnsNeurons(mockPrincipal, { strategy: "query_and_update" });
+      await runResolvedPromises();
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [laterQueryNeuron],
+        certified: false,
+      });
+
+      certifiedResponses[0]([neuron]);
+      await olderLoad;
+
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [neuron],
+        certified: true,
+      });
+    });
+
+    it("should not replace certified neurons with a query-only load", async () => {
+      snsNeuronsStore.setNeurons({
+        rootCanisterId: mockPrincipal,
+        neurons: [neuron],
+        certified: true,
+      });
+      vi.spyOn(governanceApi, "querySnsNeurons").mockResolvedValue([]);
+
+      await loadSnsNeurons({ rootCanisterId: mockPrincipal, certified: false });
+
+      expect(get(snsNeuronsStore)[mockPrincipal.toText()]).toEqual({
+        neurons: [neuron],
+        certified: true,
+      });
     });
 
     it("should empty store if update call fails", async () => {

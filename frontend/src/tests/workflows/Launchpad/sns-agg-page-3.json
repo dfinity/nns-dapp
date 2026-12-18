@@ -1173,14 +1173,14 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 10000000000,
-              "amount_e8s": 1240283541,
+              "amount_e8s": 4793497596,
               "account": {
                 "owner": "k34pm-nqaaa-aaaaq-aadca-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792635336
+              "timestamp_seconds": 1797472679
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -1198,27 +1198,27 @@
               },
               "ledger_canister_id": "k45jy-aiaaa-aaaaq-aadcq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792635336
+              "timestamp_seconds": 1797472679
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 8816959759214443,
-            "timestamp_seconds": 1792635336
+            "governance_total_potential_voting_power": 8711404948924892,
+            "timestamp_seconds": 1797472679
           },
-          "last_ledger_block_timestamp": 1792627230,
-          "num_recently_executed_proposals": 4,
-          "num_recently_submitted_proposals": 4,
+          "last_ledger_block_timestamp": 1797424689,
+          "num_recently_executed_proposals": 13,
+          "num_recently_submitted_proposals": 13,
           "genesis_timestamp_seconds": 1715000644
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792587846,
-      "end_timestamp_seconds": 1792587844,
-      "total_available_e8s_equivalent": 3973671256235,
+      "actual_timestamp_seconds": 1797426249,
+      "end_timestamp_seconds": 1797426244,
+      "total_available_e8s_equivalent": 1876077041847,
       "distributed_e8s_equivalent": 0,
-      "round": 898,
+      "round": 954,
       "settled_proposals": []
     },
     "parameters": {
@@ -1670,7 +1670,7 @@
       ]
     ],
     "icrc1_fee": [1000000],
-    "icrc1_total_supply": 5602013279485441,
+    "icrc1_total_supply": 5605366924571412,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -2135,7 +2135,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792633272
+              "timestamp_seconds": 1797471259
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -2153,14 +2153,14 @@
               },
               "ledger_canister_id": "lrtnw-paaaa-aaaaq-aadfa-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792633272
+              "timestamp_seconds": 1797471259
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 147514605681261,
-            "timestamp_seconds": 1792633272
+            "governance_total_potential_voting_power": 148532840020251,
+            "timestamp_seconds": 1797471259
           },
-          "last_ledger_block_timestamp": 1792635572,
+          "last_ledger_block_timestamp": 1797407707,
           "num_recently_executed_proposals": 0,
           "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1715346239
@@ -2169,11 +2169,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792587842,
-      "end_timestamp_seconds": 1792587839,
-      "total_available_e8s_equivalent": 158953137646,
+      "actual_timestamp_seconds": 1797426249,
+      "end_timestamp_seconds": 1797426239,
+      "total_available_e8s_equivalent": 312432792308,
       "distributed_e8s_equivalent": 0,
-      "round": 894,
+      "round": 950,
       "settled_proposals": []
     },
     "parameters": {
@@ -2522,7 +2522,7 @@
       ]
     ],
     "icrc1_fee": [10000],
-    "icrc1_total_supply": 100103983988267,
+    "icrc1_total_supply": 100104557283174,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -2857,7 +2857,9 @@
         "oo6x4-xiaaa-aaaap-abrza-cai",
         "6c7su-kiaaa-aaaar-qaira-cai",
         "6f6ua-hqaaa-aaaar-qairq-cai",
-        "2x4tj-3iaaa-aaaar-qapuq-cai"
+        "2x4tj-3iaaa-aaaar-qapuq-cai",
+        "jbj2y-2qaaa-aaaal-ajc5q-cai",
+        "oj7ri-2qaaa-aaaap-abrzq-cai"
       ],
       "archives": ["jlpfk-rqaaa-aaaaq-aadka-cai"]
     },
@@ -2881,7 +2883,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792634126
+              "timestamp_seconds": 1797471523
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -2899,28 +2901,32 @@
               },
               "ledger_canister_id": "lkwrt-vyaaa-aaaaq-aadhq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792634126
+              "timestamp_seconds": 1797471523
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 426832521563740674,
-            "timestamp_seconds": 1792634126
+            "governance_total_potential_voting_power": 427323537095664135,
+            "timestamp_seconds": 1797471523
           },
-          "last_ledger_block_timestamp": 1792635544,
-          "num_recently_executed_proposals": 13,
-          "num_recently_submitted_proposals": 15,
+          "last_ledger_block_timestamp": 1797470286,
+          "num_recently_executed_proposals": 18,
+          "num_recently_submitted_proposals": 21,
           "genesis_timestamp_seconds": 1716620700
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792566306,
-      "end_timestamp_seconds": 1792566300,
-      "total_available_e8s_equivalent": 1140469813998,
-      "distributed_e8s_equivalent": 0,
-      "round": 879,
-      "settled_proposals": []
+      "actual_timestamp_seconds": 1797404703,
+      "end_timestamp_seconds": 1797404700,
+      "total_available_e8s_equivalent": 285112923782,
+      "distributed_e8s_equivalent": 285112923313,
+      "round": 935,
+      "settled_proposals": [
+        {
+          "id": 216
+        }
+      ]
     },
     "parameters": {
       "reserved_ids": [],
@@ -3091,7 +3097,7 @@
           "description": "Proposal to upgrade the OGY dashboard frontend to new version.",
           "function_type": {
             "GenericNervousSystemFunction": {
-              "topic": null,
+              "topic": "DappCanisterManagement",
               "validator_canister_id": "jbj2y-2qaaa-aaaal-ajc5q-cai",
               "target_canister_id": "jbj2y-2qaaa-aaaal-ajc5q-cai",
               "validator_method_name": "validate_commit_proposed_batch",
@@ -3124,6 +3130,20 @@
               "target_canister_id": "tss7g-syaaa-aaaai-axh4q-cai",
               "validator_method_name": "add_exchange_jobs_validate",
               "target_method_name": "add_exchange_jobs"
+            }
+          }
+        },
+        {
+          "id": 2004,
+          "name": "Upgrade GLDT swap app frontend.",
+          "description": "Proposal to upgrade the GLDT swap app frontend to a new version.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "DappCanisterManagement",
+              "validator_canister_id": "oj7ri-2qaaa-aaaap-abrzq-cai",
+              "target_canister_id": "oj7ri-2qaaa-aaaap-abrzq-cai",
+              "validator_method_name": "validate_commit_proposed_batch",
+              "target_method_name": "commit_proposed_batch"
             }
           }
         }
@@ -3307,7 +3327,7 @@
       ]
     ],
     "icrc1_fee": [200000],
-    "icrc1_total_supply": 1041390817230249409,
+    "icrc1_total_supply": 1041374680220635410,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -3403,22 +3423,7 @@
       "decentralization_swap_termination_timestamp_seconds": 1716735859
     },
     "topics": {
-      "uncategorized_functions": [
-        {
-          "id": 2001,
-          "name": "Upgrade OGY dashboard frontend.",
-          "description": "Proposal to upgrade the OGY dashboard frontend to new version.",
-          "function_type": {
-            "GenericNervousSystemFunction": {
-              "topic": null,
-              "validator_canister_id": "jbj2y-2qaaa-aaaal-ajc5q-cai",
-              "target_canister_id": "jbj2y-2qaaa-aaaal-ajc5q-cai",
-              "validator_method_name": "validate_commit_proposed_batch",
-              "target_method_name": "commit_proposed_batch"
-            }
-          }
-        }
-      ],
+      "uncategorized_functions": [],
       "topics": [
         {
           "extension_operations": [],
@@ -3514,6 +3519,20 @@
           "description": "Proposals to upgrade the registered dapp canisters and dapp upgrades via built-in or custom logic and updates to frontend assets.",
           "custom_functions": [
             {
+              "id": 2001,
+              "name": "Upgrade OGY dashboard frontend.",
+              "description": "Proposal to upgrade the OGY dashboard frontend to new version.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "DappCanisterManagement",
+                  "validator_canister_id": "jbj2y-2qaaa-aaaal-ajc5q-cai",
+                  "target_canister_id": "jbj2y-2qaaa-aaaal-ajc5q-cai",
+                  "validator_method_name": "validate_commit_proposed_batch",
+                  "target_method_name": "commit_proposed_batch"
+                }
+              }
+            },
+            {
               "id": 2003,
               "name": "Add exchange jobs to DEX purchasing canister.",
               "description": "This proposal adds exchange jobs to the DEX purchasing canister. This allows to add new exchange jobs to the DEX purchasing canister.",
@@ -3524,6 +3543,20 @@
                   "target_canister_id": "tss7g-syaaa-aaaai-axh4q-cai",
                   "validator_method_name": "add_exchange_jobs_validate",
                   "target_method_name": "add_exchange_jobs"
+                }
+              }
+            },
+            {
+              "id": 2004,
+              "name": "Upgrade GLDT swap app frontend.",
+              "description": "Proposal to upgrade the GLDT swap app frontend to a new version.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "DappCanisterManagement",
+                  "validator_canister_id": "oj7ri-2qaaa-aaaap-abrzq-cai",
+                  "target_canister_id": "oj7ri-2qaaa-aaaap-abrzq-cai",
+                  "validator_method_name": "validate_commit_proposed_batch",
+                  "target_method_name": "commit_proposed_batch"
                 }
               }
             }
@@ -3706,7 +3739,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792634945
+              "timestamp_seconds": 1797470519
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -3724,78 +3757,75 @@
               },
               "ledger_canister_id": "jcmow-hyaaa-aaaaq-aadlq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792634945
+              "timestamp_seconds": 1797470519
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 28144863303317364,
-            "timestamp_seconds": 1792634945
+            "governance_total_potential_voting_power": 27394505886247673,
+            "timestamp_seconds": 1797470519
           },
-          "last_ledger_block_timestamp": 1792635742,
-          "num_recently_executed_proposals": 96,
-          "num_recently_submitted_proposals": 102,
+          "last_ledger_block_timestamp": 1797473579,
+          "num_recently_executed_proposals": 119,
+          "num_recently_submitted_proposals": 129,
           "genesis_timestamp_seconds": 1718691769
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792563780,
-      "end_timestamp_seconds": 1792563769,
-      "total_available_e8s_equivalent": 970295149055,
-      "distributed_e8s_equivalent": 970295148516,
-      "round": 855,
+      "actual_timestamp_seconds": 1797402178,
+      "end_timestamp_seconds": 1797402169,
+      "total_available_e8s_equivalent": 973085869232,
+      "distributed_e8s_equivalent": 973085868699,
+      "round": 911,
       "settled_proposals": [
         {
-          "id": 10325
+          "id": 11094
         },
         {
-          "id": 10326
+          "id": 11095
         },
         {
-          "id": 10327
+          "id": 11096
         },
         {
-          "id": 10328
+          "id": 11097
         },
         {
-          "id": 10329
+          "id": 11098
         },
         {
-          "id": 10330
+          "id": 11099
         },
         {
-          "id": 10331
+          "id": 11100
         },
         {
-          "id": 10332
+          "id": 11101
         },
         {
-          "id": 10333
+          "id": 11102
         },
         {
-          "id": 10334
+          "id": 11103
         },
         {
-          "id": 10335
+          "id": 11104
         },
         {
-          "id": 10336
+          "id": 11105
         },
         {
-          "id": 10337
+          "id": 11106
         },
         {
-          "id": 10338
+          "id": 11107
         },
         {
-          "id": 10339
+          "id": 11108
         },
         {
-          "id": 10340
-        },
-        {
-          "id": 10341
+          "id": 11109
         }
       ]
     },
@@ -3955,6 +3985,14 @@
           }
         },
         {
+          "id": 19,
+          "name": "Upgrade SNS extension",
+          "description": "Proposal to upgrade the WASM of a registered SNS extension.",
+          "function_type": {
+            "NativeNervousSystemFunction": {}
+          }
+        },
+        {
           "id": 1000,
           "name": "Vote on NNS proposal",
           "description": "Vote yes to a given NNS proposal. If there is no strict majority, vote for the majority outcome.",
@@ -4002,7 +4040,7 @@
           "description": "Calls start_dissolving_main_neuron() on the WaterNeuron canister",
           "function_type": {
             "GenericNervousSystemFunction": {
-              "topic": "ApplicationBusinessLogic",
+              "topic": "TreasuryAssetManagement",
               "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
               "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
               "validator_method_name": "start_dissolving_main_neuron_validate",
@@ -4016,7 +4054,7 @@
           "description": "Calls stop_dissolving_main_neuron() on the WaterNeuron canister",
           "function_type": {
             "GenericNervousSystemFunction": {
-              "topic": "ApplicationBusinessLogic",
+              "topic": "TreasuryAssetManagement",
               "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
               "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
               "validator_method_name": "stop_dissolving_main_neuron_validate",
@@ -4030,11 +4068,53 @@
           "description": "Calls set_main_neuron_to_min_dissolve_delay() on the WaterNeuron canister",
           "function_type": {
             "GenericNervousSystemFunction": {
-              "topic": "ApplicationBusinessLogic",
+              "topic": "TreasuryAssetManagement",
               "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
               "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
               "validator_method_name": "set_main_neuron_to_min_dissolve_delay_validate",
               "target_method_name": "set_main_neuron_to_min_dissolve_delay"
+            }
+          }
+        },
+        {
+          "id": 1007,
+          "name": "Commit frontend asset batch",
+          "description": "Publish a new version of the WaterNeuron frontend by applying a batch of files that has already been uploaded. The proposal names the exact batch and a hash of its contents.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "DappCanisterManagement",
+              "validator_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+              "target_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+              "validator_method_name": "validate_commit_proposed_batch",
+              "target_method_name": "commit_proposed_batch"
+            }
+          }
+        },
+        {
+          "id": 1008,
+          "name": "Grant frontend asset permission",
+          "description": "Give a principal one of the three frontend asset canister permissions, Prepare, Commit or ManagePermissions. The proposal names the principal and the permission.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+              "target_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+              "validator_method_name": "validate_grant_permission",
+              "target_method_name": "grant_permission"
+            }
+          }
+        },
+        {
+          "id": 1009,
+          "name": "Revoke frontend asset permission",
+          "description": "Remove one of the three frontend asset canister permissions from a principal. The proposal names the principal and the permission.",
+          "function_type": {
+            "GenericNervousSystemFunction": {
+              "topic": "CriticalDappOperations",
+              "validator_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+              "target_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+              "validator_method_name": "validate_revoke_permission",
+              "target_method_name": "revoke_permission"
             }
           }
         }
@@ -4428,7 +4508,7 @@
       ]
     ],
     "icrc1_fee": [1000000],
-    "icrc1_total_supply": 11813347341150451,
+    "icrc1_total_supply": 11847327338637113,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 1000000000,
@@ -4737,7 +4817,7 @@
       "uncategorized_functions": [],
       "topics": [
         {
-          "extension_operations": null,
+          "extension_operations": [],
           "native_functions": [
             {
               "id": 2,
@@ -4771,7 +4851,7 @@
           "custom_functions": []
         },
         {
-          "extension_operations": null,
+          "extension_operations": [],
           "native_functions": [
             {
               "id": 7,
@@ -4797,7 +4877,7 @@
           "custom_functions": []
         },
         {
-          "extension_operations": null,
+          "extension_operations": [],
           "native_functions": [
             {
               "id": 3,
@@ -4828,10 +4908,25 @@
           "is_critical": false,
           "name": "Dapp canister management",
           "description": "Proposals to upgrade the registered dapp canisters and dapp upgrades via built-in or custom logic and updates to frontend assets.",
-          "custom_functions": []
+          "custom_functions": [
+            {
+              "id": 1007,
+              "name": "Commit frontend asset batch",
+              "description": "Publish a new version of the WaterNeuron frontend by applying a batch of files that has already been uploaded. The proposal names the exact batch and a hash of its contents.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "DappCanisterManagement",
+                  "validator_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+                  "target_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+                  "validator_method_name": "validate_commit_proposed_batch",
+                  "target_method_name": "commit_proposed_batch"
+                }
+              }
+            }
+          ]
         },
         {
-          "extension_operations": null,
+          "extension_operations": [],
           "native_functions": [],
           "topic": "ApplicationBusinessLogic",
           "is_critical": false,
@@ -4865,53 +4960,11 @@
                   "target_method_name": "set_neuron_visibility"
                 }
               }
-            },
-            {
-              "id": 1004,
-              "name": "Start dissolving main neuron",
-              "description": "Calls start_dissolving_main_neuron() on the WaterNeuron canister",
-              "function_type": {
-                "GenericNervousSystemFunction": {
-                  "topic": "ApplicationBusinessLogic",
-                  "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
-                  "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
-                  "validator_method_name": "start_dissolving_main_neuron_validate",
-                  "target_method_name": "start_dissolving_main_neuron"
-                }
-              }
-            },
-            {
-              "id": 1005,
-              "name": "Stop dissolving main neuron",
-              "description": "Calls stop_dissolving_main_neuron() on the WaterNeuron canister",
-              "function_type": {
-                "GenericNervousSystemFunction": {
-                  "topic": "ApplicationBusinessLogic",
-                  "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
-                  "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
-                  "validator_method_name": "stop_dissolving_main_neuron_validate",
-                  "target_method_name": "stop_dissolving_main_neuron"
-                }
-              }
-            },
-            {
-              "id": 1006,
-              "name": "Set main neuron to min dissolve delay",
-              "description": "Calls set_main_neuron_to_min_dissolve_delay() on the WaterNeuron canister",
-              "function_type": {
-                "GenericNervousSystemFunction": {
-                  "topic": "ApplicationBusinessLogic",
-                  "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
-                  "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
-                  "validator_method_name": "set_main_neuron_to_min_dissolve_delay_validate",
-                  "target_method_name": "set_main_neuron_to_min_dissolve_delay"
-                }
-              }
             }
           ]
         },
         {
-          "extension_operations": null,
+          "extension_operations": [],
           "native_functions": [
             {
               "id": 1,
@@ -4925,11 +4978,11 @@
           "topic": "Governance",
           "is_critical": false,
           "name": "Governance",
-          "description": "Proposals that represent community polls or other forms of community opinion but don’t have any immediate effect in terms of code changes.",
+          "description": "Proposals that represent community polls or other forms of community opinion but don't have any immediate effect in terms of code changes.",
           "custom_functions": []
         },
         {
-          "extension_operations": null,
+          "extension_operations": [],
           "native_functions": [
             {
               "id": 9,
@@ -4943,14 +4996,6 @@
               "id": 12,
               "name": "Mint SNS tokens",
               "description": "Proposal to mint SNS tokens to a specified recipient.",
-              "function_type": {
-                "NativeNervousSystemFunction": {}
-              }
-            },
-            {
-              "id": 18,
-              "name": "Execute SNS extension operation",
-              "description": "Proposal to execute an operation on a registered SNS extension.",
               "function_type": {
                 "NativeNervousSystemFunction": {}
               }
@@ -4974,11 +5019,53 @@
                   "target_method_name": "icrc1_transfer"
                 }
               }
+            },
+            {
+              "id": 1004,
+              "name": "Start dissolving main neuron",
+              "description": "Calls start_dissolving_main_neuron() on the WaterNeuron canister",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "TreasuryAssetManagement",
+                  "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
+                  "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
+                  "validator_method_name": "start_dissolving_main_neuron_validate",
+                  "target_method_name": "start_dissolving_main_neuron"
+                }
+              }
+            },
+            {
+              "id": 1005,
+              "name": "Stop dissolving main neuron",
+              "description": "Calls stop_dissolving_main_neuron() on the WaterNeuron canister",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "TreasuryAssetManagement",
+                  "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
+                  "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
+                  "validator_method_name": "stop_dissolving_main_neuron_validate",
+                  "target_method_name": "stop_dissolving_main_neuron"
+                }
+              }
+            },
+            {
+              "id": 1006,
+              "name": "Set main neuron to min dissolve delay",
+              "description": "Calls set_main_neuron_to_min_dissolve_delay() on the WaterNeuron canister",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "TreasuryAssetManagement",
+                  "validator_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
+                  "target_canister_id": "tsbvt-pyaaa-aaaar-qafva-cai",
+                  "validator_method_name": "set_main_neuron_to_min_dissolve_delay_validate",
+                  "target_method_name": "set_main_neuron_to_min_dissolve_delay"
+                }
+              }
             }
           ]
         },
         {
-          "extension_operations": null,
+          "extension_operations": [],
           "native_functions": [
             {
               "id": 11,
@@ -5019,13 +5106,50 @@
               "function_type": {
                 "NativeNervousSystemFunction": {}
               }
+            },
+            {
+              "id": 19,
+              "name": "Upgrade SNS extension",
+              "description": "Proposal to upgrade the WASM of a registered SNS extension.",
+              "function_type": {
+                "NativeNervousSystemFunction": {}
+              }
             }
           ],
           "topic": "CriticalDappOperations",
           "is_critical": true,
           "name": "Critical Dapp Operations",
           "description": "Proposals to execute critical operations on dapps, such as adding or removing dapps from the SNS, or executing custom logic on dapps.",
-          "custom_functions": []
+          "custom_functions": [
+            {
+              "id": 1008,
+              "name": "Grant frontend asset permission",
+              "description": "Give a principal one of the three frontend asset canister permissions, Prepare, Commit or ManagePermissions. The proposal names the principal and the permission.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+                  "target_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+                  "validator_method_name": "validate_grant_permission",
+                  "target_method_name": "grant_permission"
+                }
+              }
+            },
+            {
+              "id": 1009,
+              "name": "Revoke frontend asset permission",
+              "description": "Remove one of the three frontend asset canister permissions from a principal. The proposal names the principal and the permission.",
+              "function_type": {
+                "GenericNervousSystemFunction": {
+                  "topic": "CriticalDappOperations",
+                  "validator_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+                  "target_canister_id": "n3i53-gyaaa-aaaam-acfaq-cai",
+                  "validator_method_name": "validate_revoke_permission",
+                  "target_method_name": "revoke_permission"
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -5974,7 +6098,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792633213
+              "timestamp_seconds": 1797470789
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -5992,27 +6116,27 @@
               },
               "ledger_canister_id": "np5km-uyaaa-aaaaq-aadrq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792633213
+              "timestamp_seconds": 1797470789
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 2056723667391440470,
-            "timestamp_seconds": 1792633213
+            "governance_total_potential_voting_power": 2044225939664756601,
+            "timestamp_seconds": 1797470789
           },
-          "last_ledger_block_timestamp": 1792598523,
-          "num_recently_executed_proposals": 1,
-          "num_recently_submitted_proposals": 1,
+          "last_ledger_block_timestamp": 1797371497,
+          "num_recently_executed_proposals": 0,
+          "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1722453655
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792610462,
-      "end_timestamp_seconds": 1792610455,
-      "total_available_e8s_equivalent": 1061081266104481,
+      "actual_timestamp_seconds": 1797448859,
+      "end_timestamp_seconds": 1797448855,
+      "total_available_e8s_equivalent": 4775686375546951,
       "distributed_e8s_equivalent": 0,
-      "round": 812,
+      "round": 868,
       "settled_proposals": []
     },
     "parameters": {
@@ -6400,7 +6524,7 @@
       ]
     ],
     "icrc1_fee": [705032704, 1],
-    "icrc1_total_supply": 2422692765969794302,
+    "icrc1_total_supply": 2422799959041304210,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -6787,14 +6911,14 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 124583869216673,
-              "amount_e8s": 65135769006670,
+              "amount_e8s": 59135769038670,
               "account": {
                 "owner": "ntzq5-dyaaa-aaaaq-aadtq-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792632261
+              "timestamp_seconds": 1797473229
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -6812,27 +6936,27 @@
               },
               "ledger_canister_id": "m6xut-mqaaa-aaaaq-aadua-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792632261
+              "timestamp_seconds": 1797473229
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 3033831195622360,
-            "timestamp_seconds": 1792632261
+            "governance_total_potential_voting_power": 2716529581035890,
+            "timestamp_seconds": 1797473229
           },
-          "last_ledger_block_timestamp": 1792550383,
-          "num_recently_executed_proposals": 1,
-          "num_recently_submitted_proposals": 3,
+          "last_ledger_block_timestamp": 1797232806,
+          "num_recently_executed_proposals": 2,
+          "num_recently_submitted_proposals": 2,
           "genesis_timestamp_seconds": 1722750551
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792561753,
-      "end_timestamp_seconds": 1792561751,
+      "actual_timestamp_seconds": 1797400159,
+      "end_timestamp_seconds": 1797400151,
       "total_available_e8s_equivalent": 0,
       "distributed_e8s_equivalent": 0,
-      "round": 808,
+      "round": 864,
       "settled_proposals": []
     },
     "parameters": {
@@ -7383,7 +7507,7 @@
       ]
     ],
     "icrc1_fee": [10000],
-    "icrc1_total_supply": 1774077573652928,
+    "icrc1_total_supply": 1669889777755176,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000000,
@@ -9961,7 +10085,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1792635107
+              "timestamp_seconds": 1797472519
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -9979,27 +10103,27 @@
               },
               "ledger_canister_id": "o7oak-iyaaa-aaaaq-aadzq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1792635107
+              "timestamp_seconds": 1797472519
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 62048353944121412,
-            "timestamp_seconds": 1792635107
+            "governance_total_potential_voting_power": 66218352208473764,
+            "timestamp_seconds": 1797472519
           },
-          "last_ledger_block_timestamp": 1792632622,
+          "last_ledger_block_timestamp": 1797452031,
           "num_recently_executed_proposals": 0,
-          "num_recently_submitted_proposals": 0,
+          "num_recently_submitted_proposals": 2,
           "genesis_timestamp_seconds": 1729505013
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1792577016,
-      "end_timestamp_seconds": 1792577013,
-      "total_available_e8s_equivalent": 1411651426289519,
+      "actual_timestamp_seconds": 1797415419,
+      "end_timestamp_seconds": 1797415413,
+      "total_available_e8s_equivalent": 90408111655682,
       "distributed_e8s_equivalent": 0,
-      "round": 730,
+      "round": 786,
       "settled_proposals": []
     },
     "parameters": {
@@ -11118,7 +11242,7 @@
       ]
     ],
     "icrc1_fee": [10000],
-    "icrc1_total_supply": 101600786914500195,
+    "icrc1_total_supply": 101612387108640394,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,

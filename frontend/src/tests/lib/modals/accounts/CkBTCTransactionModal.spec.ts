@@ -4,6 +4,7 @@ import {
   CKTESTBTC_UNIVERSE_CANISTER_ID,
 } from "$lib/constants/ckbtc-canister-ids.constants";
 import { AppPath } from "$lib/constants/routes.constants";
+import { toastsStore } from "$lib/gix";
 import CkBTCTransactionModal from "$lib/modals/accounts/CkBTCTransactionModal.svelte";
 import * as services from "$lib/services/ckbtc-convert.services";
 import { transferTokens } from "$lib/services/icrc-accounts.services";
@@ -28,7 +29,6 @@ import { CkBTCTransactionModalPo } from "$tests/page-objects/CkBTCTransactionMod
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { setTickers } from "$tests/utils/tickers.test-utils";
 import { advanceTime } from "$tests/utils/timers.test-utils";
-import { toastsStore } from "@dfinity/gix-components";
 import { TokenAmountV2, nonNullish } from "@dfinity/utils";
 import { waitFor } from "@testing-library/svelte";
 import { get } from "svelte/store";
@@ -152,6 +152,47 @@ describe("CkBTCTransactionModal", () => {
       ledgerCanisterId: CKTESTBTC_UNIVERSE_CANISTER_ID,
       source: mockCkBTCMainAccount,
     });
+  });
+
+  it("should end the flow without a success toast if the outcome is unknown", async () => {
+    vi.mocked(transferTokens).mockResolvedValue({
+      blockIndex: undefined,
+      unknownOutcome: true,
+    });
+
+    const nnsTransfer = vi.fn();
+    const po = await renderModalToPo({ nnsTransfer });
+
+    await po.transferToAddress({
+      destinationAddress: mockCkBTCMainAccount.identifier,
+      amount: 10,
+    });
+
+    await waitFor(() => expect(nnsTransfer).toBeCalledTimes(1));
+    expect(get(toastsStore)).toEqual([]);
+  });
+
+  it("should tell the user if the transaction was already sent", async () => {
+    vi.mocked(transferTokens).mockResolvedValue({
+      blockIndex: 10n,
+      alreadySent: true,
+    });
+
+    const nnsTransfer = vi.fn();
+    const po = await renderModalToPo({ nnsTransfer });
+
+    await po.transferToAddress({
+      destinationAddress: mockCkBTCMainAccount.identifier,
+      amount: 10,
+    });
+
+    await waitFor(() => expect(nnsTransfer).toBeCalledTimes(1));
+    expect(get(toastsStore)).toMatchObject([
+      {
+        level: "success",
+        text: en.accounts.transaction_already_sent,
+      },
+    ]);
   });
 
   const testConvertCkBTCToBTCWithIcrc2 = async ({
