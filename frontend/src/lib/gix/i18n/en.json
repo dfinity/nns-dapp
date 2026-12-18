@@ -1,0 +1,17 @@
+{
+  "core": {
+    "close": "Close",
+    "back": "Back",
+    "menu": "Open menu to access navigation options",
+    "collapse": "Collapse",
+    "expand": "Expand"
+  },
+  "theme": {
+    "switch_theme": "Switch theme"
+  },
+  "progress": {
+    "completed": "Completed",
+    "in_progress": "In progress",
+    "failed": "Failed"
+  }
+}

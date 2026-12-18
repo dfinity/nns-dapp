@@ -1,17 +1,16 @@
 <script lang="ts">
   import AmountDisplay from "$lib/components/ic/AmountDisplay.svelte";
-  import { selectedUniverseStore } from "$lib/derived/selected-universe.derived";
+  import { tokensByLedgerCanisterIdStore } from "$lib/derived/tokens.derived";
   import { i18n } from "$lib/stores/i18n";
   import { tickersStore } from "$lib/stores/tickers.store";
   import { formatUsdValue } from "$lib/utils/format.utils";
-  import { getUsdValue } from "$lib/utils/token.utils";
-  import { getLedgerCanisterIdFromUniverse } from "$lib/utils/universe.utils";
   import {
-    isNullish,
-    nonNullish,
-    type TokenAmount,
-    TokenAmountV2,
-  } from "@dfinity/utils";
+    arePricesLoaded,
+    getLedgerCanisterIdFromToken,
+    getUsdValue,
+    isTokenWithoutPrice,
+  } from "$lib/utils/token.utils";
+  import { nonNullish, type TokenAmount, TokenAmountV2 } from "@dfinity/utils";
 
   type Props = {
     transactionFee: TokenAmount | TokenAmountV2;
@@ -19,14 +18,23 @@
   };
   const { transactionFee, description = undefined }: Props = $props();
 
+  const ledgerCanisterId = $derived(
+    getLedgerCanisterIdFromToken(
+      transactionFee.token,
+      $tokensByLedgerCanisterIdStore
+    )
+  );
+
+  const showUsdValue = $derived(
+    !isTokenWithoutPrice({ tickers: $tickersStore, ledgerCanisterId })
+  );
+
   const usdValueDisplay = $derived.by(() => {
-    const ledgerCanisterId = getLedgerCanisterIdFromUniverse(
-      $selectedUniverseStore
-    );
+    if (!arePricesLoaded($tickersStore)) return 0;
 
-    if (isNullish($tickersStore) || $tickersStore === "error") return 0;
-
-    const tokenPrice = $tickersStore[ledgerCanisterId.toText()];
+    const tokenPrice = nonNullish(ledgerCanisterId)
+      ? $tickersStore[ledgerCanisterId]
+      : undefined;
     const usdValue = getUsdValue({ amount: transactionFee, tokenPrice }) ?? 0;
     return formatUsdValue(usdValue);
   });
@@ -44,14 +52,16 @@
 
   <p class="value">
     <AmountDisplay amount={transactionFee} singleLine />
-    <span class="usd-value" data-tid="transaction-form-fee-usd-value">
-      ({usdValueDisplay})
-    </span>
+    {#if showUsdValue}
+      <span class="usd-value" data-tid="transaction-form-fee-usd-value">
+        ({usdValueDisplay})
+      </span>
+    {/if}
   </p>
 </div>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/fonts";
+  @use "../../gix/styles/mixins/fonts";
 
   .fee {
     padding: var(--padding-0_5x) 0;

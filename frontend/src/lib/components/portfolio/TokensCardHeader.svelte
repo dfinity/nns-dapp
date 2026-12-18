@@ -6,19 +6,30 @@
   import { isMobileViewportStore } from "$lib/derived/viewport.derived";
   import { i18n } from "$lib/stores/i18n";
   import { formatCurrencyNumber } from "$lib/utils/format.utils";
-  import { IconRight } from "@dfinity/gix-components";
+  import { IconRight } from "$lib/gix";
   import { nonNullish } from "@dfinity/utils";
   import type { Snippet } from "svelte";
 
   type Props = {
     usdAmount?: number;
+    hasUnpricedTokens?: boolean;
     href: string;
     title: string;
     linkText: string;
     icon: Snippet;
   };
 
-  const { usdAmount, href, title, linkText, icon }: Props = $props();
+  const {
+    usdAmount,
+    hasUnpricedTokens = false,
+    href,
+    title,
+    linkText,
+    icon,
+  }: Props = $props();
+
+  // Without any priced token, a total of $0.00 would be misleading.
+  const showAmount = $derived(!(hasUnpricedTokens && usdAmount === 0));
 
   const usdAmountFormatted = $derived(
     $authSignedInStore && nonNullish(usdAmount)
@@ -28,23 +39,30 @@
 </script>
 
 {#snippet content()}
-  <div class="header-wrapper">
+  <div class="header-wrapper" class:without-amount={!showAmount}>
     <div class="icon" aria-hidden="true">
       {@render icon()}
     </div>
     <div class="text-content">
       <h5 class="title">{title}</h5>
-      <p
-        class="amount"
-        data-tid="amount"
-        aria-label={`${title}: ${
-          $isBalancePrivacyOptionStore
-            ? $i18n.portfolio.hidden_balance_label
-            : usdAmount
-        }`}
-      >
-        $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
-      </p>
+      {#if showAmount}
+        <p
+          class="amount"
+          data-tid="amount"
+          aria-label={`${title}: ${
+            $isBalancePrivacyOptionStore
+              ? $i18n.portfolio.hidden_balance_label
+              : usdAmount
+          }`}
+        >
+          $<PrivacyAwareAmount value={usdAmountFormatted} length={3} />
+        </p>
+        {#if hasUnpricedTokens}
+          <p class="unpriced-note" data-tid="unpriced-tokens-note">
+            {$i18n.accounts.unpriced_tokens_warning}
+          </p>
+        {/if}
+      {/if}
     </div>
   </div>
 {/snippet}
@@ -66,7 +84,7 @@
 {/if}
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/media";
+  @use "../../gix/styles/mixins/media";
 
   .header {
     display: flex;
@@ -80,6 +98,10 @@
       display: flex;
       align-items: flex-start;
       gap: var(--padding);
+
+      &.without-amount {
+        align-items: center;
+      }
 
       .icon {
         width: 50px;
@@ -111,6 +133,12 @@
           @include media.min-width(medium) {
             font-size: 27px;
           }
+        }
+
+        .unpriced-note {
+          margin: 0;
+          font-size: var(--font-size-small);
+          color: var(--text-description);
         }
       }
     }

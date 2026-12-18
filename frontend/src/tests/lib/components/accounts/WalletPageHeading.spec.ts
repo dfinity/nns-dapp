@@ -1,7 +1,7 @@
 import WalletPageHeading from "$lib/components/accounts/WalletPageHeading.svelte";
 import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
 import { layoutTitleStore } from "$lib/stores/layout.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { TickersProviders } from "$lib/types/tickers";
 import { dispatchIntersecting } from "$lib/utils/events.utils";
 import en from "$tests/mocks/i18n.mock";
@@ -154,7 +154,7 @@ describe("WalletPageHeading", () => {
   });
 
   it("should display USD balance if feature flag is enabled", async () => {
-    setTickersProvider(TickersProviders.ICP_SWAP);
+    setTickersProvider(TickersProviders.XRC);
 
     const balance = TokenAmountV2.fromString({
       amount: "3",
@@ -165,12 +165,12 @@ describe("WalletPageHeading", () => {
     expect(await po.hasBalanceInUsd()).toBe(true);
     expect(await po.getBalanceInUsd()).toBe("$30.00");
     expect(await po.getTooltipIconPo().getTooltipText()).toBe(
-      "Token prices are given in USD and based on data provided by ICPSwap."
+      "Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC)."
     );
   });
 
   it("should error state when token prices failed to load", async () => {
-    icpSwapTickersStore.set("error");
+    tickersStore.set("error");
 
     const balance = TokenAmountV2.fromString({
       amount: "3",

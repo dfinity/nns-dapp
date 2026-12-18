@@ -1,16 +1,8 @@
 import BuildIcrcAccountUtil from "$lib/components/alfred/BuildIcrcAccountUtil.svelte";
+import ImportSnsUtil from "$lib/components/alfred/ImportSnsUtil.svelte";
 import { AppPath } from "$lib/constants/routes.constants";
-import { login, logout } from "$lib/services/auth.services";
 import {
-  balancePrivacyOptionStore,
-  type BalancePrivacyOptionData,
-} from "$lib/stores/balance-privacy-option.store";
-import { i18n } from "$lib/stores/i18n";
-import {
-  transactionMemoOptionStore,
-  type TransactionMemoOption,
-} from "$lib/stores/transaction-memo-option.store";
-import {
+  IconAdd,
   IconCopy,
   IconDarkMode,
   IconDocument,
@@ -31,7 +23,17 @@ import {
   Theme,
   themeStore,
   type ThemeStoreData,
-} from "@dfinity/gix-components";
+} from "$lib/gix";
+import { login, logout } from "$lib/services/auth.services";
+import {
+  balancePrivacyOptionStore,
+  type BalancePrivacyOptionData,
+} from "$lib/stores/balance-privacy-option.store";
+import { i18n } from "$lib/stores/i18n";
+import {
+  transactionMemoOptionStore,
+  type TransactionMemoOption,
+} from "$lib/stores/transaction-memo-option.store";
 import type { Component } from "svelte";
 import { get } from "svelte/store";
 
@@ -136,6 +138,14 @@ const getAlfredItems = (): AlfredItem[] => {
       icon: IconLedger,
     },
     {
+      id: "hotkeys",
+      type: "page",
+      title: alfred.hotkeys_title,
+      description: alfred.hotkeys_description,
+      path: AppPath.Hotkeys,
+      icon: IconKey,
+    },
+    {
       id: "settings",
       type: "page",
       title: alfred.settings_title,
@@ -218,6 +228,14 @@ const getAlfredItems = (): AlfredItem[] => {
       description: alfred.build_icrc_account_description,
       icon: IconKey,
       component: BuildIcrcAccountUtil,
+    },
+    {
+      id: "import-sns",
+      type: "util",
+      title: alfred.import_sns_title,
+      description: alfred.import_sns_description,
+      icon: IconAdd,
+      component: ImportSnsUtil,
     },
     {
       id: "log-in",

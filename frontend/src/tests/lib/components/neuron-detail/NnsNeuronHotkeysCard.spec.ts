@@ -7,6 +7,8 @@ import NeuronContextActionsTest from "$tests/lib/components/neuron-detail/Neuron
 import { mockIdentity, resetIdentity } from "$tests/mocks/auth.store.mock";
 import en from "$tests/mocks/i18n.mock";
 import { mockFullNeuron, mockNeuron } from "$tests/mocks/neurons.mock";
+import { NnsNeuronHotkeysCardPo } from "$tests/page-objects/NnsNeuronHotkeysCard.page-object";
+import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { get } from "svelte/store";
 
@@ -58,6 +60,33 @@ describe("NnsNeuronHotkeysCard", () => {
     });
 
     expect(queryByTestId("add-hotkey-button")).toBeInTheDocument();
+  });
+
+  describe("link to the hotkeys of all neurons", () => {
+    const renderCard = (neuron = controlledNeuron) => {
+      const { container } = render(NeuronContextActionsTest, {
+        props: {
+          neuron,
+          testComponent: NnsNeuronHotkeysCard,
+        },
+      });
+      return NnsNeuronHotkeysCardPo.under(new JestPageObjectElement(container));
+    };
+
+    it("should render the link to the Hotkeys page", async () => {
+      const linkPo = renderCard().getManageAllHotkeysLinkPo();
+
+      expect(await linkPo.isPresent()).toBe(true);
+      expect(await linkPo.getHref()).toBe(AppPath.Hotkeys);
+    });
+
+    it("should not render the link if the user is not the controller", async () => {
+      expect(
+        await renderCard(unControlledNeuron)
+          .getManageAllHotkeysLinkPo()
+          .isPresent()
+      ).toBe(false);
+    });
   });
 
   it("renders no actions if user not controller", () => {

@@ -100,9 +100,13 @@ mod prod {
     use super::{GetExchangeRateRequest, GetExchangeRateResult};
     use ic_nns_constants::EXCHANGE_RATE_CANISTER_ID;
 
-    pub async fn get_exchange_rate(request: GetExchangeRateRequest) -> Result<GetExchangeRateResult, String> {
+    pub async fn get_exchange_rate(
+        request: GetExchangeRateRequest,
+        cycles: u128,
+    ) -> Result<GetExchangeRateResult, String> {
         ic_cdk::call::Call::unbounded_wait(EXCHANGE_RATE_CANISTER_ID.into(), "get_exchange_rate")
             .with_arg(request)
+            .with_cycles(cycles)
             .await
             .map_err(ic_cdk::call::Error::from)
             .and_then(|resp| resp.candid_tuple::<(GetExchangeRateResult,)>().map_err(Into::into))
@@ -120,9 +124,13 @@ pub mod testing {
         pub static REQUESTS: RefCell<VecDeque<GetExchangeRateRequest>> =
         RefCell::default();
         pub static RESPONSES: RefCell<VecDeque<Result<GetExchangeRateResult, String>>> = RefCell::default();
+        pub static ATTACHED_CYCLES: RefCell<VecDeque<u128>> = RefCell::default();
     }
 
-    pub async fn get_exchange_rate(request: GetExchangeRateRequest) -> Result<GetExchangeRateResult, String> {
+    pub async fn get_exchange_rate(
+        request: GetExchangeRateRequest,
+        cycles: u128,
+    ) -> Result<GetExchangeRateResult, String> {
         let response = RESPONSES.with(|responses| {
             responses
                 .borrow_mut()
@@ -141,11 +149,16 @@ pub mod testing {
         REQUESTS.with(|requests| {
             requests.borrow_mut().push_back(request);
         });
+        ATTACHED_CYCLES.with(|attached| attached.borrow_mut().push_back(cycles));
         response
     }
 
     pub fn drain_requests() -> Vec<GetExchangeRateRequest> {
         REQUESTS.with(|requests| requests.borrow_mut().drain(..).collect())
+    }
+
+    pub fn drain_attached_cycles() -> Vec<u128> {
+        ATTACHED_CYCLES.with(|attached| attached.borrow_mut().drain(..).collect())
     }
 
     pub fn add_exchange_rate_response(response: Result<GetExchangeRateResult, String>) {

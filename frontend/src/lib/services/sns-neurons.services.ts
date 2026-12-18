@@ -28,7 +28,10 @@ import { snsTokensByRootCanisterIdStore } from "$lib/derived/sns/sns-tokens.deri
 import { loadActionableProposalsForSns } from "$lib/services/actionable-sns-proposals.services";
 import { getAuthenticatedIdentity } from "$lib/services/auth.services";
 import { loadSnsAccounts } from "$lib/services/sns-accounts.services";
-import { queryAndUpdate } from "$lib/services/utils.services";
+import {
+  queryAndUpdate,
+  type QueryAndUpdateStrategy,
+} from "$lib/services/utils.services";
 import {
   snsNeuronsStore,
   type ProjectNeuronStore,
@@ -67,18 +70,81 @@ import type { Identity } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
 import { get } from "svelte/store";
 
+// For each project, goes up with each neurons load. A response is out of date
+// when a later load of the same project wrote certified neurons to the store,
+// or reset the store after a failed load. So an older response cannot replace
+// newer certified neurons.
+const snsNeuronsLoads = new Map<
+  string,
+  { count: number; latestCertified: number }
+>();
+
+const getSnsNeuronsLoads = (key: string) => {
+  const loads = snsNeuronsLoads.get(key) ?? {
+    count: 0,
+    latestCertified: 0,
+  };
+  snsNeuronsLoads.set(key, loads);
+  return loads;
+};
+
+// Returns a check that is true when a load of the project that starts after
+// this point wrote certified neurons or reset the store. Then the store has
+// newer neurons than a single neuron that is loaded from this point.
+export const startSnsSingleNeuronLoad = (rootCanisterId: Principal) => {
+  const loads = getSnsNeuronsLoads(rootCanisterId.toText());
+  const loadsAtStart = loads.count;
+  return () => loads.latestCertified > loadsAtStart;
+};
+
+const startSnsNeuronsLoad = ({
+  rootCanisterId,
+  makesUpdateCall,
+}: {
+  rootCanisterId: Principal;
+  makesUpdateCall: boolean;
+}) => {
+  const key = rootCanisterId.toText();
+  const loads = getSnsNeuronsLoads(key);
+  loads.count += 1;
+  const load = loads.count;
+
+  return {
+    isOutdated: () => loads.latestCertified > load,
+    // Call after the load wrote certified neurons or reset the store.
+    markCertifiedWrite: () => {
+      if (makesUpdateCall) {
+        loads.latestCertified = load;
+      }
+    },
+    // Data of a query-only load does not replace certified neurons.
+    isQueryOverCertified: () =>
+      !makesUpdateCall && get(snsNeuronsStore)[key]?.certified === true,
+  };
+};
+
 /**
  * Loads sns neurons in store.
  * (Loads sns parameters when not already in the store)
  *
  * @param {Principal} rootCanisterId
+ * @param {Object} options
+ * @param {QueryAndUpdateStrategy} options.strategy Defaults to `FORCE_CALL_STRATEGY`.
  * @returns {void}
  */
 export const syncSnsNeurons = async (
-  rootCanisterId: Principal
+  rootCanisterId: Principal,
+  { strategy }: { strategy?: QueryAndUpdateStrategy } = {}
 ): Promise<void> => {
+  const callStrategy = strategy ?? FORCE_CALL_STRATEGY;
+  const { isOutdated, isQueryOverCertified, markCertifiedWrite } =
+    startSnsNeuronsLoad({
+      rootCanisterId,
+      makesUpdateCall: callStrategy !== "query",
+    });
+
   return queryAndUpdate<SnsGovernanceDid.Neuron[], unknown>({
-    strategy: FORCE_CALL_STRATEGY,
+    strategy: callStrategy,
     request: ({ certified, identity }) =>
       querySnsNeurons({
         rootCanisterId,
@@ -86,21 +152,32 @@ export const syncSnsNeurons = async (
         certified,
       }),
     onLoad: async ({ response: neurons, certified }) => {
+      if (isOutdated() || isQueryOverCertified()) {
+        return;
+      }
       snsNeuronsStore.setNeurons({
         rootCanisterId,
         neurons,
         certified,
       });
+      if (certified) {
+        markCertifiedWrite();
+      }
     },
     onError: ({ error: err, certified, strategy }) => {
       console.error(err);
 
-      if (!isLastCall({ strategy, certified })) {
+      if (
+        !isLastCall({ strategy, certified }) ||
+        isOutdated() ||
+        isQueryOverCertified()
+      ) {
         return;
       }
 
       // hide unproven data
       snsNeuronsStore.resetProject(rootCanisterId);
+      markCertifiedWrite();
 
       toastsError(
         toToastError({
@@ -120,17 +197,28 @@ export const loadSnsNeurons = async ({
   rootCanisterId: Principal;
   certified: boolean;
 }): Promise<void> => {
+  const { isOutdated, isQueryOverCertified, markCertifiedWrite } =
+    startSnsNeuronsLoad({
+      rootCanisterId,
+      makesUpdateCall: certified,
+    });
   const identity = await getAuthenticatedIdentity();
   const neurons = await querySnsNeurons({
     identity,
     rootCanisterId,
     certified,
   });
+  if (isOutdated() || isQueryOverCertified()) {
+    return;
+  }
   snsNeuronsStore.setNeurons({
     rootCanisterId,
     certified,
     neurons,
   });
+  if (certified) {
+    markCertifiedWrite();
+  }
 };
 
 const getSnsNeuronsFromStoreByProject = (

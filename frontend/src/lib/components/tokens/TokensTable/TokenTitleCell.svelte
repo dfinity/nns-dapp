@@ -3,6 +3,7 @@
   import Logo from "$lib/components/ui/Logo.svelte";
   import { i18n } from "$lib/stores/i18n";
   import { importedTokensStore } from "$lib/stores/imported-tokens.store";
+  import { importedSnsRootCanisterIdsStore } from "$lib/stores/sns-aggregator.store";
   import type {
     UserTokenData,
     UserTokenFailed,
@@ -13,7 +14,7 @@
     isIndexCanisterOfTokenUninstalled,
     isUserTokenFailed,
   } from "$lib/utils/user-token.utils";
-  import { IconError, Tag, Tooltip } from "@dfinity/gix-components";
+  import { IconError, Tag, Tooltip } from "$lib/gix";
   import { nonNullish } from "@dfinity/utils";
 
   export let rowData: UserTokenData | UserTokenLoading | UserTokenFailed;
@@ -23,6 +24,10 @@
     ledgerCanisterId: rowData?.universeId,
     importedTokens: $importedTokensStore.importedTokens,
   });
+  let importedSns = false;
+  $: importedSns = $importedSnsRootCanisterIdsStore.has(
+    rowData.universeId.toText()
+  );
   let shouldShowHashInsteadOfTitle = false;
   $: shouldShowHashInsteadOfTitle = isUserTokenFailed(rowData) && importedToken;
 </script>
@@ -44,6 +49,9 @@
   {#if importedToken}
     <Tag testId="imported-token-tag">{$i18n.import_token.imported_token}</Tag>
   {/if}
+  {#if importedSns}
+    <Tag testId="imported-sns-tag">{$i18n.import_sns.imported}</Tag>
+  {/if}
 
   {#if isUserTokenFailed(rowData) || isIndexCanisterOfTokenUninstalled(rowData)}
     <div data-tid="failed-token-info" class="failed-token-info">
@@ -62,8 +70,8 @@
 </div>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/media";
-  @use "@dfinity/gix-components/dist/styles/mixins/text";
+  @use "../../../gix/styles/mixins/media";
+  @use "../../../gix/styles/mixins/text";
 
   .title,
   .subtitle {

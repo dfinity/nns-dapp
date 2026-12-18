@@ -1,11 +1,12 @@
 import AmountInputFiatValue from "$lib/components/ui/AmountInputFiatValue.svelte";
-import { icpSwapTickersStore } from "$lib/stores/icp-swap.store";
+import { tickersStore } from "$lib/stores/tickers.store";
 import { TickersProviders } from "$lib/types/tickers";
 import en from "$tests/mocks/i18n.mock";
 import { AmountInputFiatValuePo } from "$tests/page-objects/AmountInputFiatValue.page-object";
 import { JestPageObjectElement } from "$tests/page-objects/jest.page-object";
 import {
   setIcpPrice,
+  setTickers,
   setTickersProvider,
 } from "$tests/utils/tickers.test-utils";
 import { ICPToken } from "@dfinity/utils";
@@ -97,7 +98,7 @@ describe("AmountInputFiatValue", () => {
   });
 
   it("should show tooltip message with the source of the conversion", async () => {
-    setTickersProvider(TickersProviders.ICP_SWAP);
+    setTickersProvider(TickersProviders.XRC);
     setIcpPrice(10);
     const po = renderComponent({
       amount: 5,
@@ -107,7 +108,7 @@ describe("AmountInputFiatValue", () => {
     });
 
     expect(await po.getTooltipIconPo().getTooltipText()).toBe(
-      "Token prices are given in USD and based on data provided by ICPSwap."
+      "Token prices are given in USD and based on data provided by the Exchange Rate Canister (XRC)."
     );
   });
 
@@ -125,8 +126,8 @@ describe("AmountInputFiatValue", () => {
     );
   });
 
-  it("should show tooltip message with an error if icp-swap is not responding", async () => {
-    icpSwapTickersStore.set("error");
+  it("should show tooltip message with an error if the tickers failed to load", async () => {
+    tickersStore.set("error");
 
     const po = renderComponent({
       amount: 5,
@@ -190,5 +191,18 @@ describe("AmountInputFiatValue", () => {
     });
 
     expect(await updatedPo.getFiatValue()).toBe("$-/-");
+  });
+
+  it("should not display the USD value for a token without a price", async () => {
+    setTickers({});
+    const po = renderComponent({
+      amount: 5,
+      token: { name: "Unpriced", symbol: "UNP", decimals: 8 },
+      balance: 1000000000n,
+    });
+
+    expect(await po.hasFiatValue()).toBe(false);
+    expect(await po.getTooltipIconPo().isPresent()).toBe(false);
+    expect(await po.hasBalance()).toBe(true);
   });
 });

@@ -24,7 +24,7 @@
   import Tokens from "$lib/pages/Tokens.svelte";
   import { updateBalance } from "$lib/services/ckbtc-minter.services";
   import { loadCkBTCTokens } from "$lib/services/ckbtc-tokens.services";
-  import { loadIcpSwapTickers } from "$lib/services/icp-swap.services";
+  import { loadTickers } from "$lib/services/tickers.services";
   import { removeImportedTokens } from "$lib/services/imported-tokens.services";
   import { uncertifiedLoadSnsesAccountsBalances } from "$lib/services/sns-accounts-balance.services";
   import { uncertifiedLoadAccountsBalance } from "$lib/services/wallet-uncertified-accounts.services";
@@ -170,7 +170,7 @@
     loadIcrcTokenAccounts($icrcCanistersStore);
   }
   $: if ($authSignedInStore) {
-    loadIcpSwapTickers();
+    loadTickers();
   }
 
   type ModalType =

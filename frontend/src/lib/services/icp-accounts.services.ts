@@ -14,6 +14,7 @@ import {
   SYNC_ACCOUNTS_RETRY_MAX_ATTEMPTS,
   SYNC_ACCOUNTS_RETRY_SECONDS,
 } from "$lib/constants/accounts.constants";
+import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
 import { FORCE_CALL_STRATEGY } from "$lib/constants/mockable.constants";
 import { nnsAccountsListStore } from "$lib/derived/accounts-list.derived";
 import { icpAccountsStore } from "$lib/derived/icp-accounts.derived";
@@ -43,13 +44,21 @@ import {
   toIcpAccountIdentifier,
 } from "$lib/utils/accounts.utils";
 import { isForceCallStrategy } from "$lib/utils/call.utils";
-import { toToastError } from "$lib/utils/error.utils";
+import { isUnknownOutcomeError, toToastError } from "$lib/utils/error.utils";
 import {
   encodeMemoToIcp,
   encodeMemoToIcrc1,
   isValidIcpMemo,
   isValidIcrc1Memo,
 } from "$lib/utils/icp-transactions.utils";
+import {
+  clearTransferAttempt,
+  hasTransferAttempt,
+  resumeTransferAttempt,
+  startTransferAttempt,
+  toTransferKey,
+  type TransferAttempt,
+} from "$lib/utils/transfer-attempts.utils";
 import {
   cancelPoll,
   poll,
@@ -59,6 +68,7 @@ import {
 import { ICPToken, TokenAmount, isNullish, nonNullish } from "@dfinity/utils";
 import {
   TxCreatedInFutureError,
+  TxDuplicateError,
   TxTooOldError,
 } from "@icp-sdk/canisters/ledger/icp";
 import { decodeIcrcAccount } from "@icp-sdk/canisters/ledger/icrc";
@@ -293,12 +303,78 @@ export const addSubAccount = async ({
   }
 };
 
+const toIcpTransferKey = ({
+  sourceIdentifier,
+  to,
+  amountE8s,
+  feeE8s,
+  icpMemo,
+  icrc1Memo,
+}: {
+  sourceIdentifier: string;
+  to: string;
+  amountE8s: bigint;
+  feeE8s: bigint;
+  icpMemo?: bigint;
+  icrc1Memo?: Uint8Array;
+}): string =>
+  toTransferKey({
+    ledgerCanisterId: LEDGER_CANISTER_ID.toText(),
+    source: sourceIdentifier,
+    destination: toIcpAccountIdentifier(to).toLowerCase(),
+    amount: amountE8s,
+    fee: feeE8s,
+    // A legacy transfer with no memo uses the memo 0.
+    memo: nonNullish(icrc1Memo) ? `icrc1:${icrc1Memo}` : `icp:${icpMemo ?? 0n}`,
+  });
+
+/**
+ * True if a retry of this transfer with no memo would reuse the timestamp of
+ * an earlier attempt, so that the ledger can reject it as a duplicate.
+ */
+export const hasPendingIcpTransfer = ({
+  sourceAccount,
+  destinationAddress,
+  amount,
+}: {
+  sourceAccount: Account;
+  destinationAddress: string;
+  amount: number;
+}): boolean => {
+  try {
+    return hasTransferAttempt(
+      toIcpTransferKey({
+        sourceIdentifier: sourceAccount.identifier,
+        to: destinationAddress,
+        amountE8s: TokenAmount.fromNumber({ amount, token: ICPToken }).toE8s(),
+        feeE8s: get(mainTransactionFeeE8sStore),
+      })
+    );
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+};
+
 export const transferICP = async ({
   sourceAccount,
   destinationAddress: to,
   amount,
   memo,
-}: NewTransaction): Promise<{ success: boolean; err?: string }> => {
+  retryOnly = false,
+}: NewTransaction & {
+  // Sends only if it reuses the timestamp of a saved attempt.
+  retryOnly?: boolean;
+}): Promise<{
+  success: boolean;
+  err?: string;
+  alreadySent?: boolean;
+  unknownOutcome?: boolean;
+  // Set if `retryOnly` is true and no saved attempt was found.
+  retryUnavailable?: boolean;
+}> => {
+  let attempt: TransferAttempt | undefined;
+
   try {
     const { identifier, subAccount } = sourceAccount;
 
@@ -330,6 +406,23 @@ export const transferICP = async ({
         ? encodeMemoToIcrc1(memo)
         : undefined;
 
+    const transferKey = toIcpTransferKey({
+      sourceIdentifier: identifier,
+      to,
+      amountE8s: tokenAmount.toE8s(),
+      feeE8s,
+      icpMemo,
+      icrc1Memo,
+    });
+    attempt = retryOnly
+      ? await resumeTransferAttempt(transferKey)
+      : await startTransferAttempt(transferKey);
+
+    if (isNullish(attempt)) {
+      return { success: false, retryUnavailable: true };
+    }
+    const { createdAt } = attempt;
+
     await (validIcrcAddress
       ? sendIcpIcrc1({
           identity,
@@ -338,6 +431,7 @@ export const transferICP = async ({
           amount: tokenAmount,
           fee: feeE8s,
           icrc1Memo,
+          createdAt,
         })
       : sendICP({
           identity,
@@ -346,26 +440,68 @@ export const transferICP = async ({
           amount: tokenAmount.toE8s(),
           fee: feeE8s,
           memo: icpMemo,
+          createdAt,
         }));
 
-    // Transfer can be to one of the user's account.
-    const toAccount = findAccount({
-      identifier: to,
-      accounts: get(nnsAccountsListStore),
-    });
+    await clearTransferAttempt(attempt);
 
-    // TODO: GIX-1704 use ICRC
-    await Promise.all([
-      loadBalance({ accountIdentifier: identifier }),
-      nonNullish(toAccount)
-        ? loadBalance({ accountIdentifier: to })
-        : Promise.resolve(),
-    ]);
+    await loadTransferBalances({ identifier, to });
 
     return { success: true };
   } catch (err) {
-    return transferError(err);
+    const { identifier } = sourceAccount;
+
+    // Only a call with the same timestamp, from this tab or another tab, can be the duplicate.
+    if (nonNullish(attempt) && err instanceof TxDuplicateError) {
+      await clearTransferAttempt(attempt);
+      await loadTransferBalances({ identifier, to });
+
+      return { success: true, alreadySent: true };
+    }
+
+    const unknownOutcome = isUnknownOutcomeError(err);
+
+    // The ledger rejects the timestamp itself, so the next attempt needs a new one.
+    // After other errors, a call with the same timestamp, for example in another tab, can still execute.
+    if (
+      nonNullish(attempt) &&
+      (err instanceof TxTooOldError || err instanceof TxCreatedInFutureError)
+    ) {
+      await clearTransferAttempt(attempt);
+    }
+
+    const result = transferError(err);
+
+    if (unknownOutcome) {
+      await loadTransferBalances({ identifier, to });
+
+      return { ...result, unknownOutcome: true };
+    }
+
+    return result;
   }
+};
+
+const loadTransferBalances = async ({
+  identifier,
+  to,
+}: {
+  identifier: AccountIdentifierText;
+  to: string;
+}): Promise<void> => {
+  // Transfer can be to one of the user's account.
+  const toAccount = findAccount({
+    identifier: to,
+    accounts: get(nnsAccountsListStore),
+  });
+
+  // TODO: GIX-1704 use ICRC
+  await Promise.all([
+    loadBalance({ accountIdentifier: identifier }),
+    nonNullish(toAccount)
+      ? loadBalance({ accountIdentifier: to })
+      : Promise.resolve(),
+  ]);
 };
 
 const transferError = (err: unknown): { success: boolean; err?: string } => {
@@ -374,6 +510,8 @@ const transferError = (err: unknown): { success: boolean; err?: string } => {
     labelKey = "error.transaction_too_old";
   } else if (err instanceof TxCreatedInFutureError) {
     labelKey = "error.transaction_created_in_future";
+  } else if (isUnknownOutcomeError(err)) {
+    labelKey = "error.transaction_unknown_outcome";
   }
   toastsError(
     toToastError({

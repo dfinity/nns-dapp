@@ -10,7 +10,7 @@
   import type { NewTransaction, TransactionInit } from "$lib/types/transaction";
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
   import { numberToUlps } from "$lib/utils/token.utils";
-  import type { WizardStep } from "@dfinity/gix-components";
+  import type { WizardStep } from "$lib/gix";
   import type { Principal } from "@icp-sdk/core/principal";
   import { TokenAmountV2, nonNullish, type Token } from "@dfinity/utils";
   import { encodeIcrcAccount } from "@icp-sdk/canisters/ledger/icrc";
@@ -68,7 +68,7 @@
     const isBurn =
       nonNullish(burnAddress) && destinationAddress === burnAddress;
 
-    const { blockIndex } = await transferTokens({
+    const { blockIndex, unknownOutcome, alreadySent } = await transferTokens({
       source: sourceAccount,
       destinationAddress,
       amountUlps: numberToUlps({ amount, token }),
@@ -78,9 +78,15 @@
 
     stopBusy("accounts");
 
-    if (nonNullish(blockIndex)) {
+    if (nonNullish(blockIndex) || unknownOutcome) {
       reloadSourceAccount?.();
-      toastsSuccess({ labelKey: "accounts.transaction_success" });
+      if (nonNullish(blockIndex)) {
+        toastsSuccess({
+          labelKey: alreadySent
+            ? "accounts.transaction_already_sent"
+            : "accounts.transaction_success",
+        });
+      }
       dispatcher("nnsClose");
     }
   };

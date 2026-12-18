@@ -32,7 +32,7 @@
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
   import { numberToE8s } from "$lib/utils/token.utils";
   import { isTransactionNetworkBtc } from "$lib/utils/transactions.utils";
-  import type { WizardStep } from "@dfinity/gix-components";
+  import type { WizardStep } from "$lib/gix";
   import { nonNullish, type Token, type TokenAmountV2 } from "@dfinity/utils";
   import { createEventDispatcher } from "svelte";
 
@@ -77,18 +77,26 @@
       initiator: "accounts",
     });
 
-    const { blockIndex } = await transferIcrcTokens({
-      source: sourceAccount,
-      destinationAddress,
-      amountUlps: numberToE8s(amount),
-      ledgerCanisterId: universeId,
-      fee: transactionFee.toUlps(),
-    });
+    const { blockIndex, unknownOutcome, alreadySent } =
+      await transferIcrcTokens({
+        source: sourceAccount,
+        destinationAddress,
+        amountUlps: numberToE8s(amount),
+        ledgerCanisterId: universeId,
+        fee: transactionFee.toUlps(),
+      });
 
     stopBusy("accounts");
 
     if (nonNullish(blockIndex)) {
-      toastsSuccess({ labelKey: "accounts.transaction_success" });
+      toastsSuccess({
+        labelKey: alreadySent
+          ? "accounts.transaction_already_sent"
+          : "accounts.transaction_success",
+      });
+    }
+
+    if (nonNullish(blockIndex) || unknownOutcome) {
       dispatcher("nnsTransfer");
     }
   };

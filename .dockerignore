@@ -1,6 +1,7 @@
 # by default, ignore all hidden files and make some exceptions
 .*
 !.rustfmt.toml
+!.cargo/config.toml
 !.gitignore
 !.dfx/**/*
 

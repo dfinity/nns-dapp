@@ -394,7 +394,7 @@ describe("tokens-list-user.derived", () => {
       ]);
     });
 
-    it("should include USD value if ICP Swap data is loaded", () => {
+    it("should include USD value if the tickers are loaded", () => {
       const tetrisBalance = 30;
       const tetrisBalanceE8s = BigInt(tetrisBalance * 100_000_000);
       const tetrisPrice = 0.2;
@@ -432,7 +432,7 @@ describe("tokens-list-user.derived", () => {
       ]);
     });
 
-    it("should include USD value if ICP Swap data is not loaded but balance is 0", () => {
+    it("should include USD value if the tickers are not loaded but balance is 0", () => {
       const tetrisBalanceE8s = 0n;
 
       icrcAccountsStore.set({

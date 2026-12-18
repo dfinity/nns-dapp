@@ -6,10 +6,6 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      gix_components:
-        description: "Update gix-components"
-        default: true
-        type: boolean
       ic_js:
         description: "Update ic-js"
         default: true
@@ -19,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Create GitHub App Token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
           app-id: ${{ vars.PR_AUTOMATION_BOT_PUBLIC_APP_ID }}
@@ -28,15 +24,10 @@ jobs:
       - name: Get node version
         run: jq -r '"NODE_VERSION=\(.volta.node)"' frontend/package.json >> $GITHUB_ENV
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           registry-url: "https://registry.npmjs.org"
           node-version: ${{ env.NODE_VERSION }}
-      - name: Update gix-components
-        if: ${{ inputs.gix_components }}
-        run: |
-          cd frontend
-          npm run update:gix
       - name: Update ic-js
         if: ${{ inputs.ic_js }}
         run: |
@@ -45,7 +36,7 @@ jobs:
       - name: Create Pull Request
         id: cpr
         # Note: If there were no changes, this step creates no PR.
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: ${{ steps.app-token.outputs.token }}
           commit-message: Bump
@@ -56,7 +47,7 @@ jobs:
           add-paths: |
             frontend
           delete-branch: true
-          title: "bot: Bump ${{ inputs.gix_components && 'gix-components' || '' }}${{ inputs.gix_components && inputs.ic_js && ' and ' || '' }}${{ inputs.ic_js && 'ic-js' || '' }}"
+          title: "bot: Bump ic-js"
           body: |
             # Motivation
 
@@ -65,7 +56,6 @@ jobs:
 
             # Changes
 
-            ${{ inputs.gix_components && '* Ran `npm run update:gix`' || '' }}
             ${{ inputs.ic_js && '* Ran `npm run upgrade:next`' || '' }}
 
             # Tests

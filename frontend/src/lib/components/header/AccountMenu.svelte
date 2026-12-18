@@ -3,6 +3,7 @@
   import AccountDetails from "$lib/components/header/AccountDetails.svelte";
   import LinkToAddressBook from "$lib/components/header/LinkToAddressBook.svelte";
   import LinkToCanisters from "$lib/components/header/LinkToCanisters.svelte";
+  import LinkToHotkeys from "$lib/components/header/LinkToHotkeys.svelte";
   import LinkToReporting from "$lib/components/header/LinkToReporting.svelte";
   import LinkToSettings from "$lib/components/header/LinkToSettings.svelte";
   import Logout from "$lib/components/header/Logout.svelte";
@@ -10,10 +11,9 @@
   import ToggleBalancePrivacyOption from "$lib/components/header/ToggleBalancePrivacyOption.svelte";
   import { authSignedInStore } from "$lib/derived/auth.derived";
   import { login } from "$lib/services/auth.services";
-  import { ENABLE_ADDRESS_BOOK } from "$lib/stores/feature-flags.store";
   import { i18n } from "$lib/stores/i18n";
   import { layoutAuthReady } from "$lib/stores/layout.store";
-  import { IconLogin, IconUser, Popover } from "@dfinity/gix-components";
+  import { IconLogin, IconUser, Popover } from "$lib/gix";
 
   let visible = false;
   let button: HTMLButtonElement | undefined;
@@ -44,11 +44,11 @@
 
         <LinkToSettings on:nnsLink={closeMenu} />
 
-        {#if $ENABLE_ADDRESS_BOOK}
-          <LinkToAddressBook on:nnsLink={closeMenu} />
-        {/if}
+        <LinkToAddressBook on:nnsLink={closeMenu} />
 
         <LinkToCanisters on:nnsLink={closeMenu} />
+
+        <LinkToHotkeys on:nnsLink={closeMenu} />
 
         <LinkToReporting on:nnsLink={closeMenu} />
 
@@ -69,7 +69,7 @@
 </TestIdWrapper>
 
 <style lang="scss">
-  @use "@dfinity/gix-components/dist/styles/mixins/header";
+  @use "../../gix/styles/mixins/header";
 
   .info {
     flex-direction: column;

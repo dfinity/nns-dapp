@@ -1,6 +1,6 @@
 import { LedgerIdentity } from "$lib/identities/ledger.identity";
 import { Secp256k1PublicKey } from "$lib/keys/secp256k1";
-import { LedgerErrorKey } from "$lib/types/ledger.errors";
+import { LedgerErrorKey, LedgerReadStateError } from "$lib/types/ledger.errors";
 import { getRequestId } from "$lib/utils/ledger.utils";
 import { mockPrincipal } from "$tests/mocks/auth.store.mock";
 import { mockCanisterId } from "$tests/mocks/canisters.mock";
@@ -162,6 +162,15 @@ describe("LedgerIdentity", () => {
     expect(mockLedgerApp.signUpdateCall).toHaveBeenCalledTimes(1);
     expect(mockLedgerApp.sign).toHaveBeenCalledTimes(0);
     expect(readRequest.endpoint).toBe("read_state");
+  });
+
+  it("should raise a read state error if the device fails to sign a read state request", async () => {
+    mockLedgerApp.sign.mockRejectedValue(new Error("device"));
+    const identity = await LedgerIdentity.create();
+
+    await expect(
+      identity.transformRequest(mockReadStateRequest1)
+    ).rejects.toThrow(LedgerReadStateError);
   });
 
   it("should sign new call requests", async () => {

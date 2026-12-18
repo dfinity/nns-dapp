@@ -5,12 +5,15 @@ import {
   sendIcpIcrc1,
   transactionFee,
 } from "$lib/api/icp-ledger.api";
+import { LEDGER_CANISTER_ID } from "$lib/constants/canister-ids.constants";
+import { AcceptedCallError } from "$lib/types/api.errors";
 import { mockIdentity } from "$tests/mocks/auth.store.mock";
 import { mockMainAccount } from "$tests/mocks/icp-accounts.store.mock";
 import { ICPToken, TokenAmount } from "@dfinity/utils";
 import {
   AccountIdentifier,
   IcpLedgerCanister,
+  InsufficientFundsError,
 } from "@icp-sdk/canisters/ledger/icp";
 import type { HttpAgent } from "@icp-sdk/core/agent";
 import { mock } from "vitest-mock-extended";
@@ -117,6 +120,49 @@ describe("icp-ledger.api", () => {
         memo,
         createdAt,
         fee,
+      });
+    });
+
+    describe("after the ledger accepted the call", () => {
+      const failAfterTheCall = (err: Error) =>
+        vi
+          .spyOn(IcpLedgerCanister, "create")
+          .mockImplementation(({ agent }) => {
+            const ledgerMock = mock<IcpLedgerCanister>();
+            ledgerMock.transfer.mockImplementation(async () => {
+              await agent.call(LEDGER_CANISTER_ID, {
+                methodName: "transfer",
+                arg: new Uint8Array(),
+                effectiveCanisterId: LEDGER_CANISTER_ID,
+              });
+              throw err;
+            });
+            return ledgerMock;
+          });
+
+      const send = () =>
+        sendICP({
+          identity: mockIdentity,
+          to: accountIdentifier,
+          amount,
+          fee,
+        });
+
+      it("should mark an error that is not an answer of the ledger", async () => {
+        const decodeError = new Error("Wrong magic number");
+        failAfterTheCall(decodeError);
+
+        const result = send();
+
+        await expect(result).rejects.toThrow(AcceptedCallError);
+        await expect(result).rejects.toMatchObject({ cause: decodeError });
+      });
+
+      it("should keep an error of the ledger", async () => {
+        const ledgerError = new InsufficientFundsError(0n);
+        failAfterTheCall(ledgerError);
+
+        await expect(send()).rejects.toBe(ledgerError);
       });
     });
   });

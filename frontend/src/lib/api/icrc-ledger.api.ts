@@ -1,4 +1,4 @@
-import { createAgent } from "$lib/api/agent.api";
+import { createAgent, withAcceptedCallErrors } from "$lib/api/agent.api";
 import type { SubAccountArray } from "$lib/canisters/nns-dapp/nns-dapp.types";
 import { HOST } from "$lib/constants/environment.constants";
 import type { IcrcTokenMetadata } from "$lib/types/icrc";
@@ -15,6 +15,7 @@ import {
 } from "@dfinity/utils";
 import {
   IcrcLedgerCanister,
+  IcrcTransferError,
   type IcrcAccount,
   type IcrcLedgerDid,
   type TransferParams,
@@ -101,13 +102,15 @@ export const icrcTransfer = async ({
 } & IcrcTransferParams): Promise<IcrcLedgerDid.BlockIndex> => {
   logWithTimestamp("Getting ICRC transfer: call...");
 
-  const {
-    canister: { transfer: transferApi },
-  } = await icrcLedgerCanister({ identity, canisterId });
-
-  const blockIndex = await executeIcrcTransfer({
-    ...rest,
-    transfer: transferApi,
+  const blockIndex = await withAcceptedCallErrors({
+    agent: await createAgent({ identity, host: HOST }),
+    // The ledger client maps an `Err` reply of the ledger to an `IcrcTransferError`.
+    isCanisterAnswer: (err) => err instanceof IcrcTransferError,
+    call: (agent) =>
+      executeIcrcTransfer({
+        ...rest,
+        transfer: IcrcLedgerCanister.create({ agent, canisterId }).transfer,
+      }),
   });
 
   logWithTimestamp("Getting ckBTC transfer: done");

@@ -11,10 +11,9 @@ fn arguments(pairs: &[(&str, &str)]) -> CanisterArguments {
 /// The arguments that the deployment scripts create for the mainnet network.
 ///
 /// The values come from `scripts/nns-dapp/test-config-assets/mainnet/arg.did`.
-const MAINNET_ARGUMENTS: [(&str, &str); 9] = [
+const MAINNET_ARGUMENTS: [(&str, &str); 8] = [
     ("API_HOST", "https://icp-api.io"),
     ("HOST", "https://icp-api.io"),
-    ("ICP_SWAP_URL", "https://uvevg-iyaaa-aaaak-ac27q-cai.raw.ic0.app/"),
     ("IDENTITY_SERVICE_URL", "https://id.ai/"),
     ("II_DERIVATION_ORIGIN", "https://nns.ic0.app"),
     ("ROBOTS", ""),
@@ -26,10 +25,9 @@ const MAINNET_ARGUMENTS: [(&str, &str); 9] = [
 /// The arguments that the deployment scripts create for the app network.
 ///
 /// The values come from `scripts/nns-dapp/test-config-assets/app/arg.did`.
-const APP_ARGUMENTS: [(&str, &str); 8] = [
+const APP_ARGUMENTS: [(&str, &str); 7] = [
     ("API_HOST", "https://icp-api.io"),
     ("HOST", "https://icp-api.io"),
-    ("ICP_SWAP_URL", "https://uvevg-iyaaa-aaaak-ac27q-cai.raw.ic0.app/"),
     ("IDENTITY_SERVICE_URL", "https://id.ai/"),
     ("ROBOTS", r#"<meta name="robots" content="noindex, nofollow" />"#),
     ("SNS_AGGREGATOR_URL", "https://otgyv-wyaaa-aaaak-qcgba-cai.icp0.io"),
@@ -40,7 +38,6 @@ const APP_ARGUMENTS: [(&str, &str); 8] = [
 /// The arguments that the deployment scripts create for a local network.
 ///
 /// The values come from `scripts/nns-dapp/test-config-assets/local/arg.did`.
-/// The local network has no `ICP_SWAP_URL`.
 const LOCAL_ARGUMENTS: [(&str, &str); 7] = [
     ("API_HOST", "http://localhost:8080"),
     ("HOST", "http://localhost:8080"),
@@ -116,7 +113,7 @@ fn hostile_url_arguments_are_rejected() {
             "API_HOST",
             "STATIC_HOST",
             "IDENTITY_SERVICE_URL",
-            "ICP_SWAP_URL",
+            "SNS_AGGREGATOR_URL",
         ] {
             assert!(
                 arguments(&[(name, value)]).validate().is_err(),

@@ -7,7 +7,7 @@
   import { tokensListUserStore } from "$lib/derived/tokens-list-user.derived";
   import { initAppPrivateDataProxy } from "$lib/proxy/app.services.proxy";
   import { initAnalytics } from "$lib/services/analytics.services";
-  import { loadIcpSwapTickers } from "$lib/services/icp-swap.services";
+  import { loadTickers } from "$lib/services/tickers.services";
   import { getRefreshStakingRewards } from "$lib/services/staking-rewards.service";
   import {
     initAuthWorker,
@@ -25,6 +25,7 @@
   import { tickersStore } from "$lib/stores/tickers.store";
   import { toastsClean } from "$lib/stores/toasts.store";
   import { logWithTimestamp } from "$lib/utils/dev.utils";
+  import { removeExpiredTransferAttempts } from "$lib/utils/transfer-attempts.utils";
   import { onMount } from "svelte";
 
   let ready = false;
@@ -59,6 +60,7 @@
 
   onMount(async () => {
     initAnalytics();
+    await removeExpiredTransferAttempts();
 
     logWithTimestamp("#4124:s1:before worker");
     worker = await initAuthWorker();
@@ -70,8 +72,8 @@
 
   $: syncAuth($authStore);
 
-  // Load ICP swap tickers for the Staking Rewards
-  loadIcpSwapTickers();
+  // Load the tickers for the staking rewards.
+  loadTickers();
   const refreshStakingRewards = getRefreshStakingRewards();
   $: {
     refreshStakingRewards({
@@ -113,7 +115,7 @@
 <slot />
 
 <style lang="scss" global>
-  @import "@dfinity/gix-components/dist/styles/global.scss";
+  @import "../lib/gix/styles/global.scss";
   @import "../lib/themes/legacy";
   @import "../lib/themes/global";
   @import "../lib/themes/variables";

@@ -14,6 +14,8 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Added
 
+* Let the governance app canister send notifications to its users through Internet Identity (mainnet only).
+
 #### Changed
 
 #### Deprecated
@@ -21,6 +23,9 @@ proposal is successful, the changes it released will be moved from this file to
 #### Removed
 
 #### Fixed
+
+* Let a new user import a token right after the first sign-in.
+* Refuse a neuron top-up below the minimum stake when the signed-in identity does not control the neuron, and stop reporting success when the stake did not increase.
 
 #### Security
 
@@ -43,4 +48,9 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Fixed
 
+- The changelog split after a release keeps all the lines of the entries
+  that are not released, and keeps their bullet style.
+
 #### Security
+
+- Bump `vite` to 6.4.6 to fix CVE-2026-140097 in the development server.

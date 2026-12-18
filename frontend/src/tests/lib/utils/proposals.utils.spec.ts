@@ -1122,6 +1122,30 @@ describe("proposals-utils", () => {
       ).toEqual({ key1: "value1", key2: 42n });
     });
 
+    it("should sort Map keys alphabetically", () => {
+      const json = selfDescribingValueToJson({
+        Map: [
+          ["b", { Text: "2" }],
+          ["c", { Text: "3" }],
+          ["a", { Text: "1" }],
+        ],
+      });
+
+      expect(Object.keys(json as object)).toEqual(["a", "b", "c"]);
+    });
+
+    it("should put start before end in Map keys", () => {
+      const json = selfDescribingValueToJson({
+        Map: [
+          ["name", { Text: "range" }],
+          ["end", { Text: "je4qa-5yaaa-aaaab-qb3oq-cai" }],
+          ["start", { Text: "eksib-hyaaa-aaaab-qaaea-cai" }],
+        ],
+      });
+
+      expect(Object.keys(json as object)).toEqual(["start", "end", "name"]);
+    });
+
     it("should handle nested structures", () => {
       expect(
         selfDescribingValueToJson({

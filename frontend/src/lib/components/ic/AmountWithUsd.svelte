@@ -1,8 +1,12 @@
 <script lang="ts">
   import AmountDisplay from "$lib/components/ic/AmountDisplay.svelte";
   import PrivacyAwareAmount from "$lib/components/ui/PrivacyAwareAmount.svelte";
+  import { tickersStore } from "$lib/stores/tickers.store";
   import { formatNumber } from "$lib/utils/format.utils";
-  import { UnavailableTokenAmount } from "$lib/utils/token.utils";
+  import {
+    arePricesLoaded,
+    UnavailableTokenAmount,
+  } from "$lib/utils/token.utils";
   import { nonNullish, TokenAmountV2 } from "@dfinity/utils";
 
   type Props = {
@@ -12,6 +16,12 @@
 
   const { amount, amountInUsd }: Props = $props();
 
+  // When the prices are loaded, an amount without a USD value is of a token
+  // without a USD price.
+  const showUsdValue = $derived(
+    nonNullish(amountInUsd) || !arePricesLoaded($tickersStore)
+  );
+
   const formattedValue = $derived(
     nonNullish(amountInUsd) ? formatNumber(amountInUsd) : "-/-"
   );
@@ -19,9 +29,11 @@
 
 <div class="values" data-tid="amount-with-usd-component">
   <AmountDisplay singleLine {amount} hideValue={true} />
-  <span data-tid="usd-value" class="usd-value">
-    $<PrivacyAwareAmount value={formattedValue} length={3} />
-  </span>
+  {#if showUsdValue}
+    <span data-tid="usd-value" class="usd-value">
+      $<PrivacyAwareAmount value={formattedValue} length={3} />
+    </span>
+  {/if}
 </div>
 
 <style lang="scss">

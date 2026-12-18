@@ -10,7 +10,7 @@ use crate::arguments::{set_canister_arguments, CanisterArguments};
 use crate::assets::{hash_bytes, insert_asset, Asset};
 use crate::perf::PerformanceCount;
 use crate::state::{init_state, restore_state, save_state, with_state, with_state_mut, StableState};
-use crate::tvl::TvlResponse;
+use crate::tvl::{TvlResponse, UsdExchangeRate};
 
 pub use candid::{candid_method, CandidType, Deserialize};
 use ic_cdk::println;
@@ -32,6 +32,7 @@ mod stats;
 mod time;
 mod timer;
 mod tvl;
+mod usd_exchange_rates;
 
 #[init]
 fn init(args: Option<CanisterArguments>) {
@@ -46,6 +47,7 @@ fn init(args: Option<CanisterArguments>) {
     // Legacy:
     assets::init_assets();
     tvl::init_timers();
+    usd_exchange_rates::init_timers();
     perf::record_instruction_count("init stop");
     println!("END   init with args");
 }
@@ -83,6 +85,7 @@ fn post_upgrade(args_maybe: Option<CanisterArguments>) {
     perf::record_instruction_count("post_upgrade after set_canister_arguments");
     assets::init_assets();
     tvl::init_timers();
+    usd_exchange_rates::init_timers();
     perf::record_instruction_count("post_upgrade stop");
     println!("END   post-upgrade");
 }
@@ -421,6 +424,12 @@ pub fn get_toy_account(toy_account_index: u64) -> GetAccountResponse {
 #[ic_cdk::query]
 pub fn get_tvl() -> TvlResponse {
     tvl::get_tvl()
+}
+
+#[must_use]
+#[ic_cdk::query]
+pub fn get_usd_exchange_rates() -> Vec<UsdExchangeRate> {
+    usd_exchange_rates::get_usd_exchange_rates()
 }
 
 /// A markdown guide to the API, for the facts that the Candid types do not give.
