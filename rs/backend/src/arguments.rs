@@ -300,7 +300,7 @@ impl TemplateEngine {
             .replace_all(input, |cap: &Captures| {
                 if let Some(key) = cap.get(1).or_else(|| cap.get(2)) {
                     let Some(val) = self.args.get(key.as_str()) else {
-                        return cap.get(0).map(|x| x.as_str().to_string()).unwrap_or_default();
+                        return cap.get(0).map_or_default(|x| x.as_str().to_string());
                     };
                     if HTML_ARGUMENT_NAMES.contains(&key.as_str()) {
                         val.clone()
