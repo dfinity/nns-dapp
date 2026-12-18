@@ -33,6 +33,9 @@ proposal is successful, the changes it released will be moved from this file to
   return or a line feed with a single quote. Before, only `=`, `@` and `|` got
   the prefix, so a token name or symbol could inject a spreadsheet formula.
   Amount cells are unchanged.
+- The Encode ICRC-1 Account utility now reads a large decimal subaccount ID as
+  a decimal number. Before, it read it as hexadecimal and returned a different
+  account.
 
 #### Not Published
 

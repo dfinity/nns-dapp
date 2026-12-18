@@ -89,7 +89,7 @@
     "rxjs": "7.8.2"
   },
   "overrides": {
-    "semver": "^7.5.3",
+    "semver": "^7.8.6",
     "cookie": "^0.7.0",
     "js-yaml": "^4.3.2",
     "postcss-selector-parser": "^7.1.6",
