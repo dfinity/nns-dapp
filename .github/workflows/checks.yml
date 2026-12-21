@@ -253,7 +253,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15-intel]
+        os: [ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -278,6 +278,11 @@ jobs:
             #   sha256sum, used download-ci-wasm.test
             # moreutils is needed for sponge, used by network-config.test
             brew install bash coreutils moreutils
+            # The login shell puts /bin before Homebrew's directory in the PATH.
+            # /usr/local/bin comes first, so the scripts use bash 5 from there.
+            sudo mkdir -p /usr/local/bin
+            sudo ln -sf "$(brew --prefix)/bin/bash" /usr/local/bin/bash
+            bash --version
           fi
       - name: Install dfx
         uses: dfinity/setup-dfx@e50c04f104ee4285ec010f10609483cf41e4d365 # main

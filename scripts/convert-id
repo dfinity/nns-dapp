@@ -119,7 +119,7 @@ function hex_to_account_identifier() {
 
   # Logic translated from https://github.com/dfinity/ic/blob/6aceb6a35248ef2735ddd9ca99d8a1c6f4a13908/rs/rosetta-api/icp_ledger/src/account_identifier.rs#L58-L68
   hash_input="0a$(echo -n account-id | xxd -p)${hex}${subaccount_hex}"
-  hash_output="$(echo -n "$hash_input" | xxd -r -p | openssl dgst -sha224 | awk '{print $2}')"
+  hash_output="$(echo -n "$hash_input" | xxd -r -p | openssl dgst -sha224 | awk '{print $NF}')"
   checksum=$(echo -n "$hash_output" | xxd -r -p | /usr/bin/crc32 /dev/stdin)
   echo "${checksum}${hash_output}"
 }
@@ -190,7 +190,7 @@ function maybe_as_subaccount() {
     # Logic translated from https://github.com/dfinity/ic/blob/1ec57bd3ac00a716eb6e58ba2f49cf4e9c3e6b03/rs/nervous_system/common/src/ledger.rs#L211-L223
     nonce=$(printf "%016x" "$NONCE_ARG")
     hash_input="0c$(echo -n neuron-stake | xxd -p)${hex}${nonce}"
-    echo -n "$hash_input" | xxd -r -p | openssl dgst -sha256 | awk '{print $2}'
+    echo -n "$hash_input" | xxd -r -p | openssl dgst -sha256 | awk '{print $NF}'
     return
   fi
   if [ "${AS_SUBACCOUNT:-}" != "true" ]; then
