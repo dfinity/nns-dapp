@@ -49,7 +49,7 @@ proposal is successful, the changes it released will be moved from this file to
 
 - The changelog split after a release keeps all the lines of the entries
   that are not released, and keeps their bullet style.
-- The mainnet hash check of `release-sop` works with a plaintext `dfx` identity.
+- The mainnet hash check of `release-sop` works with any `dfx` identity.
 
 #### Security
 
