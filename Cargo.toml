@@ -6,7 +6,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "2.0.156"
+version = "2.0.157"
 
 [workspace.dependencies]
 ic-cdk = "0.20.2"
