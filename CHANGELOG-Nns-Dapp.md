@@ -11,6 +11,36 @@ The NNS Dapp is released through proposals in the Network Nervous System. Theref
 Unreleased changes are added to `CHANGELOG-Nns-Dapp-unreleased.md` and moved
 here after a successful release.
 
+## Proposal 145765
+
+### Application
+
+#### Added
+
+* Let the governance app canister send notifications to its users through Internet Identity (mainnet only).
+
+#### Fixed
+
+* Let a new user import a token right after the first sign-in.
+* Refuse a neuron top-up below the minimum stake when the signed-in identity does not control the neuron, and stop reporting success when the stake did not increase.
+
+#### Security
+
+- The Encode ICRC-1 Account utility now reads a large decimal subaccount ID as
+  a decimal number. Before, it read it as hexadecimal and returned a different
+  account.
+
+### Operations
+
+#### Fixed
+
+- The changelog split after a release keeps all the lines of the entries
+  that are not released, and keeps their bullet style.
+
+#### Security
+
+- Bump `vite` to 6.4.6 to fix CVE-2026-140097 in the development server.
+
 ## Proposal 145678
 
 ### Application
