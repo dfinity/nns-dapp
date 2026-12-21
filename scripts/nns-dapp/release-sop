@@ -334,7 +334,9 @@ get_dfx_identity() {
 get_module_hash_from_network() {
   local network
   network="$1"
-  module_hash=$(dfx canister --network "$network" info nns-dapp | grep "Module hash:" | awk '{print $NF}')
+  # The module hash is public. The anonymous identity avoids the dfx error about
+  # a plaintext identity on mainnet.
+  module_hash=$(dfx canister --network "$network" --identity anonymous info nns-dapp | grep "Module hash:" | awk '{print $NF}')
   echo "${module_hash#0x}"
 }
 
