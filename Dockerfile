@@ -59,11 +59,18 @@ ENV RUSTUP_HOME=/opt/rustup \
 RUN curl --fail https://raw.githubusercontent.com/rust-lang/rustup/refs/tags/1.28.1/rustup-init.sh -sSf \
     | sh -s -- -y --no-modify-path
 RUN cargo --version
-# Pre-build all cargo dependencies. Because cargo doesn't have a build option
-# to build only the dependencies, we pretend that our project is a simple, empty
-# `lib.rs`. Then we remove the dummy source files to make sure cargo rebuild
-# everything once the actual source code is COPYed (and e.g. doesn't trip on
-# timestamps being older)
+# TODO: Make didc support binstall, then use cargo binstall --no-confirm didc here.
+RUN set +x && curl -Lf --retry 5 "https://github.com/dfinity/candid/releases/download/$(cat config/didc_version)/didc-linux64" | install -m 755 /dev/stdin "/usr/local/bin/didc" && didc --version
+RUN curl -L --proto '=https' --tlsv1.2 -sSf "https://github.com/cargo-bins/cargo-binstall/releases/download/v$(cat config/binstall_version)/cargo-binstall-x86_64-unknown-linux-musl.tgz" | tar -xvzf -
+RUN ./cargo-binstall -y --force "cargo-binstall@$(cat config/binstall_version)"
+RUN cargo binstall --no-confirm "ic-wasm@$(cat config/ic_wasm_version)" && command -v ic-wasm
+
+# Title: The cargo workspace with empty source files.
+# Note: Stages that do not compile Rust code should not depend on this one, so that
+#       they run at the same time as the cargo builds and stay cached if only
+#       Cargo.lock changes.
+FROM builder AS rust_workspace
+SHELL ["bash", "-c"]
 WORKDIR /build
 COPY rust-toolchain.toml .
 COPY .cargo/config.toml .cargo/config.toml
@@ -71,13 +78,20 @@ COPY Cargo.lock .
 COPY Cargo.toml .
 COPY rs/backend/Cargo.toml rs/backend/Cargo.toml
 COPY rs/sns_aggregator/Cargo.toml rs/sns_aggregator/Cargo.toml
-RUN mkdir -p rs/backend/src/bin rs/sns_aggregator/src && touch rs/backend/src/lib.rs rs/sns_aggregator/src/lib.rs && echo 'fn main(){}' | tee rs/backend/src/main.rs > rs/backend/src/bin/nns-dapp-check-args.rs && cargo build --target wasm32-unknown-unknown --release --package nns-dapp && rm -f target/wasm32-unknown-unknown/release/*wasm
+RUN mkdir -p rs/backend/src/bin rs/sns_aggregator/src && touch rs/backend/src/lib.rs rs/sns_aggregator/src/lib.rs && echo 'fn main(){}' | tee rs/backend/src/main.rs > rs/backend/src/bin/nns-dapp-check-args.rs
 WORKDIR /
-# TODO: Make didc support binstall, then use cargo binstall --no-confirm didc here.
-RUN set +x && curl -Lf --retry 5 "https://github.com/dfinity/candid/releases/download/$(cat config/didc_version)/didc-linux64" | install -m 755 /dev/stdin "/usr/local/bin/didc" && didc --version
-RUN curl -L --proto '=https' --tlsv1.2 -sSf "https://github.com/cargo-bins/cargo-binstall/releases/download/v$(cat config/binstall_version)/cargo-binstall-x86_64-unknown-linux-musl.tgz" | tar -xvzf -
-RUN ./cargo-binstall -y --force "cargo-binstall@$(cat config/binstall_version)"
-RUN cargo binstall --no-confirm "ic-wasm@$(cat config/ic_wasm_version)" && command -v ic-wasm
+
+# Title: Image with the pre-built cargo dependencies.
+FROM rust_workspace AS rust_dependencies
+SHELL ["bash", "-c"]
+# Pre-build all cargo dependencies. Because cargo doesn't have a build option
+# to build only the dependencies, we pretend that our project is a simple, empty
+# `lib.rs`. Then we remove the dummy source files to make sure cargo rebuild
+# everything once the actual source code is COPYed (and e.g. doesn't trip on
+# timestamps being older)
+WORKDIR /build
+RUN cargo build --target wasm32-unknown-unknown --release --package nns-dapp && rm -f target/wasm32-unknown-unknown/release/*wasm
+WORKDIR /
 
 # Title: Gets the deployment configuration
 # Args: Everything in the environment.  Ideally also ~/.config/dfx/networks.json but that is inaccessible.
@@ -129,7 +143,7 @@ RUN ( cd frontend && npm ci && npm run prepare )
 RUN ./build-frontend.sh
 
 # Title: Image to build the nns-dapp backend.
-FROM builder AS build_nnsdapp
+FROM rust_dependencies AS build_nnsdapp
 SHELL ["bash", "-c"]
 COPY ./rs/backend /build/rs/backend
 COPY ./scripts/nns-dapp/test-exports /build/scripts/nns-dapp/test-exports
@@ -160,30 +174,47 @@ ARG COMMIT
 RUN . scripts/nns-dapp/flavours.bash && for flavour in "${NNS_DAPP_BUILD_FLAVOURS[@]}" ; do scripts/dfx-wasm-metadata-add --commit "$COMMIT" --canister_name nns-dapp --wasm "nns-dapp_$flavour.wasm.gz" --verbose ; done
 RUN scripts/dfx-wasm-metadata-add --commit "$COMMIT" --canister_name nns-dapp --wasm nns-dapp.wasm.gz --verbose
 
+# Title: The source files of the sns aggregator, shared by the two builds below.
+FROM scratch AS aggregate_sources
+COPY ./rs/sns_aggregator /rs/sns_aggregator
+COPY ./build-sns-aggregator.sh /build-sns-aggregator.sh
+COPY ./build-rs.sh /build-rs.sh
+COPY ./Cargo.toml /Cargo.toml
+COPY ./Cargo.lock /Cargo.lock
+COPY ./dfx.json /dfx.json
+COPY ./config.json /config.json
+
 # Title: Image to build the sns aggregator, used to increase performance and reduce load.
 # Args: None.
 #       The SNS aggregator needs to know the canister ID of the
 #       NNS-SNS-wasm canister.  That is hard-wired but should be
 #       configurable
-FROM builder AS build_aggregate
+FROM rust_dependencies AS build_aggregate
 SHELL ["bash", "-c"]
-COPY ./rs/sns_aggregator /build/rs/sns_aggregator
-COPY ./build-sns-aggregator.sh /build/build-sns-aggregator.sh
-COPY ./build-rs.sh /build/build-rs.sh
-COPY ./Cargo.toml /build/Cargo.toml
-COPY ./Cargo.lock /build/Cargo.lock
-COPY ./dfx.json /build/dfx.json
-COPY ./config.json /build/config.json
+COPY --from=aggregate_sources / /build/
 WORKDIR /build
 # Ensure that the code is newer than any cache.
 RUN touch --no-create rs/sns_aggregator/src/main.rs rs/sns_aggregator/src/lib.rs
-RUN RUSTFLAGS="--cfg feature=\"reconfigurable\"" ./build-sns-aggregator.sh
-RUN mv sns_aggregator.wasm.gz sns_aggregator_dev.wasm.gz
 RUN ./build-sns-aggregator.sh
 COPY ./scripts/clap.bash /build/scripts/clap.bash
 COPY ./scripts/dfx-wasm-metadata-add /build/scripts/dfx-wasm-metadata-add
 ARG COMMIT
-RUN for wasm in sns_aggregator.wasm.gz sns_aggregator_dev.wasm.gz ; do scripts/dfx-wasm-metadata-add --commit "$COMMIT" --canister_name sns_aggregator --verbose --wasm "$wasm" ; done
+RUN scripts/dfx-wasm-metadata-add --commit "$COMMIT" --canister_name sns_aggregator --verbose --wasm sns_aggregator.wasm.gz
+
+# Title: Image to build the reconfigurable sns aggregator, used for tests.
+# Note: RUSTFLAGS makes cargo compile every dependency again, so the pre-built
+#       dependencies are of no use here.  Without them, this build does not wait.
+FROM rust_workspace AS build_aggregate_dev
+SHELL ["bash", "-c"]
+COPY --from=aggregate_sources / /build/
+WORKDIR /build
+RUN touch --no-create rs/sns_aggregator/src/main.rs rs/sns_aggregator/src/lib.rs
+RUN RUSTFLAGS="--cfg feature=\"reconfigurable\"" ./build-sns-aggregator.sh
+RUN mv sns_aggregator.wasm.gz sns_aggregator_dev.wasm.gz
+COPY ./scripts/clap.bash /build/scripts/clap.bash
+COPY ./scripts/dfx-wasm-metadata-add /build/scripts/dfx-wasm-metadata-add
+ARG COMMIT
+RUN scripts/dfx-wasm-metadata-add --commit "$COMMIT" --canister_name sns_aggregator --verbose --wasm sns_aggregator_dev.wasm.gz
 
 # Title: Image used to extract the final outputs from previous steps.
 FROM scratch AS scratch
@@ -198,4 +229,4 @@ COPY --from=build_nnsdapp /build/nns-dapp_noassets.wasm.gz /nns-dapp_noassets.wa
 COPY --from=build_nnsdapp /build/assets.tar.xz /
 COPY --from=build_frontend /build/sourcemaps.tar.xz /
 COPY --from=build_aggregate /build/sns_aggregator.wasm.gz /
-COPY --from=build_aggregate /build/sns_aggregator_dev.wasm.gz /
+COPY --from=build_aggregate_dev /build/sns_aggregator_dev.wasm.gz /
