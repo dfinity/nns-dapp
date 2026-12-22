@@ -59,6 +59,17 @@ ENV RUSTUP_HOME=/opt/rustup \
 RUN curl --fail https://raw.githubusercontent.com/rust-lang/rustup/refs/tags/1.28.1/rustup-init.sh -sSf \
     | sh -s -- -y --no-modify-path
 RUN cargo --version
+# TODO: Make didc support binstall, then use cargo binstall --no-confirm didc here.
+RUN set +x && curl -Lf --retry 5 "https://github.com/dfinity/candid/releases/download/$(cat config/didc_version)/didc-linux64" | install -m 755 /dev/stdin "/usr/local/bin/didc" && didc --version
+RUN curl -L --proto '=https' --tlsv1.2 -sSf "https://github.com/cargo-bins/cargo-binstall/releases/download/v$(cat config/binstall_version)/cargo-binstall-x86_64-unknown-linux-musl.tgz" | tar -xvzf -
+RUN ./cargo-binstall -y --force "cargo-binstall@$(cat config/binstall_version)"
+RUN cargo binstall --no-confirm "ic-wasm@$(cat config/ic_wasm_version)" && command -v ic-wasm
+
+# Title: Image with the pre-built cargo dependencies.
+# Note: Only the stages that compile Rust code use this image.  The other stages
+#       do not wait for cargo, and stay cached if only Cargo.lock changes.
+FROM builder AS rust_dependencies
+SHELL ["bash", "-c"]
 # Pre-build all cargo dependencies. Because cargo doesn't have a build option
 # to build only the dependencies, we pretend that our project is a simple, empty
 # `lib.rs`. Then we remove the dummy source files to make sure cargo rebuild
@@ -73,11 +84,6 @@ COPY rs/backend/Cargo.toml rs/backend/Cargo.toml
 COPY rs/sns_aggregator/Cargo.toml rs/sns_aggregator/Cargo.toml
 RUN mkdir -p rs/backend/src/bin rs/sns_aggregator/src && touch rs/backend/src/lib.rs rs/sns_aggregator/src/lib.rs && echo 'fn main(){}' | tee rs/backend/src/main.rs > rs/backend/src/bin/nns-dapp-check-args.rs && cargo build --target wasm32-unknown-unknown --release --package nns-dapp && rm -f target/wasm32-unknown-unknown/release/*wasm
 WORKDIR /
-# TODO: Make didc support binstall, then use cargo binstall --no-confirm didc here.
-RUN set +x && curl -Lf --retry 5 "https://github.com/dfinity/candid/releases/download/$(cat config/didc_version)/didc-linux64" | install -m 755 /dev/stdin "/usr/local/bin/didc" && didc --version
-RUN curl -L --proto '=https' --tlsv1.2 -sSf "https://github.com/cargo-bins/cargo-binstall/releases/download/v$(cat config/binstall_version)/cargo-binstall-x86_64-unknown-linux-musl.tgz" | tar -xvzf -
-RUN ./cargo-binstall -y --force "cargo-binstall@$(cat config/binstall_version)"
-RUN cargo binstall --no-confirm "ic-wasm@$(cat config/ic_wasm_version)" && command -v ic-wasm
 
 # Title: Gets the deployment configuration
 # Args: Everything in the environment.  Ideally also ~/.config/dfx/networks.json but that is inaccessible.
@@ -129,7 +135,7 @@ RUN ( cd frontend && npm ci && npm run prepare )
 RUN ./build-frontend.sh
 
 # Title: Image to build the nns-dapp backend.
-FROM builder AS build_nnsdapp
+FROM rust_dependencies AS build_nnsdapp
 SHELL ["bash", "-c"]
 COPY ./rs/backend /build/rs/backend
 COPY ./scripts/nns-dapp/test-exports /build/scripts/nns-dapp/test-exports
@@ -165,7 +171,7 @@ RUN scripts/dfx-wasm-metadata-add --commit "$COMMIT" --canister_name nns-dapp --
 #       The SNS aggregator needs to know the canister ID of the
 #       NNS-SNS-wasm canister.  That is hard-wired but should be
 #       configurable
-FROM builder AS build_aggregate
+FROM rust_dependencies AS build_aggregate
 SHELL ["bash", "-c"]
 COPY ./rs/sns_aggregator /build/rs/sns_aggregator
 COPY ./build-sns-aggregator.sh /build/build-sns-aggregator.sh
@@ -177,7 +183,7 @@ COPY ./config.json /build/config.json
 WORKDIR /build
 # Ensure that the code is newer than any cache.
 RUN touch --no-create rs/sns_aggregator/src/main.rs rs/sns_aggregator/src/lib.rs
-RUN RUSTFLAGS="--cfg feature=\"reconfigurable\"" ./build-sns-aggregator.sh
+RUN ./build-sns-aggregator.sh --features reconfigurable
 RUN mv sns_aggregator.wasm.gz sns_aggregator_dev.wasm.gz
 RUN ./build-sns-aggregator.sh
 COPY ./scripts/clap.bash /build/scripts/clap.bash
