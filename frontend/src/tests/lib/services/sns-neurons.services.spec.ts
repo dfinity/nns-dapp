@@ -781,37 +781,8 @@ describe("sns-neurons-services", () => {
         ]);
       });
 
-      it("should repeat the same transfer if the neuron was claimed after a lost reply", async () => {
-        icrcTransferSpy
-          .mockRejectedValueOnce(lostReplyError())
-          .mockRejectedValueOnce(duplicateError);
-        const getNeuronBalanceSpy = vi
-          .spyOn(governanceApi, "getNeuronBalance")
-          .mockResolvedValue(200_000_000n);
-
-        await stake();
-        mockNextIndex(nextIndex + 1n);
-        vi.setSystemTime(Date.now() + 1_000);
-        const result = await stake();
-
-        expect(result).toMatchObject({ success: true, alreadySent: true });
-        expect(icrcTransferSpy.mock.calls[1]).toEqual(
-          icrcTransferSpy.mock.calls[0]
-        );
-        expect(getNeuronBalanceSpy).toBeCalledTimes(1);
-        expect(getNeuronBalanceSpy).toBeCalledWith({
-          rootCanisterId,
-          neuronId: { id: nextAccount.subaccount },
-          certified: true,
-          identity: mockIdentity,
-        });
-      });
-
-      it("should not pay again if the balance of the claimed neuron changed", async () => {
+      it("should not send again if the neuron was claimed after a lost reply", async () => {
         icrcTransferSpy.mockRejectedValueOnce(lostReplyError());
-        vi.spyOn(governanceApi, "getNeuronBalance").mockResolvedValue(
-          700_000_000n
-        );
 
         await stake();
         toastsStore.reset();
@@ -825,18 +796,21 @@ describe("sns-neurons-services", () => {
         ]);
       });
 
-      it("should not pay again if another tab completes the earlier stake", async () => {
+      it("should not send again if another tab completes the earlier stake", async () => {
         icrcTransferSpy.mockRejectedValueOnce(lostReplyError());
-        vi.spyOn(governanceApi, "getNeuronBalance").mockImplementation(
-          async () => {
-            localStorage.clear();
-            return 200_000_000n;
-          }
-        );
 
         await stake();
         toastsStore.reset();
-        mockNextIndex(nextIndex + 1n);
+        // The other tab removes the attempt after the first read.
+        const getItem = Storage.prototype.getItem;
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (
+          this: Storage,
+          key: string
+        ) {
+          const value = getItem.call(this, key);
+          this.removeItem(key);
+          return value;
+        });
         const result = await stake();
 
         expect(result).toEqual({ success: false, unknownOutcome: true });

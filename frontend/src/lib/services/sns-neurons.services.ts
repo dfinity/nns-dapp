@@ -5,7 +5,6 @@ import {
   claimNeuron,
   disburse as disburseApi,
   disburseMaturity as disburseMaturityApi,
-  getNeuronBalance,
   getSnsNeuron as getSnsNeuronApi,
   increaseDissolveDelay,
   nextNeuronAccount,
@@ -674,10 +673,9 @@ interface StakeTransfer {
 }
 
 /**
- * Returns the transfer to the account of the next neuron. If an earlier stake
- * of the same amount had an unknown outcome, returns that transfer instead, so
- * that the ledger can detect the duplicate.
- * Returns undefined if it is not clear that the earlier stake went through.
+ * Returns the transfer to the account of the next neuron.
+ * Returns undefined if an earlier stake of the same amount had an unknown
+ * outcome, and the neuron of that stake exists now.
  */
 const getStakeTransfer = async ({
   rootCanisterId,
@@ -724,22 +722,13 @@ const getStakeTransfer = async ({
   });
 
   // The app claims a funded account when the user opens the neurons page, also
-  // in another tab. Then the earlier transfer went to a neuron that exists now.
+  // in another tab. Then an earlier transfer can be the stake of a neuron that
+  // exists now, but the balance does not prove it. If it did not execute, a
+  // retry would increase the stake of that neuron.
   for (let index = nextIndex - 1n; index >= 0n; index--) {
-    const earlier = toStakeTransfer(index);
-    if (!earlier.retryOnly) {
-      continue;
+    if (toStakeTransfer(index).retryOnly) {
+      return undefined;
     }
-    // With another balance, the neuron can come from another stake, and the
-    // transfer could increase the stake of that neuron. But a top-up can also
-    // change the balance, so a new stake could be a second payment.
-    const balanceE8s = await getNeuronBalance({
-      rootCanisterId,
-      neuronId: { id: earlier.subaccount },
-      certified: true,
-      identity,
-    });
-    return balanceE8s === stakeE8s ? earlier : undefined;
   }
 
   return toStakeTransfer(nextIndex);
