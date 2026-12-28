@@ -913,6 +913,12 @@ describe("icrc-accounts-services", () => {
         expect(createdAtOfCall(1)).toEqual(createdAtOfCall(0));
       });
 
+      it("should use a new timestamp for another memo", async () => {
+        await transferTokens({ ...params, memo: new Uint8Array([1]) });
+
+        expect(createdAtOfCall(1)).not.toEqual(createdAtOfCall(0));
+      });
+
       it("should use a new timestamp after the retry succeeds", async () => {
         await transferTokens(params);
         await transferTokens(params);

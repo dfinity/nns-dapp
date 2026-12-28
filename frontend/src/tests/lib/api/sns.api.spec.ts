@@ -1,5 +1,4 @@
 import {
-  increaseStakeNeuron,
   queryAllSnsMetadata,
   querySnsDerivedState,
   querySnsLifecycle,
@@ -7,10 +6,8 @@ import {
   querySnsSwapCommitment,
   querySnsSwapState,
   querySnsSwapStates,
-  stakeNeuron,
 } from "$lib/api/sns.api";
-import { mockIdentity, mockPrincipal } from "$tests/mocks/auth.store.mock";
-import { mockSnsNeuron } from "$tests/mocks/sns-neurons.mock";
+import { mockIdentity } from "$tests/mocks/auth.store.mock";
 import {
   createBuyersState,
   mockQueryMetadata,
@@ -27,11 +24,7 @@ import {
 import { setSnsProjects } from "$tests/utils/sns.test-utils";
 import { IcpLedgerCanister } from "@icp-sdk/canisters/ledger/icp";
 import * as dfinitySns from "@icp-sdk/canisters/sns";
-import {
-  SnsSwapLifecycle,
-  type SnsGovernanceDid,
-  type SnsSwapDid,
-} from "@icp-sdk/canisters/sns";
+import { SnsSwapLifecycle, type SnsSwapDid } from "@icp-sdk/canisters/sns";
 import type { Agent } from "@icp-sdk/core/agent";
 import { mock } from "vitest-mock-extended";
 
@@ -70,15 +63,12 @@ describe("sns-api", () => {
   const getDerivedStateSpy = vi.fn();
   const getLifecycleSpy = vi.fn();
   const ledgerCanisterMock = mock<IcpLedgerCanister>();
-  const stakeNeuronSpy = vi.fn();
-  const increaseStakeNeuronSpy = vi.fn();
 
   beforeEach(() => {
     notifyParticipationSpy.mockResolvedValue(undefined);
     getUserCommitmentSpy.mockResolvedValue(mockUserCommitment);
     getDerivedStateSpy.mockResolvedValue(derivedState);
     getLifecycleSpy.mockResolvedValue(lifecycleResponse);
-    stakeNeuronSpy.mockResolvedValue(mockSnsNeuron.id);
 
     vi.spyOn(IcpLedgerCanister, "create").mockImplementation(
       () => ledgerCanisterMock
@@ -103,8 +93,6 @@ describe("sns-api", () => {
       this.swapState = () => Promise.resolve(mockQuerySwap);
       this.notifyParticipation = notifyParticipationSpy;
       this.getUserCommitment = getUserCommitmentSpy;
-      this.stakeNeuron = stakeNeuronSpy;
-      this.increaseStakeNeuron = increaseStakeNeuronSpy;
       this.getDerivedState = getDerivedStateSpy;
       this.getLifecycle = getLifecycleSpy;
     });
@@ -184,35 +172,5 @@ describe("sns-api", () => {
     });
     expect(getLifecycleSpy).toBeCalled();
     expect(receivedData).toEqual(lifecycleResponse);
-  });
-
-  it("should stake neuron", async () => {
-    const neuronId = await stakeNeuron({
-      identity: mockIdentity,
-      rootCanisterId: rootCanisterIdMock,
-      stakeE8s: 200_000_000n,
-      source: {
-        owner: mockPrincipal,
-      },
-      controller: mockPrincipal,
-      fee: 10_000n,
-    });
-
-    expect(neuronId).toEqual(mockSnsNeuron.id);
-    expect(stakeNeuronSpy).toBeCalled();
-  });
-
-  it("should increase stake neuron", async () => {
-    await increaseStakeNeuron({
-      identity: mockIdentity,
-      rootCanisterId: rootCanisterIdMock,
-      stakeE8s: 200_000_000n,
-      source: {
-        owner: mockPrincipal,
-      },
-      neuronId: mockSnsNeuron.id[0] as SnsGovernanceDid.NeuronId,
-    });
-
-    expect(increaseStakeNeuronSpy).toBeCalled();
   });
 });

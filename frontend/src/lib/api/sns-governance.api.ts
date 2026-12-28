@@ -327,6 +327,33 @@ export const refreshNeuron = async ({
   );
 };
 
+/**
+ * Returns the account and the index of the next neuron of the controller.
+ * The result stays the same until the neuron is claimed.
+ */
+export const nextNeuronAccount = async ({
+  rootCanisterId,
+  identity,
+  controller,
+}: {
+  rootCanisterId: Principal;
+  identity: Identity;
+  controller: Principal;
+}): Promise<{ account: IcrcAccount; index: bigint }> => {
+  logWithTimestamp(`Getting next neuron account call...`);
+
+  const { nextNeuronAccount: nextNeuronAccountApi } = await wrapper({
+    identity,
+    rootCanisterId: rootCanisterId.toText(),
+    certified: true,
+  });
+
+  const result = await nextNeuronAccountApi(controller);
+
+  logWithTimestamp(`Getting next neuron account call complete.`);
+  return result;
+};
+
 export const claimNeuron = async ({
   rootCanisterId,
   identity,

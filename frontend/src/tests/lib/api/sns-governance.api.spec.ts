@@ -7,6 +7,7 @@ import {
   getNeuronBalance,
   getSnsNeuron,
   increaseDissolveDelay,
+  nextNeuronAccount,
   queryProposal,
   queryProposals,
   querySnsNeuron,
@@ -73,6 +74,7 @@ describe("sns-api", () => {
   const getNeuronBalanceSpy = vi.fn();
   const refreshNeuronSpy = vi.fn();
   const claimNeuronSpy = vi.fn();
+  const nextNeuronAccountSpy = vi.fn();
   const setTopicFolloweesSpy = vi.fn();
   const setFollowingSpy = vi.fn();
   const stakeMaturitySpy = vi.fn();
@@ -144,6 +146,7 @@ describe("sns-api", () => {
       this.getNeuronBalance = getNeuronBalanceSpy;
       this.refreshNeuron = refreshNeuronSpy;
       this.claimNeuron = claimNeuronSpy;
+      this.nextNeuronAccount = nextNeuronAccountSpy;
       this.listNervousSystemFunctions = getFunctionsSpy;
       this.setTopicFollowees = setTopicFolloweesSpy;
       this.setFollowing = setFollowingSpy;
@@ -154,6 +157,27 @@ describe("sns-api", () => {
       this.getProposal = getProposalSpy;
       this.disburseMaturity = disburseMaturitySpy;
     });
+  });
+
+  it("should get the next neuron account of the controller", async () => {
+    const nextAccount = {
+      account: {
+        owner: governanceCanisterIdMock,
+        subaccount: new Uint8Array(32).fill(1),
+      },
+      index: 2n,
+    };
+    nextNeuronAccountSpy.mockResolvedValue(nextAccount);
+
+    const result = await nextNeuronAccount({
+      identity: mockIdentity,
+      rootCanisterId: rootCanisterIdMock,
+      controller: mockIdentity.getPrincipal(),
+    });
+
+    expect(result).toEqual(nextAccount);
+    expect(nextNeuronAccountSpy).toBeCalledTimes(1);
+    expect(nextNeuronAccountSpy).toBeCalledWith(mockIdentity.getPrincipal());
   });
 
   it("should query sns neurons", async () => {

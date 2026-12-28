@@ -1,9 +1,7 @@
 import { installImplAndBlockRest } from "$tests/utils/module.test-utils";
 
 const modulePath = "$lib/api/sns.api";
-const implementedFunctions = {
-  increaseStakeNeuron,
-};
+const implementedFunctions = {};
 
 //////////////////////////////////////////////
 // State and helpers for fake implementations:
@@ -12,10 +10,6 @@ const implementedFunctions = {
 ////////////////////////
 // Fake implementations:
 ////////////////////////
-
-async function increaseStakeNeuron(): Promise<void> {
-  return undefined;
-}
 
 /////////////////////////////////
 // Functions to control the fake:

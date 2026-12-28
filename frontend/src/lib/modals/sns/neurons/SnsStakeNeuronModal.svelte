@@ -82,21 +82,27 @@
       labelKey: "neurons.may_take_while",
     });
 
-    const { success } = await stakeNeuron({
-      rootCanisterId,
-      amount: detail.amount,
-      account: detail.sourceAccount,
-    });
+    const { success, unknownOutcome, alreadySent, neuronClaimed } =
+      await stakeNeuron({
+        rootCanisterId,
+        amount: detail.amount,
+        account: detail.sourceAccount,
+      });
 
     stopBusy("stake-sns-neuron");
 
     if (success) {
-      toastsSuccess({
-        labelKey: "sns_neurons.stake_sns_neuron_success",
-        substitutions: {
-          $tokenSymbol: token.symbol,
-        },
-      });
+      // If the neuron was not claimed, `stakeNeuron` shows a warning instead.
+      if (neuronClaimed !== false) {
+        toastsSuccess({
+          labelKey: alreadySent
+            ? "accounts.transaction_already_sent"
+            : "sns_neurons.stake_sns_neuron_success",
+          substitutions: {
+            $tokenSymbol: token.symbol,
+          },
+        });
+      }
 
       const usdAmount = nonNullish($tokenPrice)
         ? ($tokenPrice * detail.amount).toFixed(1)
@@ -109,6 +115,10 @@
           rootCanisterId.toText(),
         usdAmount,
       });
+    }
+
+    // After an unknown outcome, the modal closes, so that the user checks the balance before a new send.
+    if (success || unknownOutcome === true) {
       dispatcher("nnsClose");
     }
   };

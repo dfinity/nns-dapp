@@ -39,7 +39,7 @@ import {
   toTransferKey,
   type TransferAttempt,
 } from "$lib/utils/transfer-attempts.utils";
-import { isNullish, nonNullish } from "@dfinity/utils";
+import { isNullish, nonNullish, uint8ArrayToHexString } from "@dfinity/utils";
 import {
   IcrcTransferError,
   decodeIcrcAccount,
@@ -299,6 +299,7 @@ export interface IcrcTransferTokensUserParams {
   amountUlps: bigint;
   ledgerCanisterId: Principal;
   fee: bigint;
+  memo?: Uint8Array;
 }
 
 export const transferTokens = async ({
@@ -307,6 +308,7 @@ export const transferTokens = async ({
   amountUlps,
   fee,
   ledgerCanisterId,
+  memo,
 }: IcrcTransferTokensUserParams): Promise<{
   blockIndex: IcrcLedgerDid.BlockIndex | undefined;
   unknownOutcome?: boolean;
@@ -329,6 +331,7 @@ export const transferTokens = async ({
         destination: encodeIcrcAccount(to),
         amount: amountUlps,
         fee,
+        memo: nonNullish(memo) ? uint8ArrayToHexString(memo) : undefined,
       })
     );
 
@@ -340,6 +343,7 @@ export const transferTokens = async ({
       fee,
       canisterId: ledgerCanisterId,
       createdAt: attempt.createdAt,
+      memo,
     });
 
     await clearTransferAttempt(attempt);

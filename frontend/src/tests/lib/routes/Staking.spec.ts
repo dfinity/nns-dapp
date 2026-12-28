@@ -2,7 +2,6 @@ import * as governanceApi from "$lib/api/governance.api";
 import * as ledgerApi from "$lib/api/icp-ledger.api";
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
 import * as snsGovernanceApi from "$lib/api/sns-governance.api";
-import * as snsApi from "$lib/api/sns.api";
 import { OWN_CANISTER_ID_TEXT } from "$lib/constants/canister-ids.constants";
 import { SECONDS_IN_HALF_YEAR } from "$lib/constants/constants";
 import { AppPath } from "$lib/constants/routes.constants";
@@ -272,7 +271,12 @@ describe("Staking", () => {
     const snsMinimumStake = 0.5;
     const snsMinimumStakeE8s = BigInt(snsMinimumStake * 100_000_000);
     let queryIcrcBalanceSpy;
-    let stakeNeuronSpy;
+    let icrcTransferSpy;
+    let claimNeuronSpy;
+    const nextNeuronAccount = {
+      owner: snsGovernanceId,
+      subaccount: new Uint8Array(32).fill(7),
+    };
 
     beforeEach(() => {
       setSnsProjects([
@@ -298,8 +302,15 @@ describe("Staking", () => {
       queryIcrcBalanceSpy = vi
         .spyOn(icrcLedgerApi, "queryIcrcBalance")
         .mockResolvedValue(snsAccountBalance);
-      stakeNeuronSpy = vi
-        .spyOn(snsApi, "stakeNeuron")
+      icrcTransferSpy = vi
+        .spyOn(icrcLedgerApi, "icrcTransfer")
+        .mockResolvedValue(1n);
+      vi.spyOn(snsGovernanceApi, "nextNeuronAccount").mockResolvedValue({
+        account: nextNeuronAccount,
+        index: 0n,
+      });
+      claimNeuronSpy = vi
+        .spyOn(snsGovernanceApi, "claimNeuron")
         .mockResolvedValue(fromNullable(mockSnsNeuron.id));
       vi.spyOn(snsGovernanceApi, "querySnsNeurons").mockResolvedValue([
         mockSnsNeuron,
@@ -379,7 +390,7 @@ describe("Staking", () => {
       await rows[1].getStakeButtonPo().click();
       const modal = po.getSnsStakeNeuronModalPo();
 
-      expect(stakeNeuronSpy).not.toBeCalled();
+      expect(icrcTransferSpy).not.toBeCalled();
       expect(get(pageStore).path).toBe(AppPath.Staking);
       await modal.stake(1);
       await runResolvedPromises();
@@ -388,17 +399,17 @@ describe("Staking", () => {
         path: AppPath.Neurons,
         universe: snsCanisterId.toText(),
       });
-      expect(stakeNeuronSpy).toBeCalledTimes(1);
-      expect(stakeNeuronSpy).toBeCalledWith({
-        controller: mockIdentity.getPrincipal(),
-        fee: snsTransactionFee,
-        identity: mockIdentity,
-        rootCanisterId: snsCanisterId,
-        source: {
-          owner: mockIdentity.getPrincipal(),
-        },
-        stakeE8s: 100_000_000n,
-      });
+      expect(icrcTransferSpy).toBeCalledTimes(1);
+      expect(icrcTransferSpy).toBeCalledWith(
+        expect.objectContaining({
+          canisterId: snsLedgerId,
+          fee: snsTransactionFee,
+          identity: mockIdentity,
+          to: nextNeuronAccount,
+          amount: 100_000_000n,
+        })
+      );
+      expect(claimNeuronSpy).toBeCalledTimes(1);
     });
 
     it("should not go to neurons table when closing without staking", async () => {
