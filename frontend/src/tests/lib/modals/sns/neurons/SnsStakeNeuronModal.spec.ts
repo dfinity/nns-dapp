@@ -1,3 +1,5 @@
+import { AppPath } from "$lib/constants/routes.constants";
+import { pageStore } from "$lib/derived/page.derived";
 import { selectedUniverseIdStore } from "$lib/derived/selected-universe.derived";
 import { snsSelectedTransactionFeeStore } from "$lib/derived/sns/sns-selected-transaction-fee.store";
 import { toastsStore } from "$lib/gix";
@@ -127,6 +129,10 @@ describe("SnsStakeNeuronModal", () => {
 
     expect(get(toastsStore)).toEqual([]);
     expect(onClose).toBeCalledTimes(1);
+    expect(get(pageStore)).toMatchObject({
+      path: AppPath.Neurons,
+      universe: mockPrincipal.toText(),
+    });
   });
 
   it("should close after an unknown outcome", async () => {

@@ -651,11 +651,17 @@ describe("sns-neurons-services", () => {
     const ledgerCanisterId = principal(5);
     const governanceCanisterId = principal(6);
     const fee = 100n;
-    const nextAccount = {
-      owner: governanceCanisterId,
-      subaccount: Uint8Array.from(subaccount),
-    };
     const nextIndex = 3n;
+    const neuronAccount = (index: bigint) => ({
+      owner: governanceCanisterId,
+      subaccount: Uint8Array.from(
+        neuronSubaccount({
+          controller: mockIdentity.getPrincipal(),
+          index: Number(index),
+        })
+      ),
+    });
+    const nextAccount = neuronAccount(nextIndex);
     const lostReplyError = () =>
       TransportError.fromCode(new HttpFetchErrorCode(new Error("fetch")));
     const duplicateError = new IcrcTransferError({
@@ -669,6 +675,12 @@ describe("sns-neurons-services", () => {
     let queryIcrcBalanceSpy: MockInstance<
       typeof icrcLedgerApi.queryIcrcBalance
     >;
+
+    const mockNextIndex = (index: bigint) =>
+      vi.spyOn(governanceApi, "nextNeuronAccount").mockResolvedValue({
+        account: neuronAccount(index),
+        index,
+      });
 
     const setProject = (
       params: { fee?: bigint; neuronMinimumStakeE8s?: bigint } = {}
@@ -701,10 +713,7 @@ describe("sns-neurons-services", () => {
       querySnsNeuronsSpy = vi
         .spyOn(governanceApi, "querySnsNeurons")
         .mockResolvedValue([mockSnsNeuron]);
-      vi.spyOn(governanceApi, "nextNeuronAccount").mockResolvedValue({
-        account: nextAccount,
-        index: nextIndex,
-      });
+      mockNextIndex(nextIndex);
     });
 
     afterEach(() => {
@@ -770,6 +779,54 @@ describe("sns-neurons-services", () => {
             text: "There was an error while staking the neuron.",
           },
         ]);
+      });
+
+      it("should repeat the same transfer if the neuron was claimed after a lost reply", async () => {
+        icrcTransferSpy
+          .mockRejectedValueOnce(lostReplyError())
+          .mockRejectedValueOnce(duplicateError);
+        const getNeuronBalanceSpy = vi
+          .spyOn(governanceApi, "getNeuronBalance")
+          .mockResolvedValue(200_000_000n);
+
+        await stake();
+        mockNextIndex(nextIndex + 1n);
+        vi.setSystemTime(Date.now() + 1_000);
+        const result = await stake();
+
+        expect(result).toMatchObject({ success: true, alreadySent: true });
+        expect(icrcTransferSpy.mock.calls[1]).toEqual(
+          icrcTransferSpy.mock.calls[0]
+        );
+        expect(getNeuronBalanceSpy).toBeCalledTimes(1);
+        expect(getNeuronBalanceSpy).toBeCalledWith({
+          rootCanisterId,
+          neuronId: { id: nextAccount.subaccount },
+          certified: true,
+          identity: mockIdentity,
+        });
+      });
+
+      it("should not transfer to an existing neuron of another stake", async () => {
+        icrcTransferSpy.mockRejectedValueOnce(lostReplyError());
+        vi.spyOn(governanceApi, "getNeuronBalance").mockResolvedValue(
+          700_000_000n
+        );
+
+        await stake();
+        mockNextIndex(nextIndex + 1n);
+        await stake();
+
+        expect(icrcTransferSpy.mock.calls[1][0].to).toEqual(
+          neuronAccount(nextIndex + 1n)
+        );
+      });
+
+      it("should succeed if the neurons cannot be loaded after the stake", async () => {
+        querySnsNeuronsSpy.mockRejectedValue(new Error("test"));
+
+        expect(await stake()).toEqual({ success: true, neuronClaimed: true });
+        expect(get(toastsStore)).toMatchObject([{ level: "error" }]);
       });
 
       it("should not claim the neuron after an unknown outcome", async () => {

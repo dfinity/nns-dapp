@@ -5,6 +5,7 @@ import {
   claimNeuron,
   disburse as disburseApi,
   disburseMaturity as disburseMaturityApi,
+  getNeuronBalance,
   getSnsNeuron as getSnsNeuronApi,
   increaseDissolveDelay,
   nextNeuronAccount,
@@ -26,7 +27,11 @@ import { snsTokenSymbolSelectedStore } from "$lib/derived/sns/sns-token-symbol-s
 import { snsTokensByRootCanisterIdStore } from "$lib/derived/sns/sns-tokens.derived";
 import { loadActionableProposalsForSns } from "$lib/services/actionable-sns-proposals.services";
 import { getAuthenticatedIdentity } from "$lib/services/auth.services";
-import { transferTokens } from "$lib/services/icrc-accounts.services";
+import {
+  hasPendingTokenTransfer,
+  transferTokens,
+  type IcrcTransferTokensUserParams,
+} from "$lib/services/icrc-accounts.services";
 import {
   queryAndUpdate,
   type QueryAndUpdateStrategy,
@@ -72,7 +77,10 @@ import {
   encodeIcrcAccount,
 } from "@icp-sdk/canisters/ledger/icrc";
 import type { E8s } from "@icp-sdk/canisters/nns";
-import type { SnsGovernanceDid } from "@icp-sdk/canisters/sns";
+import {
+  neuronSubaccount,
+  type SnsGovernanceDid,
+} from "@icp-sdk/canisters/sns";
 import type { Identity } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
 import { get } from "svelte/store";
@@ -657,6 +665,82 @@ export const increaseStakeNeuron = async ({
   }
 };
 
+interface StakeTransfer {
+  subaccount: Uint8Array;
+  index: bigint;
+  transfer: IcrcTransferTokensUserParams;
+}
+
+/**
+ * Returns the transfer to the account of the next neuron. If an earlier stake
+ * of the same amount had an unknown outcome, returns that transfer instead, so
+ * that the ledger can detect the duplicate.
+ */
+const getStakeTransfer = async ({
+  rootCanisterId,
+  identity,
+  account,
+  stakeE8s,
+}: {
+  rootCanisterId: Principal;
+  identity: Identity;
+  account: Account;
+  stakeE8s: bigint;
+}): Promise<StakeTransfer> => {
+  const { ledgerCanisterId, governanceCanisterId, fee } =
+    getSnsTransferParams(rootCanisterId);
+  const controller = identity.getPrincipal();
+
+  const toStakeTransfer = (index: bigint): StakeTransfer => {
+    const subaccount = Uint8Array.from(
+      neuronSubaccount({ controller, index: Number(index) })
+    );
+    return {
+      subaccount,
+      index,
+      transfer: {
+        source: account,
+        destinationAddress: encodeIcrcAccount({
+          owner: governanceCanisterId,
+          subaccount,
+        }),
+        amountUlps: stakeE8s,
+        fee,
+        ledgerCanisterId,
+        memo: bigIntToUint8Array(index),
+      },
+    };
+  };
+
+  const { index: nextIndex } = await nextNeuronAccount({
+    rootCanisterId,
+    identity,
+    controller,
+  });
+
+  // The app claims a funded account when the user opens the neurons page, also
+  // in another tab. Then the earlier transfer went to a neuron that exists now.
+  for (let index = nextIndex - 1n; index >= 0n; index--) {
+    const earlier = toStakeTransfer(index);
+    if (!hasPendingTokenTransfer(earlier.transfer)) {
+      continue;
+    }
+    // With another balance, the neuron comes from another stake, and the
+    // transfer could increase the stake of that neuron.
+    const balanceE8s = await getNeuronBalance({
+      rootCanisterId,
+      neuronId: { id: earlier.subaccount },
+      certified: true,
+      identity,
+    });
+    if (balanceE8s === stakeE8s) {
+      return earlier;
+    }
+  }
+
+  return toStakeTransfer(nextIndex);
+};
+
 export const stakeNeuron = async ({
   rootCanisterId,
   amount,
@@ -693,41 +777,29 @@ export const stakeNeuron = async ({
       );
     }
 
-    const { ledgerCanisterId, fee } = getSnsTransferParams(rootCanisterId);
-
-    // A retry gets the same account until the neuron is claimed, so the ledger
-    // can detect the duplicate.
-    const { account: neuronAccount, index } = await nextNeuronAccount({
+    const { subaccount, index, transfer } = await getStakeTransfer({
       rootCanisterId,
       identity,
-      controller,
+      account,
+      stakeE8s,
     });
-    const { subaccount } = neuronAccount;
-    assertNonNullish(subaccount);
 
     // `transferTokens` shows its own errors.
-    const { blockIndex, unknownOutcome, alreadySent } = await transferTokens({
-      source: account,
-      destinationAddress: encodeIcrcAccount(neuronAccount),
-      amountUlps: stakeE8s,
-      fee,
-      ledgerCanisterId,
-      memo: bigIntToUint8Array(index),
-    });
+    const { blockIndex, unknownOutcome, alreadySent } =
+      await transferTokens(transfer);
 
-    // Do not claim the neuron after an unknown outcome. If the neuron exists, a
-    // retry uses the account of the next neuron, and the ledger accepts it.
     if (isNullish(blockIndex)) {
       return { success: false, unknownOutcome };
     }
 
     try {
+      // If the neuron exists already, governance only refreshes it.
       await claimNeuron({
         rootCanisterId,
         identity,
         memo: index,
         controller,
-        subaccount: Uint8Array.from(subaccount),
+        subaccount,
       });
     } catch (err: unknown) {
       console.error(err);
@@ -738,7 +810,17 @@ export const stakeNeuron = async ({
       return { success: true, alreadySent, neuronClaimed: false };
     }
 
-    await loadSnsNeurons({ rootCanisterId, certified: true });
+    // The stake is done, so a failed load must not look like a failed stake.
+    try {
+      await loadSnsNeurons({ rootCanisterId, certified: true });
+    } catch (err: unknown) {
+      toastsError(
+        toToastError({
+          err,
+          fallbackErrorLabelKey: "error.sns_neurons_load",
+        })
+      );
+    }
 
     return { success: true, alreadySent, neuronClaimed: true };
   } catch (err) {

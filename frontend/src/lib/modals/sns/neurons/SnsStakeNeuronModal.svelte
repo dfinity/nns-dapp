@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { PRICE_NOT_AVAILABLE } from "$lib/constants/constants";
   import { E8S_PER_ICP } from "$lib/constants/icp.constants";
   import { projectSlugMapStore } from "$lib/derived/analytics.derived";
@@ -15,6 +16,7 @@
     ValidateAmountFn,
   } from "$lib/types/transaction";
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
+  import { buildNeuronsUrl } from "$lib/utils/navigation.utils";
   import type { WizardStep } from "$lib/gix";
   import type { Principal } from "@icp-sdk/core/principal";
   import type { SnsGovernanceDid } from "@icp-sdk/canisters/sns";
@@ -120,6 +122,11 @@
     // After an unknown outcome, the modal closes, so that the user checks the balance before a new send.
     if (success || unknownOutcome === true) {
       dispatcher("nnsClose");
+    }
+
+    // The neurons page claims the neuron of an interrupted stake.
+    if (neuronClaimed === false) {
+      await goto(buildNeuronsUrl({ universe: rootCanisterId.toText() }));
     }
   };
 </script>

@@ -29,6 +29,7 @@ import { setSnsProjects } from "$tests/utils/sns.test-utils";
 import { setIcpPrice, setTickers } from "$tests/utils/tickers.test-utils";
 import { runResolvedPromises } from "$tests/utils/timers.test-utils";
 import { fromNullable } from "@dfinity/utils";
+import { neuronSubaccount } from "@icp-sdk/canisters/sns";
 import { Principal } from "@icp-sdk/core/principal";
 import { render } from "@testing-library/svelte";
 import { get } from "svelte/store";
@@ -275,7 +276,9 @@ describe("Staking", () => {
     let claimNeuronSpy;
     const nextNeuronAccount = {
       owner: snsGovernanceId,
-      subaccount: new Uint8Array(32).fill(7),
+      subaccount: Uint8Array.from(
+        neuronSubaccount({ controller: mockIdentity.getPrincipal(), index: 0 })
+      ),
     };
 
     beforeEach(() => {
