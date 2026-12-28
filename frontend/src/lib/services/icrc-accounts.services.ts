@@ -35,7 +35,6 @@ import { isImportedToken } from "$lib/utils/imported-tokens.utils";
 import { ledgerErrorToToastError } from "$lib/utils/sns-ledger.utils";
 import {
   clearTransferAttempt,
-  hasTransferAttempt,
   resumeTransferAttempt,
   startTransferAttempt,
   toTransferKey,
@@ -304,7 +303,7 @@ export interface IcrcTransferTokensUserParams {
   memo?: Uint8Array;
 }
 
-const toIcrcTransferKey = ({
+export const toIcrcTransferKey = ({
   source,
   destinationAddress,
   amountUlps,
@@ -320,11 +319,6 @@ const toIcrcTransferKey = ({
     fee,
     memo: nonNullish(memo) ? uint8ArrayToHexString(memo) : undefined,
   });
-
-/** True if `transferTokens` with these params would repeat an earlier attempt. */
-export const hasPendingTokenTransfer = (
-  params: IcrcTransferTokensUserParams
-): boolean => hasTransferAttempt(toIcrcTransferKey(params));
 
 export const transferTokens = async ({
   source,

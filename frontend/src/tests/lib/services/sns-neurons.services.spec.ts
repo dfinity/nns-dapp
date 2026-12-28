@@ -796,29 +796,32 @@ describe("sns-neurons-services", () => {
         ]);
       });
 
-      it("should not send again if another tab completes the earlier stake", async () => {
-        icrcTransferSpy.mockRejectedValueOnce(lostReplyError());
+      it.each([
+        { name: "before", index: nextIndex },
+        { name: "after", index: nextIndex + 1n },
+      ])(
+        "should not send again if another tab completes the earlier stake during the lookup, $name the claim",
+        async ({ index }) => {
+          icrcTransferSpy.mockRejectedValueOnce(lostReplyError());
 
-        await stake();
-        toastsStore.reset();
-        // The other tab removes the attempt after the first read.
-        const getItem = Storage.prototype.getItem;
-        vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (
-          this: Storage,
-          key: string
-        ) {
-          const value = getItem.call(this, key);
-          this.removeItem(key);
-          return value;
-        });
-        const result = await stake();
+          await stake();
+          toastsStore.reset();
+          vi.spyOn(governanceApi, "nextNeuronAccount").mockImplementation(
+            async () => {
+              // The other tab removes the attempt.
+              localStorage.clear();
+              return { account: neuronAccount(index), index };
+            }
+          );
+          const result = await stake();
 
-        expect(result).toEqual({ success: false, unknownOutcome: true });
-        expect(icrcTransferSpy).toBeCalledTimes(1);
-        expect(get(toastsStore)).toMatchObject([
-          { level: "error", text: en.error__sns.sns_stake_unconfirmed },
-        ]);
-      });
+          expect(result).toEqual({ success: false, unknownOutcome: true });
+          expect(icrcTransferSpy).toBeCalledTimes(1);
+          expect(get(toastsStore)).toMatchObject([
+            { level: "error", text: en.error__sns.sns_stake_unconfirmed },
+          ]);
+        }
+      );
 
       it("should succeed if the neurons cannot be loaded after the stake", async () => {
         querySnsNeuronsSpy.mockRejectedValue(new Error("test"));

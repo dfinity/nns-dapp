@@ -144,6 +144,19 @@ export const hasTransferAttempt = (key: string): boolean => {
   return nonNullish(saved) && isValidAttempt(saved);
 };
 
+/** Returns the keys of all the attempts that a retry would reuse. */
+export const getTransferAttemptKeys = (): string[] => {
+  try {
+    return Object.keys(localStorage)
+      .filter((itemKey) => itemKey.startsWith(ITEM_PREFIX))
+      .map((itemKey) => itemKey.slice(ITEM_PREFIX.length))
+      .filter(hasTransferAttempt);
+  } catch (err: unknown) {
+    console.error(err);
+    return [];
+  }
+};
+
 /** Keeps a newer attempt with the same key, for example from another tab. */
 export const clearTransferAttempt = ({
   key,

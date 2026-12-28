@@ -27,7 +27,7 @@ import { snsTokensByRootCanisterIdStore } from "$lib/derived/sns/sns-tokens.deri
 import { loadActionableProposalsForSns } from "$lib/services/actionable-sns-proposals.services";
 import { getAuthenticatedIdentity } from "$lib/services/auth.services";
 import {
-  hasPendingTokenTransfer,
+  toIcrcTransferKey,
   transferTokens,
   type IcrcTransferTokensUserParams,
 } from "$lib/services/icrc-accounts.services";
@@ -61,6 +61,7 @@ import {
 } from "$lib/utils/sns-neuron.utils";
 import { snsTopicKeyToTopic } from "$lib/utils/sns-topics.utils";
 import { formatTokenE8s, numberToE8s } from "$lib/utils/token.utils";
+import { getTransferAttemptKeys } from "$lib/utils/transfer-attempts.utils";
 import { hexStringToBytes } from "$lib/utils/utils";
 import {
   arrayOfNumberToUint8Array,
@@ -692,6 +693,19 @@ const getStakeTransfer = async ({
     getSnsTransferParams(rootCanisterId);
   const controller = identity.getPrincipal();
 
+  // Another tab can complete the earlier stake during the lookup of the next
+  // account, and remove the attempt. So also keep the attempts from before.
+  const attemptKeysBefore = getTransferAttemptKeys();
+  const { index: nextIndex } = await nextNeuronAccount({
+    rootCanisterId,
+    identity,
+    controller,
+  });
+  const attemptKeys = new Set([
+    ...attemptKeysBefore,
+    ...getTransferAttemptKeys(),
+  ]);
+
   const toStakeTransfer = (index: bigint): StakeTransfer => {
     const subaccount = Uint8Array.from(
       neuronSubaccount({ controller, index: Number(index) })
@@ -711,15 +725,9 @@ const getStakeTransfer = async ({
       subaccount,
       index,
       transfer,
-      retryOnly: hasPendingTokenTransfer(transfer),
+      retryOnly: attemptKeys.has(toIcrcTransferKey(transfer)),
     };
   };
-
-  const { index: nextIndex } = await nextNeuronAccount({
-    rootCanisterId,
-    identity,
-    controller,
-  });
 
   // The app claims a funded account when the user opens the neurons page, also
   // in another tab. Then an earlier transfer can be the stake of a neuron that
