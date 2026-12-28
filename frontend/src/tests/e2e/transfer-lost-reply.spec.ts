@@ -11,6 +11,7 @@ import {
   IcpLedgerCanister,
 } from "@icp-sdk/canisters/ledger/icp";
 import { IcrcLedgerCanister } from "@icp-sdk/canisters/ledger/icrc";
+import { SnsRootCanister } from "@icp-sdk/canisters/sns";
 import { HttpAgent } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
 import { expect, test, type Page } from "@playwright/test";
@@ -223,4 +224,123 @@ test("Test a lost ICRC token transfer reply", async ({ page, context }) => {
       ledger.balance({ owner: recipient, certified: true }),
     unit: CKRED_UNIT,
   });
+});
+
+test("Test a lost SNS ledger reply for a stake and a top-up", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/tokens");
+  await disableCssAnimations(page);
+  await signInWithNewUser({ page, context });
+
+  const appPo = new AppPo(PlaywrightPageObjectElement.fromPage(page));
+  // "Alfa Centauri" is the test SNS project configured with a faucet.
+  const projectName = "Alfa Centauri";
+
+  step("Get SNS tokens");
+  await appPo.getSnsTokens({ amount: 20, name: projectName });
+  const snsRow = await appPo
+    .getTokensPo()
+    .getTokensPagePo()
+    .getSnsTokensTable()
+    .getRowByName(projectName);
+  await snsRow.click();
+  const walletPo = appPo.getWalletPo().getSnsWalletPo();
+  await walletPo.waitFor();
+  const owner = Principal.fromText(
+    await walletPo.getWalletPageHeaderPo().getWalletAddress()
+  );
+  const rootCanisterId = new URL(page.url()).searchParams.get("u") ?? "";
+  const agent = await createAgent();
+  const { ledger: ledgerIds } = await SnsRootCanister.create({
+    agent,
+    canisterId: Principal.fromText(rootCanisterId),
+  }).listSnsCanisters({ certified: false });
+  const ledgerCanisterId = ledgerIds[0] as Principal;
+  const ledger = IcrcLedgerCanister.create({
+    agent,
+    canisterId: ledgerCanisterId,
+  });
+  const balance = () => ledger.balance({ owner, certified: true });
+  const fee = await ledger.transactionFee({ certified: true });
+  const initialBalance = await balance();
+  const toastsPo = appPo.getToastsPo();
+
+  step("Stake 5 tokens and lose the reply");
+  await appPo.goToStaking();
+  const stakingPo = appPo.getStakingPo();
+  const stake = async () => {
+    const row = await stakingPo.getProjectsTablePo().getRowByTitle(projectName);
+    await row.getStakeButtonPo().click();
+    const modal = stakingPo.getSnsStakeNeuronModalPo();
+    await modal.stake(5);
+    await modal.waitForAbsent();
+  };
+  const lostStakeReplies = await dropLedgerReplies({
+    page,
+    ledgerCanisterId: ledgerCanisterId.toText(),
+  });
+  await stake();
+  expect(lostStakeReplies.dropped()).toBeGreaterThan(0);
+  expect(await toastsPo.getMessages()).toContainEqual(
+    expect.stringContaining("We could not confirm this transaction")
+  );
+  lostStakeReplies.stop();
+  const balanceAfterStake = initialBalance - 5n * E8S - fee;
+  await expect.poll(balance).toBe(balanceAfterStake);
+
+  step("Stake 5 tokens again");
+  await closeToasts(page);
+  await stake();
+  expect(await toastsPo.getMessages()).toContainEqual(
+    expect.stringContaining("This transaction already went through")
+  );
+  expect(await balance()).toBe(balanceAfterStake);
+
+  step("The user has one neuron with 5 tokens");
+  const snsNeuronsPo = appPo.getNeuronsPo().getSnsNeuronsPo();
+  await snsNeuronsPo.waitForContentLoaded();
+  const neuronRows = await snsNeuronsPo
+    .getNeuronsTablePo()
+    .getNeuronsTableRowPos();
+  expect(neuronRows).toHaveLength(1);
+  expect(await neuronRows[0].getStakeBalance()).toBe("5.00");
+
+  step("Top up 1 token and lose the reply");
+  await closeToasts(page);
+  await neuronRows[0].click();
+  const neuronDetailPo = appPo.getNeuronDetailPo().getSnsNeuronDetailPo();
+  await neuronDetailPo.waitFor();
+  const topUp = async () => {
+    await neuronDetailPo.increaseStake(1);
+    await neuronDetailPo.getIncreaseStakeModalPo().waitForAbsent();
+  };
+  const lostTopUpReplies = await dropLedgerReplies({
+    page,
+    ledgerCanisterId: ledgerCanisterId.toText(),
+  });
+  await topUp();
+  expect(lostTopUpReplies.dropped()).toBeGreaterThan(0);
+  expect(await toastsPo.getMessages()).toContainEqual(
+    expect.stringContaining("We could not confirm this transaction")
+  );
+  lostTopUpReplies.stop();
+  const balanceAfterTopUp = balanceAfterStake - 1n * E8S - fee;
+  await expect.poll(balance).toBe(balanceAfterTopUp);
+
+  step("Top up 1 token again");
+  await closeToasts(page);
+  await topUp();
+  expect(await toastsPo.getMessages()).toContainEqual(
+    expect.stringContaining("This transaction already went through")
+  );
+  expect(await balance()).toBe(balanceAfterTopUp);
+  await expect.poll(() => neuronDetailPo.getStake()).toBe("6.00");
+
+  step("Top up 1 token once more");
+  await closeToasts(page);
+  await topUp();
+  await expect.poll(balance).toBe(balanceAfterTopUp - 1n * E8S - fee);
+  await expect.poll(() => neuronDetailPo.getStake()).toBe("7.00");
 });

@@ -1,7 +1,6 @@
 import * as icrcLedgerApi from "$lib/api/icrc-ledger.api";
 import * as snsGovernanceApi from "$lib/api/sns-governance.api";
 import * as snsApi from "$lib/api/sns.api";
-import { increaseStakeNeuron } from "$lib/api/sns.api";
 import { AppPath } from "$lib/constants/routes.constants";
 import {
   HOTKEY_PERMISSIONS,
@@ -70,10 +69,6 @@ describe("SnsNeuronDetail", () => {
   });
   const nonExistingNeuronId = getSnsNeuronIdAsHexString(nonExistingNeuron);
 
-  const mainAccount = {
-    owner: mockIdentity.getPrincipal(),
-  };
-
   beforeEach(() => {
     setSnsProjects([
       {
@@ -103,7 +98,7 @@ describe("SnsNeuronDetail", () => {
   };
 
   const validNeuronId: SnsGovernanceDid.NeuronId = {
-    id: new Uint8Array([1, 5, 3, 9, 9, 3, 2]),
+    id: new Uint8Array(32).fill(5),
   };
   const validNeuronIdAsHexString = subaccountToHexString(validNeuronId.id);
   const neuronStake = 1;
@@ -237,6 +232,10 @@ describe("SnsNeuronDetail", () => {
         id: [validNeuronId],
         cached_neuron_stake_e8s: numberToE8s(neuronStake),
       });
+      const icrcTransferSpy = vi
+        .spyOn(icrcLedgerApi, "icrcTransfer")
+        .mockResolvedValue(1n);
+      const refreshNeuronSpy = vi.spyOn(snsGovernanceApi, "refreshNeuron");
       const po = await renderComponent(props);
 
       // `neuronStake` to string formatted as expected
@@ -253,13 +252,18 @@ describe("SnsNeuronDetail", () => {
 
       // `neuronStake` + 10 to string and formatted as expected
       expect(await po.getStake()).toBe("21.00");
-      expect(increaseStakeNeuron).toHaveBeenCalledTimes(1);
-      expect(increaseStakeNeuron).toHaveBeenCalledWith({
+      expect(icrcTransferSpy).toHaveBeenCalledTimes(1);
+      expect(icrcTransferSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          identity: mockIdentity,
+          amount: numberToE8s(amountToStake),
+          createdAt: expect.any(BigInt),
+        })
+      );
+      expect(refreshNeuronSpy).toHaveBeenCalledWith({
         neuronId: validNeuronId,
-        stakeE8s: numberToE8s(amountToStake),
         rootCanisterId,
         identity: mockIdentity,
-        source: mainAccount,
       });
     });
   });

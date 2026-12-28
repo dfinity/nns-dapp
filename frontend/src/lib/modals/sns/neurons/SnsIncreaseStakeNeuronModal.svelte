@@ -47,22 +47,25 @@
       labelKey: "neurons.may_take_while",
     });
 
-    const { success } = await increaseStakeNeuron({
-      rootCanisterId,
-      amount,
-      account,
-      neuronId,
-    });
+    const { success, unknownOutcome, alreadySent, stakeRefreshed } =
+      await increaseStakeNeuron({
+        rootCanisterId,
+        amount,
+        account,
+        neuronId,
+      });
 
     await reloadNeuron();
 
     if (success) {
-      toastsSuccess({
-        labelKey: "accounts.transaction_success",
-        substitutions: {
-          $tokenSymbol: token.symbol,
-        },
-      });
+      // If the stake was not refreshed, `increaseStakeNeuron` shows a warning instead.
+      if (stakeRefreshed !== false) {
+        toastsSuccess({
+          labelKey: alreadySent
+            ? "accounts.transaction_already_sent"
+            : "accounts.transaction_success",
+        });
+      }
 
       const usdAmount = nonNullish($tokenPrice)
         ? ($tokenPrice * amount).toFixed(1)
@@ -75,7 +78,10 @@
           rootCanisterId.toText(),
         usdAmount,
       });
+    }
 
+    // After an unknown outcome, the modal closes, so that the user checks the balance before a new send.
+    if (success || unknownOutcome === true) {
       dispatcher("nnsClose");
     }
 

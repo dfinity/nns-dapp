@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { PRICE_NOT_AVAILABLE } from "$lib/constants/constants";
   import { E8S_PER_ICP } from "$lib/constants/icp.constants";
   import { projectSlugMapStore } from "$lib/derived/analytics.derived";
@@ -15,6 +16,7 @@
     ValidateAmountFn,
   } from "$lib/types/transaction";
   import { replacePlaceholders } from "$lib/utils/i18n.utils";
+  import { buildNeuronsUrl } from "$lib/utils/navigation.utils";
   import type { WizardStep } from "$lib/gix";
   import type { Principal } from "@icp-sdk/core/principal";
   import type { SnsGovernanceDid } from "@icp-sdk/canisters/sns";
@@ -82,21 +84,27 @@
       labelKey: "neurons.may_take_while",
     });
 
-    const { success } = await stakeNeuron({
-      rootCanisterId,
-      amount: detail.amount,
-      account: detail.sourceAccount,
-    });
+    const { success, unknownOutcome, alreadySent, neuronClaimed } =
+      await stakeNeuron({
+        rootCanisterId,
+        amount: detail.amount,
+        account: detail.sourceAccount,
+      });
 
     stopBusy("stake-sns-neuron");
 
     if (success) {
-      toastsSuccess({
-        labelKey: "sns_neurons.stake_sns_neuron_success",
-        substitutions: {
-          $tokenSymbol: token.symbol,
-        },
-      });
+      // If the neuron was not claimed, `stakeNeuron` shows a warning instead.
+      if (neuronClaimed !== false) {
+        toastsSuccess({
+          labelKey: alreadySent
+            ? "accounts.transaction_already_sent"
+            : "sns_neurons.stake_sns_neuron_success",
+          substitutions: {
+            $tokenSymbol: token.symbol,
+          },
+        });
+      }
 
       const usdAmount = nonNullish($tokenPrice)
         ? ($tokenPrice * detail.amount).toFixed(1)
@@ -109,7 +117,16 @@
           rootCanisterId.toText(),
         usdAmount,
       });
+    }
+
+    // After an unknown outcome, the modal closes, so that the user checks the balance before a new send.
+    if (success || unknownOutcome === true) {
       dispatcher("nnsClose");
+    }
+
+    // The neurons page claims the neuron of an interrupted stake.
+    if (neuronClaimed === false) {
+      await goto(buildNeuronsUrl({ universe: rootCanisterId.toText() }));
     }
   };
 </script>

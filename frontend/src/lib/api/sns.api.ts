@@ -5,9 +5,7 @@ import type {
   QuerySnsMetadata,
   QuerySnsSwapState,
 } from "$lib/types/sns.query";
-import { nowInBigIntNanoSeconds } from "$lib/utils/date.utils";
 import { logWithTimestamp } from "$lib/utils/dev.utils";
-import type { IcrcAccount } from "@icp-sdk/canisters/ledger/icrc";
 import type { SnsSwapDid, SnsWrapper } from "@icp-sdk/canisters/sns";
 import type { Identity } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
@@ -256,78 +254,4 @@ export const querySnsLifecycle = async ({
   );
 
   return lifecycleResponse;
-};
-
-/**
- * Stake SNS neuron.
- *
- * param.fee is mandatory to ensure that it's show for Ledger devices.
- * Otherwise, the fee would not show in the device and the user would not know how much they are paying.
- *
- * This als adds an extra layer of safety because we show the fee before the user confirms the transaction.
- */
-export const stakeNeuron = async ({
-  controller,
-  stakeE8s,
-  rootCanisterId,
-  identity,
-  source,
-  fee,
-}: {
-  controller: Principal;
-  stakeE8s: bigint;
-  rootCanisterId: Principal;
-  identity: Identity;
-  source: IcrcAccount;
-  fee: bigint;
-}): Promise<SnsSwapDid.NeuronId> => {
-  logWithTimestamp(`Staking neuron with ${stakeE8s}: call...`);
-
-  const { stakeNeuron: stakeNeuronApi } = await wrapper({
-    identity,
-    rootCanisterId: rootCanisterId.toText(),
-    certified: true,
-  });
-
-  const createdAt = nowInBigIntNanoSeconds();
-  const newNeuronId = await stakeNeuronApi({
-    stakeE8s,
-    source,
-    controller,
-    createdAt,
-    fee,
-  });
-
-  logWithTimestamp(`Staking neuron with ${stakeE8s}: complete`);
-  return newNeuronId;
-};
-
-export const increaseStakeNeuron = async ({
-  neuronId,
-  stakeE8s,
-  rootCanisterId,
-  identity,
-  source,
-}: {
-  neuronId: SnsSwapDid.NeuronId;
-  stakeE8s: bigint;
-  rootCanisterId: Principal;
-  identity: Identity;
-  source: IcrcAccount;
-}): Promise<void> => {
-  logWithTimestamp(`Increase stake neuron with ${stakeE8s}: call...`);
-
-  const { increaseStakeNeuron: increaseStakeNeuronApi } = await wrapper({
-    identity,
-    rootCanisterId: rootCanisterId.toText(),
-    certified: true,
-  });
-
-  await increaseStakeNeuronApi({
-    stakeE8s,
-    source,
-    neuronId,
-  });
-
-  logWithTimestamp(`Increase stake neuron with ${stakeE8s}: complete`);
 };

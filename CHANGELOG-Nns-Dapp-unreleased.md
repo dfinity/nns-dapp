@@ -22,6 +22,8 @@ proposal is successful, the changes it released will be moved from this file to
 
 #### Fixed
 
+- Prevent a double payment when a user repeats an SNS neuron stake or top-up after a lost reply.
+
 #### Security
 
 #### Not Published

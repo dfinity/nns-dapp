@@ -1268,7 +1268,10 @@ interface I18nError__sns {
   sns_start_dissolving: string;
   sns_stop_dissolving: string;
   sns_stake: string;
+  sns_stake_unconfirmed: string;
+  sns_stake_claim_failed: string;
   sns_increase_stake: string;
+  sns_increase_stake_refresh_failed: string;
   sns_register_vote: string;
   sns_dissolve_delay_action: string;
   project_not_found: string;

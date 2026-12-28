@@ -2,12 +2,15 @@ import { makeSnsDummyProposals } from "$lib/api/dev.api";
 import {
   addNeuronPermissions,
   autoStakeMaturity as autoStakeMaturityApi,
+  claimNeuron,
   disburse as disburseApi,
   disburseMaturity as disburseMaturityApi,
   getSnsNeuron as getSnsNeuronApi,
   increaseDissolveDelay,
+  nextNeuronAccount,
   querySnsNeuron,
   querySnsNeurons,
+  refreshNeuron,
   removeNeuronPermissions,
   setFollowees,
   setFollowing as setFollowingApi,
@@ -16,10 +19,6 @@ import {
   startDissolving as startDissolvingApi,
   stopDissolving as stopDissolvingApi,
 } from "$lib/api/sns-governance.api";
-import {
-  increaseStakeNeuron as increaseStakeNeuronApi,
-  stakeNeuron as stakeNeuronApi,
-} from "$lib/api/sns.api";
 import { FORCE_CALL_STRATEGY } from "$lib/constants/mockable.constants";
 import { HOTKEY_PERMISSIONS } from "$lib/constants/sns-neurons.constants";
 import { snsParametersStore } from "$lib/derived/sns-parameters.derived";
@@ -27,7 +26,11 @@ import { snsTokenSymbolSelectedStore } from "$lib/derived/sns/sns-token-symbol-s
 import { snsTokensByRootCanisterIdStore } from "$lib/derived/sns/sns-tokens.derived";
 import { loadActionableProposalsForSns } from "$lib/services/actionable-sns-proposals.services";
 import { getAuthenticatedIdentity } from "$lib/services/auth.services";
-import { loadSnsAccounts } from "$lib/services/sns-accounts.services";
+import {
+  toIcrcTransferKey,
+  transferTokens,
+  type IcrcTransferTokensUserParams,
+} from "$lib/services/icrc-accounts.services";
 import {
   queryAndUpdate,
   type QueryAndUpdateStrategy,
@@ -36,12 +39,16 @@ import {
   snsNeuronsStore,
   type ProjectNeuronStore,
 } from "$lib/stores/sns-neurons.store";
-import { toastsError, toastsSuccess } from "$lib/stores/toasts.store";
+import { snsSummariesStore } from "$lib/stores/sns.store";
+import {
+  toastsError,
+  toastsShow,
+  toastsSuccess,
+} from "$lib/stores/toasts.store";
 import type { Account } from "$lib/types/account";
 import type { SnsTopicFollowing } from "$lib/types/sns";
 import { isLastCall } from "$lib/utils/env.utils";
 import { toToastError } from "$lib/utils/error.utils";
-import { ledgerErrorToToastError } from "$lib/utils/sns-ledger.utils";
 import {
   followeesByFunction,
   getSnsDissolvingTimeInSeconds,
@@ -54,18 +61,26 @@ import {
 } from "$lib/utils/sns-neuron.utils";
 import { snsTopicKeyToTopic } from "$lib/utils/sns-topics.utils";
 import { formatTokenE8s, numberToE8s } from "$lib/utils/token.utils";
+import { getTransferAttemptKeys } from "$lib/utils/transfer-attempts.utils";
 import { hexStringToBytes } from "$lib/utils/utils";
 import {
   arrayOfNumberToUint8Array,
   assertNonNullish,
+  bigIntToUint8Array,
   fromDefinedNullable,
   fromNullable,
   isNullish,
   nonNullish,
 } from "@dfinity/utils";
-import { decodeIcrcAccount } from "@icp-sdk/canisters/ledger/icrc";
+import {
+  decodeIcrcAccount,
+  encodeIcrcAccount,
+} from "@icp-sdk/canisters/ledger/icrc";
 import type { E8s } from "@icp-sdk/canisters/nns";
-import type { SnsGovernanceDid } from "@icp-sdk/canisters/sns";
+import {
+  neuronSubaccount,
+  type SnsGovernanceDid,
+} from "@icp-sdk/canisters/sns";
 import type { Identity } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
 import { get } from "svelte/store";
@@ -553,6 +568,30 @@ export const updateDelay = async ({
   }
 };
 
+const getSnsTransferParams = (
+  rootCanisterId: Principal
+): {
+  ledgerCanisterId: Principal;
+  governanceCanisterId: Principal;
+  fee: bigint;
+} => {
+  const rootCanisterIdText = rootCanisterId.toText();
+  const summary = get(snsSummariesStore).find(
+    (summary) => summary.rootCanisterId.toText() === rootCanisterIdText
+  );
+  if (isNullish(summary)) {
+    throw new Error("error__sns.undefined_project");
+  }
+
+  const fee = get(snsTokensByRootCanisterIdStore)[rootCanisterIdText]?.fee;
+  if (isNullish(fee)) {
+    throw new Error("error.transaction_fee_not_found");
+  }
+
+  const { ledgerCanisterId, governanceCanisterId } = summary;
+  return { ledgerCanisterId, governanceCanisterId, fee };
+};
+
 export const increaseStakeNeuron = async ({
   rootCanisterId,
   amount,
@@ -563,26 +602,60 @@ export const increaseStakeNeuron = async ({
   amount: number;
   account: Account;
   neuronId: SnsGovernanceDid.NeuronId;
-}): Promise<{ success: boolean }> => {
+}): Promise<{
+  success: boolean;
+  unknownOutcome?: boolean;
+  alreadySent?: boolean;
+  // Set after a successful transfer: false if the stake was not refreshed.
+  stakeRefreshed?: boolean;
+}> => {
   try {
     // TODO: Get identity depending on account to support HW accounts
     const identity = await getAuthenticatedIdentity();
+    const { ledgerCanisterId, governanceCanisterId, fee } =
+      getSnsTransferParams(rootCanisterId);
 
-    const stakeE8s = numberToE8s(amount);
-    await increaseStakeNeuronApi({
-      // We can cast it because we already checked that the neuron id is not undefined
-      neuronId,
-      rootCanisterId,
-      stakeE8s,
-      identity,
-      source: decodeIcrcAccount(account.identifier),
+    // `transferTokens` shows its own errors.
+    const { blockIndex, unknownOutcome, alreadySent } = await transferTokens({
+      source: account,
+      destinationAddress: encodeIcrcAccount({
+        owner: governanceCanisterId,
+        subaccount: Uint8Array.from(neuronId.id),
+      }),
+      amountUlps: numberToE8s(amount),
+      fee,
+      ledgerCanisterId,
     });
-    await loadSnsAccounts({ rootCanisterId });
+    const success = nonNullish(blockIndex);
 
-    return { success: true };
+    // After an unknown outcome, the tokens can be on the neuron account.
+    if (!success && unknownOutcome !== true) {
+      return { success: false };
+    }
+
+    let stakeRefreshed = true;
+    try {
+      await refreshNeuron({ rootCanisterId, identity, neuronId });
+    } catch (err: unknown) {
+      console.error(err);
+      stakeRefreshed = false;
+    }
+
+    if (!success) {
+      return { success: false, unknownOutcome: true };
+    }
+
+    if (!stakeRefreshed) {
+      toastsShow({
+        level: "warn",
+        labelKey: "error__sns.sns_increase_stake_refresh_failed",
+      });
+    }
+
+    return { success: true, alreadySent, stakeRefreshed };
   } catch (err) {
     toastsError(
-      ledgerErrorToToastError({
+      toToastError({
         err,
         fallbackErrorLabelKey: "error__sns.sns_increase_stake",
       })
@@ -590,6 +663,83 @@ export const increaseStakeNeuron = async ({
 
     return { success: false };
   }
+};
+
+interface StakeTransfer {
+  subaccount: Uint8Array;
+  index: bigint;
+  transfer: IcrcTransferTokensUserParams;
+  // True if the transfer must repeat an earlier attempt.
+  retryOnly: boolean;
+}
+
+/**
+ * Returns the transfer to the account of the next neuron.
+ * Returns undefined if an earlier stake of the same amount had an unknown
+ * outcome, and the neuron of that stake exists now.
+ */
+const getStakeTransfer = async ({
+  rootCanisterId,
+  identity,
+  account,
+  stakeE8s,
+}: {
+  rootCanisterId: Principal;
+  identity: Identity;
+  account: Account;
+  stakeE8s: bigint;
+}): Promise<StakeTransfer | undefined> => {
+  const { ledgerCanisterId, governanceCanisterId, fee } =
+    getSnsTransferParams(rootCanisterId);
+  const controller = identity.getPrincipal();
+
+  // Another tab can complete the earlier stake during the lookup of the next
+  // account, and remove the attempt. So also keep the attempts from before.
+  const attemptKeysBefore = getTransferAttemptKeys();
+  const { index: nextIndex } = await nextNeuronAccount({
+    rootCanisterId,
+    identity,
+    controller,
+  });
+  const attemptKeys = new Set([
+    ...attemptKeysBefore,
+    ...getTransferAttemptKeys(),
+  ]);
+
+  const toStakeTransfer = (index: bigint): StakeTransfer => {
+    const subaccount = Uint8Array.from(
+      neuronSubaccount({ controller, index: Number(index) })
+    );
+    const transfer = {
+      source: account,
+      destinationAddress: encodeIcrcAccount({
+        owner: governanceCanisterId,
+        subaccount,
+      }),
+      amountUlps: stakeE8s,
+      fee,
+      ledgerCanisterId,
+      memo: bigIntToUint8Array(index),
+    };
+    return {
+      subaccount,
+      index,
+      transfer,
+      retryOnly: attemptKeys.has(toIcrcTransferKey(transfer)),
+    };
+  };
+
+  // The app claims a funded account when the user opens the neurons page, also
+  // in another tab. Then an earlier transfer can be the stake of a neuron that
+  // exists now, but the balance does not prove it. If it did not execute, a
+  // retry would increase the stake of that neuron.
+  for (let index = nextIndex - 1n; index >= 0n; index--) {
+    if (toStakeTransfer(index).retryOnly) {
+      return undefined;
+    }
+  }
+
+  return toStakeTransfer(nextIndex);
 };
 
 export const stakeNeuron = async ({
@@ -600,10 +750,17 @@ export const stakeNeuron = async ({
   rootCanisterId: Principal;
   amount: number;
   account: Account;
-}): Promise<{ success: boolean }> => {
+}): Promise<{
+  success: boolean;
+  unknownOutcome?: boolean;
+  alreadySent?: boolean;
+  // Set after a successful transfer: false if the neuron was not claimed.
+  neuronClaimed?: boolean;
+}> => {
   try {
     // TODO: Get identity depending on account to support HW accounts
     const identity = await getAuthenticatedIdentity();
+    const controller = identity.getPrincipal();
     const stakeE8s = numberToE8s(amount);
 
     // The stakeNeuron function should not be called with an amount smaller than
@@ -621,29 +778,68 @@ export const stakeNeuron = async ({
       );
     }
 
-    const fee = get(snsTokensByRootCanisterIdStore)[rootCanisterId.toText()]
-      ?.fee;
+    const stakeTransfer = await getStakeTransfer({
+      rootCanisterId,
+      identity,
+      account,
+      stakeE8s,
+    });
 
-    if (isNullish(fee)) {
-      throw new Error("error.transaction_fee_not_found");
+    if (isNullish(stakeTransfer)) {
+      toastsError({ labelKey: "error__sns.sns_stake_unconfirmed" });
+      return { success: false, unknownOutcome: true };
     }
 
-    await stakeNeuronApi({
-      controller: identity.getPrincipal(),
-      rootCanisterId,
-      stakeE8s,
-      identity,
-      source: decodeIcrcAccount(account.identifier),
-      fee,
-    });
-    await Promise.all([
-      loadSnsAccounts({ rootCanisterId }),
-      loadSnsNeurons({ rootCanisterId, certified: true }),
-    ]);
-    return { success: true };
+    const { subaccount, index, transfer, retryOnly } = stakeTransfer;
+
+    // `transferTokens` shows its own errors.
+    const { blockIndex, unknownOutcome, alreadySent, retryUnavailable } =
+      await transferTokens({ ...transfer, retryOnly });
+
+    // For example, another tab completed the earlier stake.
+    if (retryUnavailable === true) {
+      toastsError({ labelKey: "error__sns.sns_stake_unconfirmed" });
+      return { success: false, unknownOutcome: true };
+    }
+
+    if (isNullish(blockIndex)) {
+      return { success: false, unknownOutcome };
+    }
+
+    try {
+      // If the neuron exists already, governance only refreshes it.
+      await claimNeuron({
+        rootCanisterId,
+        identity,
+        memo: index,
+        controller,
+        subaccount,
+      });
+    } catch (err: unknown) {
+      console.error(err);
+      toastsShow({
+        level: "warn",
+        labelKey: "error__sns.sns_stake_claim_failed",
+      });
+      return { success: true, alreadySent, neuronClaimed: false };
+    }
+
+    // The stake is done, so a failed load must not look like a failed stake.
+    try {
+      await loadSnsNeurons({ rootCanisterId, certified: true });
+    } catch (err: unknown) {
+      toastsError(
+        toToastError({
+          err,
+          fallbackErrorLabelKey: "error.sns_neurons_load",
+        })
+      );
+    }
+
+    return { success: true, alreadySent, neuronClaimed: true };
   } catch (err) {
     toastsError(
-      ledgerErrorToToastError({
+      toToastError({
         err,
         fallbackErrorLabelKey: "error__sns.sns_stake",
       })
