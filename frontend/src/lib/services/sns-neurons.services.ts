@@ -669,12 +669,15 @@ interface StakeTransfer {
   subaccount: Uint8Array;
   index: bigint;
   transfer: IcrcTransferTokensUserParams;
+  // True if the transfer must repeat an earlier attempt.
+  retryOnly: boolean;
 }
 
 /**
  * Returns the transfer to the account of the next neuron. If an earlier stake
  * of the same amount had an unknown outcome, returns that transfer instead, so
  * that the ledger can detect the duplicate.
+ * Returns undefined if it is not clear that the earlier stake went through.
  */
 const getStakeTransfer = async ({
   rootCanisterId,
@@ -686,7 +689,7 @@ const getStakeTransfer = async ({
   identity: Identity;
   account: Account;
   stakeE8s: bigint;
-}): Promise<StakeTransfer> => {
+}): Promise<StakeTransfer | undefined> => {
   const { ledgerCanisterId, governanceCanisterId, fee } =
     getSnsTransferParams(rootCanisterId);
   const controller = identity.getPrincipal();
@@ -695,20 +698,22 @@ const getStakeTransfer = async ({
     const subaccount = Uint8Array.from(
       neuronSubaccount({ controller, index: Number(index) })
     );
+    const transfer = {
+      source: account,
+      destinationAddress: encodeIcrcAccount({
+        owner: governanceCanisterId,
+        subaccount,
+      }),
+      amountUlps: stakeE8s,
+      fee,
+      ledgerCanisterId,
+      memo: bigIntToUint8Array(index),
+    };
     return {
       subaccount,
       index,
-      transfer: {
-        source: account,
-        destinationAddress: encodeIcrcAccount({
-          owner: governanceCanisterId,
-          subaccount,
-        }),
-        amountUlps: stakeE8s,
-        fee,
-        ledgerCanisterId,
-        memo: bigIntToUint8Array(index),
-      },
+      transfer,
+      retryOnly: hasPendingTokenTransfer(transfer),
     };
   };
 
@@ -722,20 +727,19 @@ const getStakeTransfer = async ({
   // in another tab. Then the earlier transfer went to a neuron that exists now.
   for (let index = nextIndex - 1n; index >= 0n; index--) {
     const earlier = toStakeTransfer(index);
-    if (!hasPendingTokenTransfer(earlier.transfer)) {
+    if (!earlier.retryOnly) {
       continue;
     }
-    // With another balance, the neuron comes from another stake, and the
-    // transfer could increase the stake of that neuron.
+    // With another balance, the neuron can come from another stake, and the
+    // transfer could increase the stake of that neuron. But a top-up can also
+    // change the balance, so a new stake could be a second payment.
     const balanceE8s = await getNeuronBalance({
       rootCanisterId,
       neuronId: { id: earlier.subaccount },
       certified: true,
       identity,
     });
-    if (balanceE8s === stakeE8s) {
-      return earlier;
-    }
+    return balanceE8s === stakeE8s ? earlier : undefined;
   }
 
   return toStakeTransfer(nextIndex);
@@ -777,16 +781,29 @@ export const stakeNeuron = async ({
       );
     }
 
-    const { subaccount, index, transfer } = await getStakeTransfer({
+    const stakeTransfer = await getStakeTransfer({
       rootCanisterId,
       identity,
       account,
       stakeE8s,
     });
 
+    if (isNullish(stakeTransfer)) {
+      toastsError({ labelKey: "error__sns.sns_stake_unconfirmed" });
+      return { success: false, unknownOutcome: true };
+    }
+
+    const { subaccount, index, transfer, retryOnly } = stakeTransfer;
+
     // `transferTokens` shows its own errors.
-    const { blockIndex, unknownOutcome, alreadySent } =
-      await transferTokens(transfer);
+    const { blockIndex, unknownOutcome, alreadySent, retryUnavailable } =
+      await transferTokens({ ...transfer, retryOnly });
+
+    // For example, another tab completed the earlier stake.
+    if (retryUnavailable === true) {
+      toastsError({ labelKey: "error__sns.sns_stake_unconfirmed" });
+      return { success: false, unknownOutcome: true };
+    }
 
     if (isNullish(blockIndex)) {
       return { success: false, unknownOutcome };

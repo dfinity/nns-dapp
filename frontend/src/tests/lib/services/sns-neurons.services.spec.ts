@@ -807,19 +807,43 @@ describe("sns-neurons-services", () => {
         });
       });
 
-      it("should not transfer to an existing neuron of another stake", async () => {
+      it("should not pay again if the balance of the claimed neuron changed", async () => {
         icrcTransferSpy.mockRejectedValueOnce(lostReplyError());
         vi.spyOn(governanceApi, "getNeuronBalance").mockResolvedValue(
           700_000_000n
         );
 
         await stake();
+        toastsStore.reset();
         mockNextIndex(nextIndex + 1n);
-        await stake();
+        const result = await stake();
 
-        expect(icrcTransferSpy.mock.calls[1][0].to).toEqual(
-          neuronAccount(nextIndex + 1n)
+        expect(result).toEqual({ success: false, unknownOutcome: true });
+        expect(icrcTransferSpy).toBeCalledTimes(1);
+        expect(get(toastsStore)).toMatchObject([
+          { level: "error", text: en.error__sns.sns_stake_unconfirmed },
+        ]);
+      });
+
+      it("should not pay again if another tab completes the earlier stake", async () => {
+        icrcTransferSpy.mockRejectedValueOnce(lostReplyError());
+        vi.spyOn(governanceApi, "getNeuronBalance").mockImplementation(
+          async () => {
+            localStorage.clear();
+            return 200_000_000n;
+          }
         );
+
+        await stake();
+        toastsStore.reset();
+        mockNextIndex(nextIndex + 1n);
+        const result = await stake();
+
+        expect(result).toEqual({ success: false, unknownOutcome: true });
+        expect(icrcTransferSpy).toBeCalledTimes(1);
+        expect(get(toastsStore)).toMatchObject([
+          { level: "error", text: en.error__sns.sns_stake_unconfirmed },
+        ]);
       });
 
       it("should succeed if the neurons cannot be loaded after the stake", async () => {

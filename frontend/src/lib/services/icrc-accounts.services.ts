@@ -36,6 +36,7 @@ import { ledgerErrorToToastError } from "$lib/utils/sns-ledger.utils";
 import {
   clearTransferAttempt,
   hasTransferAttempt,
+  resumeTransferAttempt,
   startTransferAttempt,
   toTransferKey,
   type TransferAttempt,
@@ -332,10 +333,16 @@ export const transferTokens = async ({
   fee,
   ledgerCanisterId,
   memo,
-}: IcrcTransferTokensUserParams): Promise<{
+  retryOnly = false,
+}: IcrcTransferTokensUserParams & {
+  // Sends only if it reuses the timestamp of a saved attempt.
+  retryOnly?: boolean;
+}): Promise<{
   blockIndex: IcrcLedgerDid.BlockIndex | undefined;
   unknownOutcome?: boolean;
   alreadySent?: boolean;
+  // Set if `retryOnly` is true and no saved attempt was found.
+  retryUnavailable?: boolean;
 }> => {
   let attempt: TransferAttempt | undefined;
 
@@ -347,16 +354,21 @@ export const transferTokens = async ({
     const identity: Identity = await getIcrcAccountIdentity(source);
     const to = decodeIcrcAccount(destinationAddress);
 
-    attempt = await startTransferAttempt(
-      toIcrcTransferKey({
-        source,
-        destinationAddress,
-        amountUlps,
-        fee,
-        ledgerCanisterId,
-        memo,
-      })
-    );
+    const transferKey = toIcrcTransferKey({
+      source,
+      destinationAddress,
+      amountUlps,
+      fee,
+      ledgerCanisterId,
+      memo,
+    });
+    attempt = retryOnly
+      ? await resumeTransferAttempt(transferKey)
+      : await startTransferAttempt(transferKey);
+
+    if (isNullish(attempt)) {
+      return { blockIndex: undefined, retryUnavailable: true };
+    }
 
     const blockIndex = await icrcTransfer({
       identity,
