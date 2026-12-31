@@ -42,7 +42,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1797475929
+              "timestamp_seconds": 1798682982
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -60,14 +60,14 @@
               },
               "ledger_canister_id": "zfcdd-tqaaa-aaaaq-aaaga-cai",
               "treasury": 2,
-              "timestamp_seconds": 1797475929
+              "timestamp_seconds": 1798682982
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 950188375383320712,
-            "timestamp_seconds": 1797475929
+            "governance_total_potential_voting_power": 918717265932616159,
+            "timestamp_seconds": 1798682982
           },
-          "last_ledger_block_timestamp": 1797467972,
+          "last_ledger_block_timestamp": 1798674906,
           "num_recently_executed_proposals": 0,
           "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1669073902
@@ -76,11 +76,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1797465609,
-      "end_timestamp_seconds": 1797465600,
+      "actual_timestamp_seconds": 1798675202,
+      "end_timestamp_seconds": 1798675200,
       "total_available_e8s_equivalent": 0,
       "distributed_e8s_equivalent": 0,
-      "round": 20884,
+      "round": 20898,
       "settled_proposals": []
     },
     "parameters": {
@@ -536,7 +536,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 799984029166030639,
+    "icrc1_total_supply": 799984029080730639,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 10000000,
@@ -1006,14 +1006,14 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 100000000000000,
-              "amount_e8s": 482290532481,
+              "amount_e8s": 490918077128,
               "account": {
                 "owner": "2jvtu-yqaaa-aaaaq-aaama-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1797476440
+              "timestamp_seconds": 1798683361
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -1031,27 +1031,27 @@
               },
               "ledger_canister_id": "2ouva-viaaa-aaaaq-aaamq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1797476440
+              "timestamp_seconds": 1798683361
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 7164056517413440,
-            "timestamp_seconds": 1797476440
+            "governance_total_potential_voting_power": 7176020298692936,
+            "timestamp_seconds": 1798683361
           },
-          "last_ledger_block_timestamp": 1797473627,
-          "num_recently_executed_proposals": 116,
-          "num_recently_submitted_proposals": 124,
+          "last_ledger_block_timestamp": 1798674909,
+          "num_recently_executed_proposals": 71,
+          "num_recently_submitted_proposals": 75,
           "genesis_timestamp_seconds": 1677261213
         }
       }
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1797443620,
-      "end_timestamp_seconds": 1797443613,
-      "total_available_e8s_equivalent": 712994958924,
+      "actual_timestamp_seconds": 1798653221,
+      "end_timestamp_seconds": 1798653213,
+      "total_available_e8s_equivalent": 3566193890325,
       "distributed_e8s_equivalent": 0,
-      "round": 1391,
+      "round": 1405,
       "settled_proposals": []
     },
     "parameters": {
@@ -2020,7 +2020,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 10416863844323952,
+    "icrc1_total_supply": 10420641334548540,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -3280,14 +3280,14 @@
             {
               "name": "TOKEN_ICP",
               "original_amount_e8s": 50992351828093,
-              "amount_e8s": 10039044498093,
+              "amount_e8s": 7539044721093,
               "account": {
                 "owner": "74ncn-fqaaa-aaaaq-aaasa-cai",
                 "subaccount": null
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1797476229
+              "timestamp_seconds": 1798683272
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -3305,14 +3305,14 @@
               },
               "ledger_canister_id": "73mez-iiaaa-aaaaq-aaasq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1797476229
+              "timestamp_seconds": 1798683272
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 487224385210993,
-            "timestamp_seconds": 1797476229
+            "governance_total_potential_voting_power": 486604502695615,
+            "timestamp_seconds": 1798683272
           },
-          "last_ledger_block_timestamp": 1797473654,
+          "last_ledger_block_timestamp": 1798533708,
           "num_recently_executed_proposals": 6,
           "num_recently_submitted_proposals": 6,
           "genesis_timestamp_seconds": 1685678632
@@ -3321,11 +3321,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1797393839,
-      "end_timestamp_seconds": 1797393832,
-      "total_available_e8s_equivalent": 539476329053,
+      "actual_timestamp_seconds": 1798603442,
+      "end_timestamp_seconds": 1798603432,
+      "total_available_e8s_equivalent": 82998480570,
       "distributed_e8s_equivalent": 0,
-      "round": 1293,
+      "round": 1307,
       "settled_proposals": []
     },
     "parameters": {
@@ -3790,7 +3790,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 606303638055459,
+    "icrc1_total_supply": 606303900473586,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -4269,7 +4269,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1797474999
+              "timestamp_seconds": 1798681971
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -4287,14 +4287,14 @@
               },
               "ledger_canister_id": "6rdgd-kyaaa-aaaaq-aaavq-cai",
               "treasury": 2,
-              "timestamp_seconds": 1797474999
+              "timestamp_seconds": 1798681971
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 181867138019945223,
-            "timestamp_seconds": 1797474999
+            "governance_total_potential_voting_power": 181998818012947271,
+            "timestamp_seconds": 1798681971
           },
-          "last_ledger_block_timestamp": 1797283414,
+          "last_ledger_block_timestamp": 1798674909,
           "num_recently_executed_proposals": 0,
           "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1687191979
@@ -4303,11 +4303,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1797438389,
-      "end_timestamp_seconds": 1797438379,
+      "actual_timestamp_seconds": 1798647982,
+      "end_timestamp_seconds": 1798647979,
       "total_available_e8s_equivalent": 0,
       "distributed_e8s_equivalent": 0,
-      "round": 1276,
+      "round": 1290,
       "settled_proposals": []
     },
     "parameters": {
@@ -4672,7 +4672,7 @@
       ]
     ],
     "icrc1_fee": [100000],
-    "icrc1_total_supply": 108958646160083857,
+    "icrc1_total_supply": 108958702704532543,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
@@ -5334,7 +5334,7 @@
               },
               "ledger_canister_id": "ryjl3-tyaaa-aaaaa-aaaba-cai",
               "treasury": 1,
-              "timestamp_seconds": 1797475759
+              "timestamp_seconds": 1798682085
             },
             {
               "name": "TOKEN_SNS_TOKEN",
@@ -5352,14 +5352,14 @@
               },
               "ledger_canister_id": "4c4fd-caaaa-aaaaq-aaa3a-cai",
               "treasury": 2,
-              "timestamp_seconds": 1797475759
+              "timestamp_seconds": 1798682085
             }
           ],
           "voting_power_metrics": {
-            "governance_total_potential_voting_power": 534753772814361728,
-            "timestamp_seconds": 1797475759
+            "governance_total_potential_voting_power": 535696083851615276,
+            "timestamp_seconds": 1798682085
           },
-          "last_ledger_block_timestamp": 1797474927,
+          "last_ledger_block_timestamp": 1798674909,
           "num_recently_executed_proposals": 0,
           "num_recently_submitted_proposals": 0,
           "genesis_timestamp_seconds": 1689856131
@@ -5368,11 +5368,11 @@
     },
     "latest_reward_event": {
       "rounds_since_last_distribution": 1,
-      "actual_timestamp_seconds": 1797424138,
-      "end_timestamp_seconds": 1797424131,
-      "total_available_e8s_equivalent": 3685981357132687,
+      "actual_timestamp_seconds": 1798633735,
+      "end_timestamp_seconds": 1798633731,
+      "total_available_e8s_equivalent": 4138763373004176,
       "distributed_e8s_equivalent": 0,
-      "round": 1245,
+      "round": 1259,
       "settled_proposals": []
     },
     "parameters": {
@@ -5743,7 +5743,7 @@
       ]
     ],
     "icrc1_fee": [100000000],
-    "icrc1_total_supply": 945020752597505182,
+    "icrc1_total_supply": 945020747797505182,
     "swap_params": {
       "params": {
         "min_participant_icp_e8s": 100000000,
